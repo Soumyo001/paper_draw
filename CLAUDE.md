@@ -52,6 +52,7 @@ needs well under 1 MB. Never create textures, materials or geometries while draw
 
 Vitest runs the tests in a real Chromium, as canvas, WebGL, sound and storage can't be faked in a useful way.
 `npx playwright install chromium` downloads it once.
+GitHub builds the app and runs `npm run coverage` on every pull request (`.github/workflows/tests.yml`).
 
 - `tests/unit/` tests modules on their own; `helpers.js` draws strokes and compares pixels.
 - `tests/app/` starts the whole app through `startApp` in `start.js`, once per file, and sends it pointer
