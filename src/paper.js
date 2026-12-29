@@ -20,6 +20,8 @@ const SPARE_SHEETS = [
 
 /** Pixel size of a drawing. It has the sheet's proportions, so ink isn't stretched. */
 export const RESOLUTION = { width: 2048, height: Math.round((2048 * HEIGHT) / WIDTH) };
+/** The parts in which drawings are updated. */
+export const TILES = { columns: 8, rows: 6 };
 
 /** The point in the scene at a UV coordinate of the sheet. */
 export const uvToPoint = ({ x, y }) => new THREE.Vector3((x - 0.5) * WIDTH, 0, (0.5 - y) * HEIGHT);
@@ -32,14 +34,14 @@ export class Paper {
   #background;
   #ctx;
   #texture;
-  #tiles = new DirtyTiles(RESOLUTION, 8, 6);
+  #tiles = new DirtyTiles(RESOLUTION, TILES);
   #tileCtx = createSurface(this.#tiles.size).ctx;
   #uploader;
   #ghost = null;
   #nextShine = 0;
   #secret = null;
   #secretCtx = null;
-  #secretTiles = new DirtyTiles(RESOLUTION, 8, 6);
+  #secretTiles = new DirtyTiles(RESOLUTION, TILES);
   #uniforms = {
     /** Where the UV lamp shines, as a UV coordinate, and how brightly. */
     lamp: { value: new THREE.Vector3() },

@@ -16,7 +16,9 @@
     <nav id="tabs" class="panel" aria-label="Panels">
       <button type="button" aria-expanded="false" aria-controls="layers">Layers</button>
       <button type="button" aria-expanded="false" aria-controls="player">Playback</button>
-      <button type="button" aria-expanded="false" aria-controls="tools">Export &amp; menu</button>
+      <button type="button" aria-expanded="false" aria-controls="tools">More</button>
+      <button class="undo" type="button" aria-label="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L4 9l4 4M4 9h10a5 5 0 010 10h-4" /></svg></button>
+      <button class="redo" type="button" aria-label="Redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5l4 4-4 4M20 9H10a5 5 0 000 10h4" /></svg></button>
     </nav>
 
     <aside id="layers" class="panel layers" aria-label="Layers">
@@ -29,6 +31,10 @@
 
     <aside id="tools" class="panel tools" aria-label="Tools">
       <h2>Tools</h2>
+      <div class="history">
+        <button class="undo" type="button" title="Undo (Ctrl+Z or ⌘Z)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L4 9l4 4M4 9h10a5 5 0 010 10h-4" /></svg> Undo</button>
+        <button class="redo" type="button" title="Redo (Ctrl+Shift+Z or ⇧⌘Z)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5l4 4-4 4M20 9H10a5 5 0 000 10h4" /></svg> Redo</button>
+      </div>
       <button id="clear-layer" class="danger" type="button">Clear Current Layer</button>
       <hr />
       <form id="export-form">
@@ -54,6 +60,7 @@
         <label><input id="sound" type="checkbox" /> Sound</label>
       </div>
       <button id="open-menu" type="button">Menu</button>
+      <p id="storage-note" role="status"></p>
     </aside>
 
     <section id="player" class="panel player" aria-label="Playback">

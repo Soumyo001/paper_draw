@@ -9,6 +9,9 @@ const UNSEEN = ['eraser', 'finger', 'secret'];
  * Events:
  *  - `change`: layers were added or removed, or another one became active
  *  - `remove`: `event.layer` was removed; it was at `event.index`
+ *  - `restore`: `event.layer` was put back, or added from elsewhere
+ *  - `clear`: `event.layer` was cleared; `event.before` is what it contained
+ *  - `rename`: a layer got another name
  *  - `paint`: the pixels on show are out of date, only around `event.mark` if there is one
  */
 export class LayerStack extends EventTarget {
@@ -29,11 +32,9 @@ export class LayerStack extends EventTarget {
   create(name) {
     const layer = {
       name: name || `Layer ${++this.#created}`,
-      ...createSurface(this.#size),
+      ...this.createContents(),
       /** The surface for secret ink, created when it is first needed; see `addSecret`. */
       secret: null,
-      /** Everything done since the layer was last cleared, as `{ tool, marks }`; see `paintMark`. */
-      strokes: [],
       /** Ink that hasn't dried yet; see `wet.js`. */
       wet: [],
       get hasInk() {
@@ -41,6 +42,32 @@ export class LayerStack extends EventTarget {
       },
     };
     return layer;
+  }
+
+  /** What an empty layer contains: a surface, and the strokes that were painted on it. */
+  createContents() {
+    return {
+      ...createSurface(this.#size),
+      /** Everything done since the layer was last cleared, as `{ tool, marks }`; see `paintMark`. */
+      strokes: [],
+    };
+  }
+
+  /** How many layers have been numbered so far. */
+  get created() {
+    return this.#created;
+  }
+
+  /** Replaces the whole stack by layers that were made with `create`. */
+  replaceAll(layers, active, created) {
+    this.layers = layers;
+    this.#created = created;
+    this.select(active);
+  }
+
+  rename(layer, name) {
+    layer.name = name;
+    this.dispatchEvent(new Event('rename'));
   }
 
   add() {
@@ -67,15 +94,16 @@ export class LayerStack extends EventTarget {
   /** Puts a removed layer back where it was, as far as that place still exists. */
   restore(layer, index) {
     this.layers.splice(Math.min(index, this.layers.length), 0, layer);
+    this.dispatchEvent(Object.assign(new Event('restore'), { layer }));
     this.select(layer);
   }
 
   clearActive() {
-    const { canvas, ctx } = this.active;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    this.active.strokes = [];
-    this.active.wet = [];
-    this.active.secret = null;
+    const layer = this.active;
+    if (layer.strokes.length === 0) return;
+    const { canvas, ctx, secret, strokes } = layer;
+    Object.assign(layer, this.createContents(), { secret: null, wet: [] });
+    this.dispatchEvent(Object.assign(new Event('clear'), { layer, before: { canvas, ctx, secret, strokes } }));
     this.markPainted();
   }
 

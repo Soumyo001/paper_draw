@@ -28,7 +28,7 @@ function splitPath(path) {
 }
 
 /** Turns pointer input on the canvas into tool changes and strokes on the paper. */
-export function enableDrawing({ canvas, camera, paper, layers, toolbox, bin, light, flipbook, replay, sound }) {
+export function enableDrawing({ canvas, camera, paper, layers, toolbox, bin, light, flipbook, replay, sound, history }) {
   const raycaster = new Raycaster();
   const pointer = new Vector2();
   /** The stroke in progress: `uv` is null while the pointer is off the paper. */
@@ -76,6 +76,7 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, bin, lig
         addWetInk(layer, mark, now, tool.name === 'secret');
       }
       marks.push(mark);
+      history.beforeMark(mark);
       paintMark(layer, tool.name, mark);
       layers.markPainted(mark);
     }
@@ -100,6 +101,7 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, bin, lig
     if (!stroke) return;
     finishCurve();
     stroke.tool.release();
+    history.endStroke();
     stroke = null;
   }
 
@@ -135,7 +137,11 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, bin, lig
     if (tool.name === 'secret') layers.addSecret();
     canvas.setPointerCapture(event.pointerId);
     const marks = [];
-    if (tool !== toolbox.lamp) layer.strokes.push({ tool: tool.name, marks });
+    if (tool !== toolbox.lamp) {
+      const record = { tool: tool.name, marks };
+      layer.strokes.push(record);
+      history.beginStroke(layer, record);
+    }
     stroke = { pointerId: event.pointerId, uv: hit.uv, time: event.timeStamp, layer, tool, marks, smudge: 0 };
     startLine(hit);
     if (event.pointerType !== 'touch') canvas.style.cursor = 'none';

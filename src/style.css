@@ -214,6 +214,27 @@ body {
     margin-top: 6px;
   }
 
+  .history {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 8px;
+
+    button {
+      display: flex;
+      flex: 1;
+      gap: 5px;
+      align-items: center;
+      justify-content: center;
+    }
+  }
+
+  #storage-note {
+    margin-top: 8px;
+    font-size: 12px;
+    text-align: center;
+    opacity: 0.7;
+  }
+
   .options {
     display: flex;
     justify-content: space-around;
@@ -534,6 +555,16 @@ body {
   }
 }
 
+.undo svg,
+.redo svg {
+  width: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 #tabs,
 #tool-buttons {
   display: none;
@@ -559,11 +590,18 @@ body {
   #tabs {
     inset: 8px 8px auto;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, 1fr) 40px 40px;
     gap: 6px;
     max-width: 440px;
     margin-inline: auto;
     padding: 6px;
+
+    .undo,
+    .redo {
+      display: grid;
+      place-items: center;
+      padding: 0;
+    }
 
     [aria-expanded='true'] {
       color: white;

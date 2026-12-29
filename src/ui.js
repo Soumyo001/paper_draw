@@ -30,7 +30,7 @@ function setupLayerPanel(layers, bin) {
 
     function finishRename({ save, refocus }) {
       if (name.hidden) return;
-      if (save && name.value.trim()) layer.name = name.value.trim();
+      if (save && name.value.trim()) layers.rename(layer, name.value.trim());
       select.textContent = layer.name;
       select.hidden = false;
       name.hidden = true;
@@ -204,7 +204,7 @@ function setupPlayer({ flipbook, replay, paper, drawReplayFrame }) {
 
 /** On small screens the panels are closed until their tab is tapped, one at a time. */
 function setupTabs(canvas) {
-  const tabs = [...document.querySelectorAll('#tabs button')];
+  const tabs = [...document.querySelectorAll('#tabs [aria-controls]')];
 
   function open(tab) {
     for (const other of tabs) {
@@ -311,7 +311,53 @@ function setupSharing({ layers, replay, flipbook, plane, sound }) {
   $('#close-share').addEventListener('click', () => dialog.close());
 }
 
-export function setupUI({ canvas, layers, paper, toolbox, bin, flipbook, replay, light, sound, plane, drawReplayFrame }) {
+function setupHistory({ history, replay, flipbook }) {
+  const buttons = { undo: document.querySelectorAll('.undo'), redo: document.querySelectorAll('.redo') };
+
+  function render() {
+    for (const button of buttons.undo) button.disabled = !history.canUndo;
+    for (const button of buttons.redo) button.disabled = !history.canRedo;
+  }
+  history.addEventListener('change', render);
+  render();
+
+  function run(action) {
+    replay.stop();
+    flipbook.pause();
+    history[action]();
+  }
+  for (const action of ['undo', 'redo']) {
+    for (const button of buttons[action]) button.addEventListener('click', () => run(action));
+  }
+
+  window.addEventListener('keydown', (event) => {
+    const { key, target, ctrlKey, metaKey, shiftKey, altKey } = event;
+    // Text fields have an undo of their own, and the start page covers the desk.
+    if (!(ctrlKey || metaKey) || altKey || target.closest?.('input[type="text"], dialog')) return;
+    if (document.body.classList.contains('in-menu')) return;
+    const letter = key.toLowerCase();
+    if (letter !== 'z' && letter !== 'y') return;
+    event.preventDefault();
+    run(letter === 'y' || shiftKey ? 'redo' : 'undo');
+  });
+}
+
+const STORAGE_NOTES = {
+  saved: 'Saved in this browser',
+  elsewhere: 'Not saved: your desk is open in another tab',
+  failed: "Not saved: this browser doesn't allow it",
+};
+
+function setupStorageNote(storage) {
+  const note = $('#storage-note');
+  const render = () => (note.textContent = STORAGE_NOTES[storage.state]);
+  storage.addEventListener('change', render);
+  render();
+}
+
+export function setupUI({ canvas, layers, paper, toolbox, bin, flipbook, replay, light, sound, plane, history, storage, drawReplayFrame }) {
+  setupHistory({ history, replay, flipbook });
+  setupStorageNote(storage);
   setupDeskOptions(light, sound);
   setupTabs(canvas);
   setupToolButtons(toolbox, replay);

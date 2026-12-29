@@ -40,6 +40,8 @@ and wobbles as it moves, the light through the window changes with the time of d
 - 🔦 **Secret ink** — the white pen's ink disappears as it dries. Take the UV lamp from behind the paper
   and move it over the sheet to find it again. It never shows up in exports, flipbooks or replays.
 - 🧽 **An eraser that fades** — rub slowly to clear the ink, or sweep quickly to soften it.
+- 💾 **Autosave** — your layers are kept in this browser, so they're still there when you come back.
+- ↩️ **Undo and redo** — every stroke, cleared layer and deleted layer, as far back as you like.
 - 📄 **Layers** — keep several separate drawings and switch between them; add, rename, clear or delete them.
 - 🎞 **Flipbook** — play your layers as pages, up to 24 a second. Onion skin shows the previous page
   faintly so you can trace it, and **Save flipbook** gives you a video to share.
@@ -60,8 +62,8 @@ and wobbles as it moves, the light through the window changes with the time of d
   tabs. One finger draws, two fingers zoom and move around the sheet.
 - ♿ **Reduced motion** — camera flights are skipped if your system asks for less animation.
 
-> Drawings live in the open page only. Export what you want to keep, or send it as a paper plane, before
-> you close or refresh the page.
+> Drawings are saved in this browser on this device only. Clearing its data deletes them, and some browsers
+> do that by themselves when you don't visit for a while. Export what matters.
 
 <p align="center">
   <img src="docs/flipbook.jpg" alt="The flipbook bar, with the previous page showing faintly under the current one" width="720" />
@@ -112,6 +114,8 @@ The start page lists the main ones; reopen it with **Menu** in the tools panel.
 | Wheel / pinch | Zoom |
 | Click the desk lamp | Switch it on or off |
 | Click the bin | Take back the layer you deleted last |
+| Ctrl+Z / ⌘Z | Undo |
+| Ctrl+Shift+Z / ⇧⌘Z, or Ctrl+Y | Redo |
 | Click a layer | Switch to it |
 | Double-click a layer, or its pencil | Rename it (Enter saves, Escape cancels) |
 | ← / → | Tilt the floating title |
@@ -162,6 +166,9 @@ src/
   paper.js      the sheets, the drawing texture and image export
   tiles.js      which parts of the drawing changed
   layers.js     layer state
+  history.js    undo and redo
+  storage.js    saves the layers in the browser
+  repaint.js    paints a layer again from its strokes
   surface.js    the canvases that are drawn on
   smooth.js     turns pointer positions into curves
   tools.js      pens, holder, eraser and its tray
