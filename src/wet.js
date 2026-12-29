@@ -4,6 +4,8 @@ import { inkRadius, ERASER_RADIUS, FINGER_RADIUS, REFERENCE_WIDTH } from './brus
 const DRYING_SECONDS = 8;
 /** How far a finger carries ink before most of it has rubbed off, in brush pixels. */
 const CARRY_DISTANCE = 45;
+/** The shine fades in steps, so only a few pieces change at a time. */
+const SHINE_STEPS = 5;
 const REACH = FINGER_RADIUS * 0.8;
 
 /*
@@ -27,27 +29,47 @@ function distanceToLine([x, y], { from: [x0, y0], to: [x1, y1] }) {
   return Math.hypot(x - x0 - dx * t, y - y0 - dy * t);
 }
 
-/** Forgets ink that has dried. Returns whether any is still wet. */
-export function dry(layer, now) {
-  const firstWet = layer.wet.findIndex(({ time }) => now - time < DRYING_SECONDS);
-  layer.wet = firstWet === -1 ? [] : layer.wet.slice(firstWet);
-  return layer.wet.length > 0;
+export function addWetInk(layer, mark, now) {
+  layer.wet.push({
+    mark,
+    from: toBrushPixels(layer, mark.from),
+    to: toBrushPixels(layer, mark.to),
+    radius: inkRadius(mark.speed),
+    time: now,
+    /** How strongly it shines, in steps from 0 to 1. */
+    shine: 1,
+    /** Whether it was erased or rubbed, and lost its shine. */
+    erased: false,
+    rubbed: false,
+  });
 }
 
-export function addWetInk(layer, { from, to, speed }, now) {
-  layer.wet.push({
-    from: toBrushPixels(layer, from),
-    to: toBrushPixels(layer, to),
-    radius: inkRadius(speed),
-    time: now,
-    shiny: true,
-  });
+/**
+ * Lets the shine fade and forgets ink that has dried.
+ * Returns the pieces that look different now.
+ */
+export function fadeShine(layer, now) {
+  const changed = [];
+  for (const line of layer.wet) {
+    const lost = line.erased || line.rubbed;
+    const shine = lost ? 0 : Math.round(Math.max(wetness(line, now), 0) * SHINE_STEPS) / SHINE_STEPS;
+    if (shine === line.shine) continue;
+    line.shine = shine;
+    changed.push(line);
+  }
+
+  const firstWet = layer.wet.findIndex(({ time }) => now - time < DRYING_SECONDS);
+  if (firstWet === -1) layer.wet = [];
+  else if (firstWet > 0) layer.wet.splice(0, firstWet);
+  return changed;
 }
 
 /** The eraser takes wet ink away. */
 export function wipeWetInk(layer, uv) {
   const point = toBrushPixels(layer, uv);
-  layer.wet = layer.wet.filter((line) => distanceToLine(point, line) > ERASER_RADIUS * 0.7);
+  for (const line of layer.wet) {
+    if (distanceToLine(point, line) <= ERASER_RADIUS * 0.7) line.erased = true;
+  }
 }
 
 /**
@@ -61,18 +83,31 @@ export function rub(layer, from, to, carried, now) {
 
   let strength = carried * Math.exp(-travelled / CARRY_DISTANCE);
   for (const line of layer.wet) {
+    if (line.erased) continue;
     // Check the start too: a fast finger may already be past the line.
     if (Math.min(distanceToLine(start, line), distanceToLine(end, line)) > REACH) continue;
     strength = Math.max(strength, wetness(line, now));
-    line.shiny = false;
+    line.rubbed = true;
   }
   return strength;
 }
 
-/** Paints the shine of wet ink over a drawing. */
-export function paintShine(ctx, layer, now) {
+/**
+ * Paints the shine of wet ink over a drawing, with (left, top) of the drawing in the
+ * top left corner of the canvas.
+ */
+export function paintShine(ctx, layer, left, top) {
   const scale = layer.canvas.width / REFERENCE_WIDTH;
+  const [x0, y0] = [left / scale, top / scale];
+  const [x1, y1] = [x0 + ctx.canvas.width / scale, y0 + ctx.canvas.height / scale];
+  const outside = ({ from, to, radius }) =>
+    Math.max(from[0], to[0]) + radius < x0 ||
+    Math.min(from[0], to[0]) - radius > x1 ||
+    Math.max(from[1], to[1]) + radius < y0 ||
+    Math.min(from[1], to[1]) - radius > y1;
+
   ctx.save();
+  ctx.translate(-left, -top);
   ctx.scale(scale, scale);
   ctx.strokeStyle = 'white';
   ctx.lineCap = 'butt';
@@ -81,21 +116,20 @@ export function paintShine(ctx, layer, now) {
   // Connected pieces that look alike are drawn as one line: separate see-through
   // pieces would show a dot at every joint.
   let previous = null;
-  let look = null;
+  let width = 0;
   for (const line of layer.wet) {
-    if (!line.shiny) continue;
-    const { from, to, radius } = line;
+    if (line.shine === 0 || outside(line)) continue;
+    const { from, to, radius, shine } = line;
     // Light falls in from the top left.
     const shift = -radius * 0.25;
-    const alpha = Math.round(Math.max(wetness(line, now), 0) * 10) / 10;
-    const width = Math.round(radius * 2) / 4;
+    const lineWidth = Math.round(radius * 2) / 4;
     const connected = previous && previous.to[0] === from[0] && previous.to[1] === from[1];
 
-    if (!connected || look.alpha !== alpha || look.width !== width) {
+    if (!connected || previous.shine !== shine || width !== lineWidth) {
       if (previous) ctx.stroke();
-      look = { alpha, width };
-      ctx.globalAlpha = 0.75 * alpha;
-      ctx.lineWidth = width;
+      width = lineWidth;
+      ctx.globalAlpha = 0.75 * shine;
+      ctx.lineWidth = lineWidth;
       ctx.beginPath();
       ctx.moveTo(from[0] + shift, from[1] + shift);
     }

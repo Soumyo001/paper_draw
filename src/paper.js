@@ -1,11 +1,14 @@
 import * as THREE from 'three';
-import { dry, paintShine } from './wet.js';
+import { DirtyTiles } from './tiles.js';
+import { fadeShine, paintShine } from './wet.js';
 
 const WIDTH = 10;
 const HEIGHT = 7;
+/** Size of the sheet in the scene. */
+export const SHEET = { width: WIDTH, height: HEIGHT };
 const GHOST_OPACITY = 0.2;
-/** How often the shine of drying ink is updated, per second. */
-const SHINE_RATE = 15;
+/** Seconds between updates of the shine of drying ink. */
+const SHINE_INTERVAL = 0.12;
 
 /** Blank sheets underneath, each turned a little so their corners peek out. */
 const SPARE_SHEETS = [
@@ -27,11 +30,15 @@ export class Paper {
   #background;
   #ctx;
   #texture;
-  #dirty = true;
+  #tiles = new DirtyTiles(RESOLUTION, 8, 6);
+  #tileCtx = Object.assign(document.createElement('canvas'), this.#tiles.size).getContext('2d');
+  #uploader;
   #ghost = null;
-  #shine = null;
+  #nextShine = 0;
 
-  constructor(image, layers) {
+  /** `uploader` replaces parts of a texture; see `stage.js`. */
+  constructor(image, layers, uploader) {
+    this.#uploader = uploader;
     this.#image = image;
     this.#layers = layers;
 
@@ -64,33 +71,55 @@ export class Paper {
       sheet.receiveShadow = true;
     }
 
-    layers.addEventListener('paint', () => (this.#dirty = true));
+    layers.addEventListener('paint', ({ mark }) => (mark ? this.#tiles.add(mark) : this.#tiles.addAll()));
   }
 
   /**
-   * Uploads the drawing to the GPU, at most once per frame and only if it changed.
+   * Brings the texture up to date, at most once per frame and only where it changed.
    * The `ghost` layer, if any, shows through faintly. A `replay` canvas is shown
-   * instead of the layers and is taken to change every frame.
+   * instead of the layers; `replayed` are the marks that were just painted on it.
    */
-  update({ ghost, replay }) {
+  update({ ghost, replay, replayed }) {
     const { active } = this.#layers;
     const shown = replay ?? active.canvas;
-    const now = performance.now() / 1000;
-    const shine = !replay && dry(active, now) ? Math.floor(now * SHINE_RATE) : null;
-    if (!this.#dirty && !replay && ghost === this.#ghost && shown === this.#shown && shine === this.#shine) return;
-    this.#shine = shine;
-    this.#dirty = false;
+    if (ghost !== this.#ghost || shown !== this.#shown) this.#tiles.addAll();
     this.#ghost = ghost;
     this.#shown = shown;
-    this.#ctx.drawImage(this.#background, 0, 0);
-    if (ghost && !replay) {
-      this.#ctx.globalAlpha = GHOST_OPACITY;
-      this.#ctx.drawImage(ghost.canvas, 0, 0);
-      this.#ctx.globalAlpha = 1;
+    for (const mark of replayed) this.#tiles.add(mark);
+    if (!replay) this.#updateShine(active);
+
+    const tiles = this.#tiles.take();
+    if (tiles === 'all') {
+      this.#compose(this.#ctx, 0, 0);
+      this.#texture.needsUpdate = true;
+      return;
     }
-    this.#ctx.drawImage(shown, 0, 0);
-    if (shine !== null) paintShine(this.#ctx, active, now);
-    this.#texture.needsUpdate = true;
+    if (tiles.length === 0) return;
+    for (const { x, y } of tiles) {
+      this.#compose(this.#tileCtx, x, y);
+      this.#uploader.upload(this.#texture, this.#tileCtx.canvas, x, y);
+    }
+    this.#uploader.finish(this.#texture);
+  }
+
+  #updateShine(layer) {
+    const now = performance.now() / 1000;
+    if (layer.wet.length === 0 || now < this.#nextShine) return;
+    this.#nextShine = now + SHINE_INTERVAL;
+    for (const line of fadeShine(layer, now)) this.#tiles.add(line.mark);
+  }
+
+  /** Paints what the sheet shows, with (x, y) in the top left corner of the canvas. */
+  #compose(ctx, x, y) {
+    ctx.drawImage(this.#background, -x, -y);
+    if (this.#ghost) {
+      ctx.globalAlpha = GHOST_OPACITY;
+      ctx.drawImage(this.#ghost.canvas, -x, -y);
+      ctx.globalAlpha = 1;
+    }
+    ctx.drawImage(this.#shown, -x, -y);
+    const { active } = this.#layers;
+    if (this.#shown === active.canvas) paintShine(ctx, active, x, y);
   }
 
   /** Paints a layer on paper onto any 2D canvas. */

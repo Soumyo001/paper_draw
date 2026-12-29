@@ -42,6 +42,8 @@ and wobbles as it moves, the light comes from a window on the left, and the pape
   faintly so you can trace it, and **Save flipbook** gives you a video to share.
 - ⏪ **Replay** — watch the pens draw your layer again, stroke by stroke, swapping colours at the
   holder. Long drawings become a 15-second time-lapse, and **Save replay** films it as a video.
+- 🗑 **Crumple and throw** — a deleted layer is crumpled up and tossed into the bin. Click the bin or
+  **Undo delete** to take it out again; the last eight are kept.
 - 🖼 **Export** — save a drawing on its paper as PNG or JPG, from 2048×1434 up to 8192×5736 pixels.
 - 🎥 **Look around** — orbit, pan and zoom around the desk.
 - 🪵 **A warm desk** — oak, soft shadows, and pens that catch the light.
@@ -67,6 +69,10 @@ and wobbles as it moves, the light comes from a window on the left, and the pape
   <img src="docs/wet-ink.jpg" alt="A wet, shiny red line, smudged downwards in two places" width="720" />
 </p>
 
+<p align="center">
+  <img src="docs/bin.jpg" alt="A sheet being crumpled up, and lying in the bin as a ball" width="720" />
+</p>
+
 ## Controls
 
 The start page lists the main ones; reopen it with **Menu** in the tools panel.
@@ -81,6 +87,7 @@ The start page lists the main ones; reopen it with **Menu** in the tools panel.
 | Right drag | Orbit the camera |
 | Middle drag / two fingers | Pan |
 | Wheel / pinch | Zoom |
+| Click the bin | Take back the layer you deleted last |
 | Click a layer | Switch to it |
 | Double-click a layer, or its pencil | Rename it (Enter saves, Escape cancels) |
 | ← / → | Tilt the floating title |
@@ -92,7 +99,7 @@ Built one at a time:
 - [x] **Flipbook** — turn layers into pages, play them as an animation and save it as a video
 - [x] **Drawing replay** — the pen redraws your picture stroke by stroke, ready to share as a video
 - [x] **Wet ink** — fresh ink stays wet for a few seconds and smudges when rubbed
-- [ ] **Crumple and throw** — a deleted layer is crumpled into a bin; take it back out to undo
+- [x] **Crumple and throw** — a deleted layer is crumpled into a bin; take it back out to undo
 - [ ] **Secret ink** — an invisible pen that only shows under a UV lamp
 - [ ] **Living desk** — light that follows the time of day, a lamp at night, and the scratch of the pen
 - [ ] **Paper plane** — fold a drawing into a plane and send it as a link that unfolds
@@ -117,9 +124,9 @@ npm run dev
 ## How it works
 
 Every layer is an ordinary 2D canvas. When you draw, the pointer is projected onto the sheet and the
-pen stamps soft dabs of ink along its path. Once per frame, if anything changed, the paper photo and
-the active layer are combined into the texture of the 3D sheet. However fast the pointer moves, the
-graphics card gets at most one update per frame.
+pen stamps soft dabs of ink along its path. Once per frame, the parts of the sheet that
+changed are combined with the paper photo and sent to the graphics card, instead of the whole drawing.
+That keeps the pen on your cursor, however large the sheet is.
 
 ```
 src/
@@ -128,8 +135,10 @@ src/
   stage.js      renderer, camera, light and orbit controls
   desk.js       the wooden desk
   paper.js      the sheets, the drawing texture and image export
+  tiles.js      which parts of the drawing changed
   layers.js     layer state
   tools.js      pens, holder, eraser and its tray
+  bin.js        the waste bin and its crumpled layers
   brush.js      ink and eraser strokes
   wet.js        which ink is still wet, its shine, and how it smudges
   drawing.js    pointer input

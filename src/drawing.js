@@ -1,6 +1,6 @@
 import { Raycaster, Vector2 } from 'three';
 import { paintMark } from './brush.js';
-import { addWetInk, dry, rub, wipeWetInk } from './wet.js';
+import { addWetInk, rub, wipeWetInk } from './wet.js';
 
 // Bounds on the time between two pointer events, to keep the speed sensible:
 // a pause before moving on shouldn't count as moving slowly.
@@ -12,7 +12,7 @@ const TOUCH_DELAY = 90;
 const MIN_SMUDGE = 0.03;
 
 /** Turns pointer input on the canvas into tool changes and strokes on the paper. */
-export function enableDrawing({ canvas, camera, paper, layers, toolbox, flipbook, replay }) {
+export function enableDrawing({ canvas, camera, paper, layers, toolbox, bin, flipbook, replay }) {
   const raycaster = new Raycaster();
   const pointer = new Vector2();
   /** The stroke in progress: `uv` is null while the pointer is off the paper. */
@@ -45,8 +45,8 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, flipbook
       }
       marks.push(mark);
       paintMark(layer, tool.name, mark);
+      layers.markPainted(mark);
     }
-    layers.markPainted();
   }
 
   function endStroke() {
@@ -63,12 +63,12 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, flipbook
     if (replay.mode) return replay.stop();
 
     aim(event);
-    if (toolbox.handleClick(raycaster)) return;
+    if (toolbox.handleClick(raycaster) || bin.handleClick(raycaster)) return;
 
     const layer = layers.active;
     const tool = toolbox.active ?? toolbox.finger;
     // A finger does nothing to dry ink.
-    if (tool === toolbox.finger && !dry(layer, performance.now() / 1000)) return;
+    if (tool === toolbox.finger && layer.wet.length === 0) return;
 
     const hit = hitPaper(event);
     if (!hit) return;

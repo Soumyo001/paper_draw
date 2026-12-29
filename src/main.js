@@ -1,4 +1,5 @@
 import { loadAssets } from './assets.js';
+import { Bin } from './bin.js';
 import { createDesk } from './desk.js';
 import { enableDrawing } from './drawing.js';
 import { Flipbook } from './flipbook.js';
@@ -19,28 +20,36 @@ try {
   const assets = await loadAssets();
 
   const layers = new LayerStack({ ...RESOLUTION, count: 5 });
-  const paper = new Paper(assets.paperImage, layers);
+  const paper = new Paper(assets.paperImage, layers, stage.uploader);
   const flipbook = new Flipbook(layers);
   const toolbox = new Toolbox(assets);
   const replay = new Replay(layers, toolbox);
+  const bin = new Bin(layers, paper);
   const title = new FloatingTitle(assets.font);
-  stage.scene.add(createDesk(assets.desk), paper.group, toolbox.group, title.mesh);
+  stage.scene.add(createDesk(assets.desk), paper.group, toolbox.group, bin.group, title.mesh);
 
-  const updatePaper = () => paper.update({ ghost: flipbook.ghost, replay: replay.canvas });
+  function updateScene() {
+    paper.update({
+      ghost: replay.mode ? null : flipbook.ghost,
+      replay: replay.canvas,
+      replayed: replay.takePainted(),
+    });
+    if (toolbox.moved() || bin.busy) stage.castShadows();
+  }
 
   function drawReplayFrame(ctx, seconds, width, height) {
     replay.seek(seconds);
-    updatePaper();
+    updateScene();
     stage.capture(ctx, width, height);
   }
 
-  setupUI({ canvas, layers, paper, toolbox, flipbook, replay, drawReplayFrame });
-  enableDrawing({ canvas, camera: stage.camera, paper, layers, toolbox, flipbook, replay });
+  setupUI({ canvas, layers, paper, toolbox, bin, flipbook, replay, drawReplayFrame });
+  enableDrawing({ canvas, camera: stage.camera, paper, layers, toolbox, bin, flipbook, replay });
 
   stage.start((seconds) => {
     flipbook.update(seconds);
     replay.update(seconds);
-    updatePaper();
+    updateScene();
     title.update(seconds);
   });
   setupMenu(stage);

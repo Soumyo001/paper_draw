@@ -14,7 +14,7 @@ Modules don't reach for each other through globals; what they need is passed in.
 - **Ink** — `brush.js`: stamps ink, erases or smudges on a layer's 2D canvas. No state, no scene access.
   `wet.js`: which ink in `layer.wet` is still wet, its shine, and how strongly a finger smudges it.
 - **Scene** — `stage.js` (renderer, camera, light, orbit controls), `desk.js`, `paper.js`,
-  `tools.js` (pens, holder, eraser, tray), `title.js`.
+  `tools.js` (pens, holder, eraser, tray), `bin.js` (deleted layers as crumpled sheets), `title.js`.
 - **Input** — `drawing.js`: turns pointer events into tool changes and strokes.
 - **Playback** — `flipbook.js` steps through the layers from the render loop. `replay.js` plans a
   timeline from a layer's strokes, moves the tools and paints on its own canvas. `video.js` encodes
@@ -29,7 +29,8 @@ texture on the next frame.
 
 **The one rule for speed:** pointer events may fire far more often than frames. They paint small
 dabs on a canvas and mark it dirty; compositing and GPU uploads happen at most once per frame, in
-`Paper.update()`. Never create textures, materials or geometries while drawing.
+`Paper.update()`, and only for the tiles that changed (`tiles.js`). A full upload is 12 MB, a stroke
+needs well under 1 MB. Never create textures, materials or geometries while drawing.
 
 ## Commands
 
@@ -50,7 +51,10 @@ checked and what wasn't.
 
 ## Invariants (don't break these)
 
-- **Any change to a layer's canvas must be followed by `layers.markPainted()`**, or it won't show.
+- **Any change to a layer's canvas must be followed by `layers.markPainted()`**, or it won't show. Pass
+  the mark while drawing, so only the tiles around it are redrawn.
+- **The tip of a tool in use is exactly under the pointer.** Smooth its lean if you like, never its position.
+- **Shadows are only redrawn after `stage.castShadows()`.** Call it when something that casts one moves.
 - **Drawings are 2048×1434**, the sheet's 10:7 proportions (`RESOLUTION` in `paper.js`). A square
   canvas would stretch the ink. Brush sizes are given for a 1024px wide drawing and scaled.
 - **Fade ink to the transparent version of its own colour**, never to transparent black, which turns
@@ -73,6 +77,8 @@ checked and what wasn't.
   stored in the smudge's mark; the shine is drawn on the paper only, never on the layer.
 - **Smudges are mixed in floating point** (`smudgeLine`). Repeated canvas drawing rounds every time and
   turns ink black.
+- **Deleted layers live on in the bin** with their canvas (12 MB each), so its `CAPACITY` is limited.
+  `LayerStack` only announces the removal; the bin gives the layer back through `restore`.
 - **A replay never touches the layer.** Any change to the layers stops it.
 - **`layer.hasInk`** follows from the strokes and decides which layers count as flipbook pages.
 - **The layers panel must not cover the pen holder** in the opening view. That's why it is compact
