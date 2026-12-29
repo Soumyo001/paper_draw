@@ -6,7 +6,7 @@ const MIN_SECONDS = 0.004;
 const MAX_SECONDS = 0.032;
 
 /** Turns pointer input on the canvas into tool changes and strokes on the paper. */
-export function enableDrawing({ canvas, camera, paper, layers, toolbox }) {
+export function enableDrawing({ canvas, camera, paper, layers, toolbox, flipbook }) {
   const raycaster = new Raycaster();
   const pointer = new Vector2();
   /** The stroke in progress: `uv` is null while the pointer is off the paper. */
@@ -38,6 +38,7 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox }) {
 
     const hit = hitPaper(event);
     if (!hit) return;
+    flipbook.pause();
     canvas.setPointerCapture(event.pointerId);
     toolbox.active.press(hit.point);
     stroke = { pointerId: event.pointerId, uv: hit.uv, time: event.timeStamp };

@@ -38,6 +38,7 @@ function stampLine({ canvas, ctx }, from, to, { radius, core, spacing, color = '
 
 /** Draws ink; the faster the pen moves (in world units/s), the thinner the line. */
 export function drawInk(layer, from, to, { color, speed }) {
+  layer.hasInk = true;
   const radius = MathUtils.clamp(6 / (speed + 1), 1.5, 4);
   stampLine(layer, from, to, { radius, core: Math.max(1 / radius, 0.15), spacing: INK_SPACING, color });
 }

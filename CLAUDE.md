@@ -15,6 +15,8 @@ Modules don't reach for each other through globals; what they need is passed in.
 - **Scene** — `stage.js` (renderer, camera, light, orbit controls), `desk.js`, `paper.js`,
   `tools.js` (pens, holder, eraser, tray), `title.js`.
 - **Input** — `drawing.js`: turns pointer events into tool changes and strokes.
+- **Flipbook** — `flipbook.js` steps through the layers from the render loop; `video.js` encodes them
+  with Mediabunny and is imported on demand, so keep it out of the main bundle.
 - **Interface** — `ui.js` (layers and tools panels), `menu.js` (start page). Markup lives in
   `index.html` and styling in `style.css`; don't build static markup or inline styles in JS.
 
@@ -58,6 +60,7 @@ checked and what wasn't.
 - **Colour:** textures holding colours need `colorSpace = SRGBColorSpace`; normal and roughness maps
   must not have it.
 - **At least one layer always exists**, and `layers.active` is always one of them.
+- **`layer.hasInk`** decides which layers count as flipbook pages. `brush.js` sets it, clearing resets it.
 - **The layers panel must not cover the pen holder** in the opening view. That's why it is compact
   and scrolls after five rows.
 - **Load files from `public/` through `import.meta.env.BASE_URL`** (see `assets.js`), so the app also
