@@ -36,12 +36,17 @@ The start page lists these too; reopen it with **Menu** in the tools panel.
 | --- | --- |
 | `src/main.js` | Loads the assets and wires everything together |
 | `src/stage.js` | Renderer, camera, lights, orbit controls, intro |
-| `src/paper.js` | The sheet, its texture and image export |
+| `src/desk.js` | The wooden desk |
+| `src/paper.js` | The sheets, the drawing texture and image export |
 | `src/layers.js` | Layer state |
-| `src/tools.js` | Pens, holder and eraser |
+| `src/tools.js` | Pens, holder, eraser and its tray |
 | `src/brush.js` | Ink and eraser strokes |
 | `src/drawing.js` | Pointer input |
 | `src/menu.js` | Start page |
 | `src/title.js` | Floating title |
 | `src/ui.js` | Layer and tools panels |
 | `fix_pen.py` | Blender script that normalises pen models |
+
+## Credits
+
+Desk texture: [Oak Veneer 01](https://polyhaven.com/a/oak_veneer_01) from Poly Haven (CC0).

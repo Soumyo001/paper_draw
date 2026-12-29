@@ -1,20 +1,56 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { drawInk, eraseInk } from './brush.js';
+import { DESK_Y } from './desk.js';
 
 const PEN_COLORS = ['red', 'green', 'blue', 'black'];
 const PEN_SCALE = 0.3;
 const PEN_WOBBLE = 0.05;
 const PEN_COMPRESSION = 0.05;
-const HOLDER_POSITION = new THREE.Vector3(-6, 0, 0);
+const HOLDER_POSITION = new THREE.Vector3(-6, DESK_Y, 0);
 const HOLDER_RADIUS = 0.3;
-const ERASER_MAT_POSITION = new THREE.Vector3(-6, 0.01, -3);
+const TRAY = { width: 1.1, depth: 0.9, height: 0.14, wall: 0.06, floor: 0.03 };
+const TRAY_POSITION = new THREE.Vector3(-6, DESK_Y, -3);
+/** Distance from the eraser model's origin down to its underside. */
+const ERASER_BASE = 0.263;
 
 /** Tweens a vector, replacing any tween already running on it. */
 const glide = (target, { x, y, z }, duration, ease = 'power2.out') =>
   gsap.to(target, { x, y, z, duration, ease, overwrite: true });
 
 const wobble = () => (Math.random() - 0.5) * PEN_WOBBLE;
+
+function roundedRectangle(width, height, radius) {
+  const [x, y] = [width / 2 - radius, height / 2 - radius];
+  return new THREE.Shape()
+    .absarc(x, y, radius, 0, Math.PI / 2)
+    .absarc(-x, y, radius, Math.PI / 2, Math.PI)
+    .absarc(-x, -y, radius, Math.PI, Math.PI * 1.5)
+    .absarc(x, -y, radius, Math.PI * 1.5, Math.PI * 2);
+}
+
+/** A shallow dish with rounded corners for the eraser. */
+function createTray() {
+  const { width, depth, height, wall, floor } = TRAY;
+  const material = new THREE.MeshStandardMaterial({ color: 0x2d2d2d, roughness: 0.55 });
+  const rim = roundedRectangle(width, depth, 0.16);
+  rim.holes.push(roundedRectangle(width - wall * 2, depth - wall * 2, 0.1));
+
+  const bevel = { bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 3, curveSegments: 16 };
+  const tray = new THREE.Group().add(
+    new THREE.Mesh(new THREE.ExtrudeGeometry(rim, { depth: height, ...bevel }), material),
+    new THREE.Mesh(
+      new THREE.ExtrudeGeometry(roundedRectangle(width - wall, depth - wall, 0.12), {
+        depth: floor,
+        bevelEnabled: false,
+      }),
+      material,
+    ),
+  );
+  tray.rotation.x = -Math.PI / 2;
+  tray.position.copy(TRAY_POSITION);
+  return tray;
+}
 
 class Pen {
   #tip = new THREE.Vector3();
@@ -24,7 +60,7 @@ class Pen {
     this.color = color;
     this.slot = slot;
     this.mesh = model.clone(true);
-    const material = new THREE.MeshStandardMaterial({ color });
+    const material = new THREE.MeshPhysicalMaterial({ color, roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.15 });
     this.mesh.traverse((child) => {
       if (child.isMesh) child.material = material;
     });
@@ -74,7 +110,7 @@ class Pen {
 }
 
 class Eraser {
-  #home = ERASER_MAT_POSITION.clone().add({ x: 0, y: 0.19, z: -0.15 });
+  #home = TRAY_POSITION.clone().add({ x: 0, y: TRAY.floor + ERASER_BASE, z: -0.17 });
   #previous = new THREE.Vector3();
 
   constructor(model) {
@@ -101,7 +137,7 @@ class Eraser {
     }
 
     const bob = Math.sin(performance.now() * 0.01) * 0.01;
-    glide(this.mesh.position, { x: point.x, y: point.y + 0.25 + bob, z: point.z }, 0.02);
+    glide(this.mesh.position, { x: point.x, y: point.y + ERASER_BASE + 0.01 + bob, z: point.z }, 0.02);
   }
 
   release() {}
@@ -112,7 +148,7 @@ export class Toolbox {
   #pens;
   #eraser;
   #holder;
-  #mat;
+  #tray;
 
   group = new THREE.Group();
   /** The pen or eraser in hand, if any. */
@@ -130,14 +166,12 @@ export class Toolbox {
     });
 
     this.#eraser = new Eraser(eraser);
-    this.#mat = new THREE.Mesh(
-      new THREE.PlaneGeometry(1, 1),
-      new THREE.MeshBasicMaterial({ color: 0xff0000, side: THREE.DoubleSide }),
-    );
-    this.#mat.rotation.x = -Math.PI / 2;
-    this.#mat.position.copy(ERASER_MAT_POSITION);
+    this.#tray = createTray();
 
-    this.group.add(holder, ...this.#pens.map(({ mesh }) => mesh), eraser, this.#mat);
+    this.group.add(holder, ...this.#pens.map(({ mesh }) => mesh), eraser, this.#tray);
+    this.group.traverse((child) => {
+      child.castShadow = child.receiveShadow = child.isMesh === true;
+    });
   }
 
   /**
@@ -155,7 +189,7 @@ export class Toolbox {
     // Pens can be picked through the wires of the holder.
     if (target === this.#holder && !this.active) target = targets.find((object) => object !== this.#holder);
 
-    if (target === this.#eraser.mesh || target === this.#mat) return this.#toggle(this.#eraser);
+    if (target === this.#eraser.mesh || target === this.#tray) return this.#toggle(this.#eraser);
     if (target === this.#holder) return this.active instanceof Pen && this.#toggle(this.active);
     const pen = this.#pens.find(({ mesh }) => mesh === target);
     return !this.active && pen !== undefined && this.#toggle(pen);

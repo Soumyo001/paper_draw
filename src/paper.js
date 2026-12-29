@@ -3,6 +3,12 @@ import * as THREE from 'three';
 const WIDTH = 10;
 const HEIGHT = 7;
 
+/** Blank sheets underneath, each turned a little so their corners peek out. */
+const SPARE_SHEETS = [
+  { y: -0.01, angle: 0.025 },
+  { y: -0.02, angle: -0.035 },
+];
+
 /** Pixel size of a drawing. It has the sheet's proportions, so ink isn't stretched. */
 export const RESOLUTION = { width: 2048, height: Math.round((2048 * HEIGHT) / WIDTH) };
 
@@ -26,12 +32,27 @@ export class Paper {
     const canvas = Object.assign(document.createElement('canvas'), RESOLUTION);
     this.#ctx = canvas.getContext('2d');
     this.#texture = new THREE.CanvasTexture(canvas);
+    this.#texture.colorSpace = THREE.SRGBColorSpace;
+    this.#texture.anisotropy = 8;
 
-    this.mesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(WIDTH, HEIGHT),
-      new THREE.MeshStandardMaterial({ map: this.#texture }),
-    );
-    this.mesh.rotation.x = -Math.PI / 2;
+    const geometry = new THREE.PlaneGeometry(WIDTH, HEIGHT);
+    /** The sheet that is drawn on. */
+    this.mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ map: this.#texture, roughness: 0.95 }));
+
+    const blank = new THREE.MeshStandardMaterial({ color: 0xe9e6df, roughness: 0.95 });
+    const spares = SPARE_SHEETS.map(({ y, angle }) => {
+      const sheet = new THREE.Mesh(geometry, blank);
+      sheet.position.y = y;
+      sheet.rotation.z = angle;
+      return sheet;
+    });
+
+    this.group = new THREE.Group().add(this.mesh, ...spares);
+    for (const sheet of this.group.children) {
+      sheet.rotation.x = -Math.PI / 2;
+      sheet.castShadow = true;
+      sheet.receiveShadow = true;
+    }
 
     layers.addEventListener('paint', () => (this.#dirty = true));
   }
