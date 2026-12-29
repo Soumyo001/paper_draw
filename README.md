@@ -1,22 +1,52 @@
-# paper_draw
+<div align="center">
 
-Draw on a sheet of paper in 3D, with pens you pick up from a holder. Built with
-[Three.js](https://threejs.org), [GSAP](https://gsap.com) and [Vite](https://vite.dev).
+<img src="docs/banner.jpg" alt="Pen & Paper: a pen holder and a sheet of paper on a wooden desk" />
 
-## Development
+# Pen & Paper
 
-Requires Node.js 20.19+ or 22.12+.
+**A real desk in your browser. Pick up a pen and draw.**
 
-```bash
-npm install
-npm run dev
-```
+Pens in a holder, a sheet of paper, an eraser in its tray, all in 3D.
+Nothing to install, no account, and your drawings never leave your browser.
 
-`npm run build` writes the production site to `dist/`, and `npm run preview` serves it.
+[**Start drawing →**](https://paper-draw.vercel.app)
+
+![Three.js](https://img.shields.io/badge/Three.js-r188-black?logo=threedotjs)
+![GSAP](https://img.shields.io/badge/GSAP-3.15-0ae448?logo=gsap&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-8-646cff?logo=vite&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-ES%20modules-f7df1e?logo=javascript&logoColor=black)
+
+</div>
+
+<p align="center">
+  <img src="docs/drawing.jpg" alt="A house, trees, a sun and waves drawn on the paper with four coloured pens" width="820" />
+</p>
+
+---
+
+## Why Pen & Paper
+
+Most drawing apps give you a flat canvas and a toolbar. This one gives you a desk. You take the red
+pen out of the holder, draw with it, and put it back before you reach for the blue one. The pen leans
+and wobbles as it moves, the light comes from a window on the left, and the paper has a grain.
+
+## Features
+
+- 🖊 **Real pens** — red, green, blue and black, taken from the holder and put back by hand.
+- ✒️ **Ink that follows your hand** — move slowly for a thick line and quickly for a thin one.
+- 🧽 **An eraser that fades** — rub slowly to clear the ink, or sweep quickly to soften it.
+- 📄 **Layers** — keep several separate drawings and switch between them; add, rename, clear or delete them.
+- 🖼 **Export** — save a drawing on its paper as PNG or JPG, from 2048×1434 up to 8192×5736 pixels.
+- 🎥 **Look around** — orbit, pan and zoom around the desk.
+- 🪵 **A warm desk** — oak, soft shadows, and pens that catch the light.
+- 👆 **Mouse, pen or touch** — one finger draws, two move the camera.
+- ♿ **Reduced motion** — camera flights are skipped if your system asks for less animation.
+
+> Drawings live in the open page only. Export what you want to keep before you close or refresh it.
 
 ## Controls
 
-The start page lists these too; reopen it with **Menu** in the tools panel.
+The start page lists the main ones; reopen it with **Menu** in the tools panel.
 
 | Input | Action |
 | --- | --- |
@@ -27,26 +57,68 @@ The start page lists these too; reopen it with **Menu** in the tools panel.
 | Right drag / two fingers | Orbit the camera |
 | Middle drag | Pan |
 | Wheel / pinch | Zoom |
-| Double-click a layer | Rename it |
+| Click a layer | Switch to it |
+| Double-click a layer, or its pencil | Rename it (Enter saves, Escape cancels) |
 | ← / → | Tilt the floating title |
 
-## Code
+## Roadmap
 
-| File | Purpose |
+Built one at a time:
+
+- [ ] **Flipbook** — turn layers into pages, play them as an animation and save it as a video
+- [ ] **Drawing replay** — the pen redraws your picture stroke by stroke, ready to share as a video
+- [ ] **Wet ink** — fresh ink stays wet for a few seconds and smudges when rubbed
+- [ ] **Crumple and throw** — a deleted layer is crumpled into a bin; take it back out to undo
+- [ ] **Secret ink** — an invisible pen that only shows under a UV lamp
+- [ ] **Living desk** — light that follows the time of day, a lamp at night, and the scratch of the pen
+- [ ] **Paper plane** — fold a drawing into a plane and send it as a link that unfolds
+
+## Development
+
+Requires Node.js 20.19+ or 22.12+.
+
+```bash
+git clone https://github.com/Soumyo001/paper_draw.git
+cd paper_draw
+npm install
+npm run dev
+```
+
+| Command | What it does |
 | --- | --- |
-| `src/main.js` | Loads the assets and wires everything together |
-| `src/stage.js` | Renderer, camera, lights, orbit controls, intro |
-| `src/desk.js` | The wooden desk |
-| `src/paper.js` | The sheets, the drawing texture and image export |
-| `src/layers.js` | Layer state |
-| `src/tools.js` | Pens, holder, eraser and its tray |
-| `src/brush.js` | Ink and eraser strokes |
-| `src/drawing.js` | Pointer input |
-| `src/menu.js` | Start page |
-| `src/title.js` | Floating title |
-| `src/ui.js` | Layer and tools panels |
-| `fix_pen.py` | Blender script that normalises pen models |
+| `npm run dev` | Start the development server |
+| `npm run build` | Write the production site to `dist/` |
+| `npm run preview` | Serve that build locally |
+
+## How it works
+
+Every layer is an ordinary 2D canvas. When you draw, the pointer is projected onto the sheet and the
+pen stamps soft dabs of ink along its path. Once per frame, if anything changed, the paper photo and
+the active layer are combined into the texture of the 3D sheet. However fast the pointer moves, the
+graphics card gets at most one update per frame.
+
+```
+src/
+  main.js       loads the assets and wires everything together
+  assets.js     loads models, textures and the font
+  stage.js      renderer, camera, light and orbit controls
+  desk.js       the wooden desk
+  paper.js      the sheets, the drawing texture and image export
+  layers.js     layer state
+  tools.js      pens, holder, eraser and its tray
+  brush.js      ink and eraser strokes
+  drawing.js    pointer input
+  menu.js       start page
+  title.js      floating title
+  ui.js         layers and tools panels
+public/         models, textures and fonts
+fix_pen.py      Blender script that normalises pen models
+```
+
+[`CLAUDE.md`](CLAUDE.md) covers the architecture, invariants and conventions in more depth.
 
 ## Credits
 
-Desk texture: [Oak Veneer 01](https://polyhaven.com/a/oak_veneer_01) from Poly Haven (CC0).
+- Desk texture: [Oak Veneer 01](https://polyhaven.com/a/oak_veneer_01) from Poly Haven (CC0)
+- Title font: [Caveat](https://github.com/googlefonts/caveat) (SIL Open Font License)
+- Built with [Three.js](https://threejs.org), [GSAP](https://gsap.com) and [Vite](https://vite.dev)

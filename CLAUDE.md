@@ -1,10 +1,95 @@
-# Working on this repository
+# Pen & Paper — AI working guide
+
+A 3D desk in the browser: pick up a pen, draw on a sheet of paper, export the result.
+Vanilla JavaScript + Three.js + GSAP, built with Vite. No framework, no backend.
+User docs: `README.md`. Live at https://paper-draw.vercel.app (Vercel deploys `main`).
+
+## Architecture
+
+`src/main.js` loads the assets, creates one object per concern and wires them together.
+Modules don't reach for each other through globals; what they need is passed in.
+
+- **State** — `layers.js`: `LayerStack`, an `EventTarget` that owns the layers and the active one.
+  It knows nothing about Three.js or the panels.
+- **Ink** — `brush.js`: stamps ink or erases on a layer's 2D canvas. No state, no scene access.
+- **Scene** — `stage.js` (renderer, camera, light, orbit controls), `desk.js`, `paper.js`,
+  `tools.js` (pens, holder, eraser, tray), `title.js`.
+- **Input** — `drawing.js`: turns pointer events into tool changes and strokes.
+- **Interface** — `ui.js` (layers and tools panels), `menu.js` (start page). Markup lives in
+  `index.html` and styling in `style.css`; don't build static markup or inline styles in JS.
+
+**How a stroke flows:** pointer event → `drawing.js` raycasts the paper to a UV → the tool in hand
+(`Pen` or `Eraser`, same interface: `pickUp`, `putBack`, `press`, `move`, `release`) → `brush.js`
+paints the layer's canvas → `layers.markPainted()` → `Paper.update()` composites and uploads the
+texture on the next frame.
+
+**The one rule for speed:** pointer events may fire far more often than frames. They paint small
+dabs on a canvas and mark it dirty; compositing and GPU uploads happen at most once per frame, in
+`Paper.update()`. Never create textures, materials or geometries while drawing.
+
+## Commands
+
+- `npm install` — needs Node.js 20.19+ or 22.12+
+- `npm run dev` — dev server
+- `npm run build` — production build into `dist/`
+- `npm run preview` — serve that build
+
+## Testing
+
+There is no automated test suite. Verify changes by building and driving the real app in a browser:
+pick up a pen, draw, put it back, erase, switch layers, export. Say in the pull request what was
+checked and what wasn't.
+
+- Headless Chromium needs `--use-gl=swiftshader --enable-unsafe-swiftshader`. Software rendering is
+  slow: use a small viewport, and `reducedMotion: 'reduce'` to skip the camera flights.
+- Wait for `#curtain.open` before interacting; the scene is ready then.
+
+## Invariants (don't break these)
+
+- **Any change to a layer's canvas must be followed by `layers.markPainted()`**, or it won't show.
+- **Drawings are 2048×1434**, the sheet's 10:7 proportions (`RESOLUTION` in `paper.js`). A square
+  canvas would stretch the ink. Brush sizes are given for a 1024px wide drawing and scaled.
+- **Fade ink to the transparent version of its own colour**, never to transparent black, which turns
+  slow strokes nearly black.
+- **The left button and a single finger belong to drawing.** Orbiting uses the right button or two
+  fingers (`mouseButtons` and `touches` in `stage.js`).
+- **Heights:** the page lies at y = 0, the desk at `DESK_Y`. The eraser model's origin is not at its
+  underside; use `ERASER_BASE`.
+- **Colour:** textures holding colours need `colorSpace = SRGBColorSpace`; normal and roughness maps
+  must not have it.
+- **At least one layer always exists**, and `layers.active` is always one of them.
+- **The layers panel must not cover the pen holder** in the opening view. That's why it is compact
+  and scrolls after five rows.
+- **Load files from `public/` through `import.meta.env.BASE_URL`** (see `assets.js`), so the app also
+  works under a sub-path.
+
+## Conventions
+
+- **Simplicity first.** The least code that solves the problem, matching the existing style.
+- ES modules, private `#fields`, comments that explain why rather than what.
+- Tween with `overwrite: true` (the `glide` helper in `tools.js`), so a new move replaces the old one.
+- Respect `prefers-reduced-motion` for camera flights and page animations.
+- Keep new assets small and record their source and licence in the README credits.
+- Features on the README roadmap are built one at a time, each in its own pull request.
 
 ## Commits and pull requests
 
-- Make one commit per logical change.
-- Name commits and pull requests after what they actually change. Avoid vague
-  titles such as "Modernize the app" or "Update files".
+- One commit per logical change.
+- Name commits and pull requests after what they actually change. Avoid vague titles such as
+  "Modernize the app" or "Update files".
 - In the commit body, say why the change was needed and list what was done.
-- In the pull request description, give a short summary, then what was added,
-  modified, fixed and removed, and how it was tested, including what wasn't.
+- In the pull request description, give a short summary, then what was added, modified, fixed and
+  removed, and how it was tested, including what wasn't.
+- Update `README.md` and this file when a change makes them wrong.
+
+## Pitfalls
+
+- **Three.js has moved on from many tutorials.** In the installed version `TextGeometry` takes
+  `depth`, not `height`, and `PCFSoftShadowMap` is gone. Check `node_modules/three` when unsure.
+- **Pens stand behind the holder's wire mesh**, so a raycast hits the holder first.
+  `Toolbox.handleClick` looks past it when no tool is in hand.
+- **`OrbitControls` rewrites the camera's rotation every frame.** Move `controls.target`, never
+  `camera.rotation`.
+- **Portrait phones:** the pen holder starts off-screen. Known limitation.
+- **Not used by the app:** `pen_holder.glb`, `pen_holder.jpg` and the Optimer font in `public/`.
+- `fix_pen.py` is a one-off Blender script, not part of the build.
