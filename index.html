@@ -3,6 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- The app has its own night mode. Dark mode extensions would only recolour the panels. -->
+    <meta name="darkreader-lock" />
     <meta name="description" content="Pick up a pen and draw on a sheet of paper in 3D." />
     <title>Pen and Paper - Three.js</title>
     <link rel="stylesheet" href="/src/style.css" />
@@ -44,6 +46,8 @@
         <button class="primary">Export Layer</button>
         <p id="export-error" role="alert" hidden></p>
       </form>
+      <button id="send-plane" type="button" title="Fold this layer into a plane and share it as a link">Send as paper plane</button>
+      <p id="plane-error" role="alert" hidden></p>
       <hr />
       <div class="options">
         <label><input id="desk-lamp" type="checkbox" /> Lamp</label>
@@ -96,6 +100,18 @@
 
     <div id="hint" class="label" hidden></div>
     <p id="message" class="label" role="status" hidden></p>
+
+    <dialog id="share">
+      <h2>Your plane is on its way</h2>
+      <p>Anyone who opens this link sees it land and unfold. The drawing is in the link itself, so it isn't stored anywhere.</p>
+      <input id="share-link" type="text" readonly aria-label="Link to your drawing" />
+      <p id="share-note" hidden></p>
+      <div class="actions">
+        <button id="copy-link" class="primary" type="button">Copy link</button>
+        <button id="share-link-with" type="button" hidden>Share…</button>
+        <button id="close-share" type="button">Close</button>
+      </div>
+    </dialog>
 
     <main id="menu" hidden>
       <h1>Pen &amp; Paper</h1>

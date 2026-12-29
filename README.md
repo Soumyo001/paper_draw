@@ -7,7 +7,7 @@
 **A real desk in your browser. Pick up a pen and draw.**
 
 Pens in a holder, a sheet of paper, an eraser in its tray, all in 3D.
-Nothing to install, no account, and your drawings never leave your browser.
+Nothing to install, no account, and your drawings stay in your browser unless you send one.
 
 [**Start drawing →**](https://paper-draw.vercel.app)
 
@@ -35,8 +35,8 @@ and wobbles as it moves, the light through the window changes with the time of d
 - 🖊 **Real pens** — red, green, blue, black and one with secret ink, taken from the holder and put back by hand.
 - ✒️ **Ink that follows your hand** — the pen is your cursor, curves come out smooth, and lines are thick
   when you move slowly and thin when you move quickly.
-- 💧 **Wet ink** — fresh ink shines and takes about 8 seconds to dry. Put the pen back and rub it with
-  your finger or the mouse to smudge it.
+- 💧 **Wet ink** — fresh ink shines and takes about 20 seconds to dry. Put the pen back, then drag over
+  the ink with your finger, or with the mouse button held down, to smudge it.
 - 🔦 **Secret ink** — the white pen's ink disappears as it dries. Take the UV lamp from behind the paper
   and move it over the sheet to find it again. It never shows up in exports, flipbooks or replays.
 - 🧽 **An eraser that fades** — rub slowly to clear the ink, or sweep quickly to soften it.
@@ -47,6 +47,9 @@ and wobbles as it moves, the light through the window changes with the time of d
   holder. Long drawings become a 15-second time-lapse, and **Save replay** films it as a video.
 - 🗑 **Crumple and throw** — a deleted layer is crumpled up and tossed into the bin. Click the bin or
   **Undo delete** to take it out again; the last eight are kept.
+- ✈️ **Paper planes** — send a drawing as a link. Its sheet folds into a plane and flies off, and whoever
+  opens the link sees it land, unfold, and can replay how it was drawn. The drawing is inside the link,
+  so nothing is stored anywhere.
 - 🖼 **Export** — save a drawing on its paper as PNG or JPG, from 2048×1434 up to 8192×5736 pixels.
 - 🎥 **Look around** — orbit, pan and zoom around the desk.
 - 🌗 **A living desk** — the light follows your clock, from a pink morning to a golden evening. At night the
@@ -57,7 +60,8 @@ and wobbles as it moves, the light through the window changes with the time of d
   tabs. One finger draws, two fingers zoom and move around the sheet.
 - ♿ **Reduced motion** — camera flights are skipped if your system asks for less animation.
 
-> Drawings live in the open page only. Export what you want to keep before you close or refresh it.
+> Drawings live in the open page only. Export what you want to keep, or send it as a paper plane, before
+> you close or refresh the page.
 
 <p align="center">
   <img src="docs/flipbook.jpg" alt="The flipbook bar, with the previous page showing faintly under the current one" width="720" />
@@ -87,6 +91,10 @@ and wobbles as it moves, the light through the window changes with the time of d
   <img src="docs/living-desk.jpg" alt="The desk at noon, in the evening sun, and at night under the lamp" width="720" />
 </p>
 
+<p align="center">
+  <img src="docs/paper-plane.jpg" alt="A drawing being folded, and flying off as a paper plane" width="720" />
+</p>
+
 ## Controls
 
 The start page lists the main ones; reopen it with **Menu** in the tools panel.
@@ -110,7 +118,7 @@ The start page lists the main ones; reopen it with **Menu** in the tools panel.
 
 ## Roadmap
 
-Built one at a time:
+Everything on the first list has landed:
 
 - [x] **Flipbook** — turn layers into pages, play them as an animation and save it as a video
 - [x] **Drawing replay** — the pen redraws your picture stroke by stroke, ready to share as a video
@@ -118,7 +126,7 @@ Built one at a time:
 - [x] **Crumple and throw** — a deleted layer is crumpled into a bin; take it back out to undo
 - [x] **Secret ink** — an invisible pen that only shows under a UV lamp
 - [x] **Living desk** — light that follows the time of day, a lamp at night, and the scratch of the pen
-- [ ] **Paper plane** — fold a drawing into a plane and send it as a link that unfolds
+- [x] **Paper plane** — fold a drawing into a plane and send it as a link that unfolds
 
 ## Development
 
@@ -165,6 +173,9 @@ src/
   flipbook.js   plays the layers as pages
   replay.js     lets the pens draw a layer again
   video.js      encodes videos, loaded on demand
+  share.js      packs drawings into links and unpacks them
+  plane.js      folds, flies and unfolds paper planes
+  receive.js    lands the plane in the page's address
   menu.js       start page
   title.js      floating title
   ui.js         layers and tools panels

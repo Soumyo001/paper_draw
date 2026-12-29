@@ -21,13 +21,14 @@ export class LayerStack extends EventTarget {
   constructor({ width, height, count }) {
     super();
     this.#size = { width, height };
-    for (let i = 0; i < count; i++) this.#create();
+    for (let i = 0; i < count; i++) this.layers.push(this.create());
     this.active = this.layers[0];
   }
 
-  #create() {
+  /** Creates a layer that isn't part of the stack yet; `restore` puts it in. */
+  create(name) {
     const layer = {
-      name: `Layer ${++this.#created}`,
+      name: name || `Layer ${++this.#created}`,
       ...createSurface(this.#size),
       /** The surface for secret ink, created when it is first needed; see `addSecret`. */
       secret: null,
@@ -39,12 +40,13 @@ export class LayerStack extends EventTarget {
         return this.strokes.some(({ tool, marks }) => !UNSEEN.includes(tool) && marks.length > 0);
       },
     };
-    this.layers.push(layer);
     return layer;
   }
 
   add() {
-    this.select(this.#create());
+    const layer = this.create();
+    this.layers.push(layer);
+    this.select(layer);
   }
 
   select(layer) {
@@ -77,9 +79,9 @@ export class LayerStack extends EventTarget {
     this.markPainted();
   }
 
-  /** Gives the active layer a surface for secret ink. */
-  addSecret() {
-    this.active.secret ??= createSurface(this.#size);
+  /** Gives a layer a surface for secret ink. */
+  addSecret(layer = this.active) {
+    layer.secret ??= createSurface(this.#size);
   }
 
   /** Call this after painting. Without the `mark` that was painted, the whole layer is redrawn. */

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { isWet } from './wet.js';
 
 const MESSAGE_SECONDS = 5;
 
@@ -8,7 +9,7 @@ const MESSAGE_SECONDS = 5;
  *
  * `things` are `{ object, text }`, where `text` is a function that returns the label.
  */
-export function setupHints({ canvas, camera, things, toolbox, layers }) {
+export function setupHints({ canvas, camera, paper, things, toolbox, layers }) {
   const label = document.querySelector('#hint');
   const message = document.querySelector('#message');
   const raycaster = new THREE.Raycaster();
@@ -30,13 +31,21 @@ export function setupHints({ canvas, camera, things, toolbox, layers }) {
     return nearest;
   }
 
+  /** Wet ink under the mouse is worth a label too, when there is no tool in hand. */
+  function findWetInk() {
+    if (toolbox.active || layers.active.wet.length === 0) return null;
+    const hit = raycaster.intersectObject(paper.mesh)[0];
+    return hit && isWet(layers.active, hit.uv, performance.now() / 1000) ? wetInk : null;
+  }
+  const wetInk = { text: () => 'Wet ink: hold the mouse button and rub to smudge it', cursor: 'grab' };
+
   canvas.addEventListener('pointermove', (event) => {
     // While a tool replaces the cursor, the user is busy on the paper.
     const free = event.pointerType === 'mouse' && event.buttons === 0 && canvas.style.cursor !== 'none';
-    const thing = free ? findThing(event) : null;
+    const thing = free ? (findThing(event) ?? findWetInk()) : null;
     label.hidden = !thing;
     if (!thing) return;
-    canvas.style.cursor = 'pointer';
+    canvas.style.cursor = thing.cursor ?? 'pointer';
     label.textContent = thing.text();
     label.style.translate = `${event.clientX}px ${event.clientY}px`;
   });
@@ -49,7 +58,7 @@ export function setupHints({ canvas, camera, things, toolbox, layers }) {
     const wet = layers.active.wet.some(({ secret, erased }) => !secret && !erased);
     if (explained || toolbox.active || !wet) return;
     explained = true;
-    message.textContent = 'The ink is still wet. Rub it to smudge it.';
+    message.textContent = 'The ink is still wet. Drag over it to smudge it.';
     message.hidden = false;
     setTimeout(() => (message.hidden = true), MESSAGE_SECONDS * 1000);
   });

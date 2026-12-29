@@ -1,3 +1,5 @@
+import { pack } from './share.js';
+
 const $ = (selector, root = document) => root.querySelector(selector);
 
 function download(blob, filename) {
@@ -248,11 +250,73 @@ function setupDeskOptions(light, sound) {
   sounds.addEventListener('change', () => (sound.enabled = sounds.checked));
 }
 
-export function setupUI({ canvas, layers, paper, toolbox, bin, flipbook, replay, light, sound, drawReplayFrame }) {
+/** Links longer than this are cut off by some chat apps, and beyond the maximum by browsers. */
+const LONG_LINK = 2000;
+const MAX_LINK = 60_000;
+
+function setupSharing({ layers, replay, flipbook, plane, sound }) {
+  const send = $('#send-plane');
+  const failure = $('#plane-error');
+  const dialog = $('#share');
+  const link = $('#share-link');
+  const note = $('#share-note');
+  const copy = $('#copy-link');
+  const share = $('#share-link-with');
+
+  const render = () => (send.disabled = !replay.ready || replay.mode === 'saving' || plane.busy);
+  for (const target of [replay, plane]) target.addEventListener('change', render);
+  render();
+
+  send.addEventListener('click', async () => {
+    failure.hidden = true;
+    replay.stop();
+    flipbook.pause();
+    const layer = layers.active;
+    const url = new URL(`#${await pack(layer)}`, window.location.href).href;
+    if (url.length > MAX_LINK) {
+      failure.textContent = 'This drawing has too much detail for a link. Export it as an image instead.';
+      failure.hidden = false;
+      return;
+    }
+
+    link.value = url;
+    copy.textContent = 'Copy link';
+    const notes = [];
+    if (layer.secret) notes.push('Your secret ink travels along.');
+    if (url.length > LONG_LINK) notes.push('This link is long, and some chat apps cut long links off. Email works best.');
+    note.textContent = notes.join(' ');
+    note.hidden = notes.length === 0;
+
+    await plane.depart(layer, () => sound.rustle({ bursts: 14, seconds: 2 }));
+    dialog.showModal();
+    link.select();
+  });
+
+  copy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(link.value);
+      copy.textContent = 'Copied';
+    } catch {
+      // Not every browser allows this, but people can always copy it themselves.
+      link.select();
+      copy.textContent = 'Press Ctrl+C or ⌘C';
+    }
+  });
+
+  share.hidden = !navigator.share;
+  share.addEventListener('click', () =>
+    // Closing the system's share sheet counts as an error, but it isn't one.
+    navigator.share({ title: 'A paper plane for you', url: link.value }).catch(() => {}),
+  );
+  $('#close-share').addEventListener('click', () => dialog.close());
+}
+
+export function setupUI({ canvas, layers, paper, toolbox, bin, flipbook, replay, light, sound, plane, drawReplayFrame }) {
   setupDeskOptions(light, sound);
   setupTabs(canvas);
   setupToolButtons(toolbox, replay);
   setupLayerPanel(layers, bin);
   setupToolsPanel(layers, paper);
+  setupSharing({ layers, replay, flipbook, plane, sound });
   setupPlayer({ flipbook, replay, paper, drawReplayFrame });
 }
