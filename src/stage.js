@@ -6,7 +6,7 @@ import gsap from 'gsap';
 const BACKGROUND = 0xf3e9da;
 
 /** Camera poses: a close-up of the pens for the menu, and the seat at the desk. */
-const MENU_POSE = { position: { x: -4.5, y: 3.2, z: 6 }, target: { x: -8.4, y: 1.5, z: 0 } };
+const MENU_POSE = { position: { x: -4.2, y: 3.6, z: 7 }, target: { x: -9.8, y: 1.3, z: 0 } };
 const DESK_POSE = { position: { x: 0, y: 5, z: 10 }, target: { x: 0, y: 0, z: 0 } };
 
 /** Below this width-to-height ratio, `DESK_POSE` would leave the pens out of view. */

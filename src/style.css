@@ -238,6 +238,7 @@ body {
   }
 
   .stroke {
+    flex-shrink: 0;
     width: min(100%, clamp(280px, 44vw, 540px));
     fill: none;
     stroke: var(--red);
