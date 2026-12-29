@@ -5,6 +5,8 @@ import { paintMark } from './brush.js';
 // a pause before moving on shouldn't count as moving slowly.
 const MIN_SECONDS = 0.004;
 const MAX_SECONDS = 0.032;
+/** How long a finger's first moves wait, in ms, in case a second finger follows to move the camera. */
+const TOUCH_DELAY = 90;
 
 /** Turns pointer input on the canvas into tool changes and strokes on the paper. */
 export function enableDrawing({ canvas, camera, paper, layers, toolbox, flipbook, replay }) {
@@ -21,6 +23,17 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, flipbook
   function hitPaper(event) {
     aim(event);
     return raycaster.intersectObject(paper.mesh)[0];
+  }
+
+  /** Draws through a list of UVs, ending at a point in the scene. */
+  function draw(path, point, seconds) {
+    const speed = toolbox.active.move(point, seconds);
+    for (let i = 1; i < path.length; i++) {
+      const mark = { from: path[i - 1], to: path[i], speed, seconds: seconds / (path.length - 1) };
+      stroke.marks.push(mark);
+      paintMark(stroke.layer, stroke.ink, mark);
+    }
+    layers.markPainted();
   }
 
   function endStroke() {
@@ -50,6 +63,7 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, flipbook
     const marks = [];
     layer.strokes.push({ ink, marks });
     stroke = { pointerId: event.pointerId, uv: hit.uv, time: event.timeStamp, layer, ink, marks };
+    stroke.held = event.pointerType === 'touch' ? { until: event.timeStamp + TOUCH_DELAY, path: [] } : null;
   });
 
   canvas.addEventListener('pointermove', (event) => {
@@ -58,6 +72,13 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, flipbook
     const hit = hitPaper(event);
     if (!hit) {
       stroke.uv = null;
+      stroke.held = null;
+      return;
+    }
+
+    if (stroke.held && event.timeStamp < stroke.held.until) {
+      stroke.held.path.push(hit.uv);
+      stroke.held.point = hit.point;
       return;
     }
 
@@ -67,23 +88,23 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, flipbook
     if (stroke.uv) {
       // Browsers merge fast pointer moves; the originals give smoother curves.
       const between = (event.getCoalescedEvents?.() ?? []).slice(0, -1);
-      const path = [stroke.uv, ...between.map((e) => hitPaper(e)?.uv).filter(Boolean), hit.uv];
-      const speed = toolbox.active.move(hit.point, seconds);
-      for (let i = 1; i < path.length; i++) {
-        const mark = { from: path[i - 1], to: path[i], speed, seconds: seconds / (path.length - 1) };
-        stroke.marks.push(mark);
-        paintMark(stroke.layer, stroke.ink, mark);
-      }
-      layers.markPainted();
+      const held = stroke.held?.path ?? [];
+      const path = [stroke.uv, ...held, ...between.map((e) => hitPaper(e)?.uv).filter(Boolean), hit.uv];
+      draw(path, hit.point, seconds);
     } else {
       // Back on the paper: continue from here instead of joining the two ends.
       toolbox.active.press(hit.point);
     }
+    stroke.held = null;
     stroke.uv = hit.uv;
   });
 
   canvas.addEventListener('pointerup', (event) => {
-    if (event.pointerId === stroke?.pointerId) endStroke();
+    if (event.pointerId !== stroke?.pointerId) return;
+    // A quick flick can be over before its first moves were drawn.
+    const { held, uv } = stroke;
+    if (held?.path.length && uv) draw([uv, ...held.path], held.point, MAX_SECONDS);
+    endStroke();
   });
   canvas.addEventListener('pointercancel', endStroke);
 }

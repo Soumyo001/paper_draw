@@ -41,7 +41,10 @@ export function createStage(canvas) {
   controls.target.copy(MENU_POSE.target);
   // The left button and a single finger are reserved for drawing.
   controls.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.ROTATE };
-  controls.touches = { ONE: null, TWO: THREE.TOUCH.DOLLY_ROTATE };
+  controls.touches = { ONE: null, TWO: THREE.TOUCH.DOLLY_PAN };
+  // Slide along the desk, and don't stray too far from the paper.
+  controls.screenSpacePanning = false;
+  controls.maxTargetRadius = 10;
 
   // Low, warm light, as if from a window on the left.
   const sun = new THREE.DirectionalLight(0xffecd2, 1.55);
