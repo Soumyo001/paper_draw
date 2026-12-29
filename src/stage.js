@@ -39,6 +39,10 @@ function narrowPose(aspect) {
   return { position: camera.position, target };
 }
 
+/** Below this frame rate, resolution is given up for smoothness. */
+const MIN_FRAME_RATE = 45;
+const FRAMES_PER_CHECK = 60;
+
 /** Creates the renderer, camera, lights and orbit controls. */
 export function createStage(canvas) {
   const scene = new THREE.Scene();
@@ -51,6 +55,9 @@ export function createStage(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.shadowMap.enabled = true;
+  // Shadows are only redrawn when `castShadows` is called.
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
 
   // Soft light from all around, which also gives the pens their reflections.
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -83,11 +90,13 @@ export function createStage(canvas) {
   Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 35 });
   scene.add(sun);
 
+  let pixelRatioLimit = 2;
+
   function resize() {
     const { innerWidth: width, innerHeight: height, devicePixelRatio } = window;
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, pixelRatioLimit));
     renderer.setSize(width, height);
   }
   resize();
@@ -123,6 +132,24 @@ export function createStage(canvas) {
     gsap.to(camera.position, { x: '+=2', y: '+=0.6', duration: 10, ease: 'sine.inOut', yoyo: true, repeat: -1 });
   }
 
+  let frames = 0;
+  let checkedAt = 0;
+
+  /** Lowers the resolution on sharp screens if the graphics card can't keep up. */
+  function checkFrameRate(milliseconds) {
+    if (++frames < FRAMES_PER_CHECK) return;
+    const frameRate = (frames * 1000) / (milliseconds - checkedAt);
+    // The first check covers the start-up, and a very low rate means a hidden tab.
+    if (checkedAt && frameRate < MIN_FRAME_RATE && frameRate > 5 && renderer.getPixelRatio() > 1) {
+      pixelRatioLimit = Math.max(1, renderer.getPixelRatio() - 0.5);
+      resize();
+    }
+    frames = 0;
+    checkedAt = milliseconds;
+  }
+
+  const gl = renderer.getContext();
+
   /** Whether a capture has already rendered the view for the next frame. */
   let rendered = false;
 
@@ -138,9 +165,39 @@ export function createStage(canvas) {
         // The desk fades out behind the paper, however far away the camera is.
         scene.fog.near = Math.max(controls.getDistance(), 11) + 5;
         scene.fog.far = scene.fog.near + 22;
-        if (!rendered) renderer.render(scene, camera);
-        rendered = false;
+        if (rendered) {
+          // Saving a video takes its own time, which says nothing about the frame rate.
+          rendered = false;
+          frames = 0;
+          checkedAt = 0;
+          return;
+        }
+        renderer.render(scene, camera);
+        checkFrameRate(time);
       });
+    },
+
+    /** Call this when something that casts a shadow has moved. */
+    castShadows() {
+      renderer.shadowMap.needsUpdate = true;
+    },
+
+    /** Replaces parts of a texture that has been shown before, instead of all of it. */
+    uploader: {
+      upload(texture, source, x, y) {
+        const { width, height } = source;
+        renderer.state.bindTexture(gl.TEXTURE_2D, renderer.properties.get(texture).__webglTexture);
+        renderer.state.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+        renderer.state.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        // Textures count rows from the bottom.
+        const row = texture.image.height - y - height;
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, x, row, width, height, gl.RGBA, gl.UNSIGNED_BYTE, source);
+      },
+      /** Call this once after the uploads of a frame. */
+      finish(texture) {
+        renderer.state.bindTexture(gl.TEXTURE_2D, renderer.properties.get(texture).__webglTexture);
+        gl.generateMipmap(gl.TEXTURE_2D);
+      },
     },
 
     /** Renders the scene from the video camera onto a 2D canvas. */

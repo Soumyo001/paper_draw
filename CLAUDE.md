@@ -29,7 +29,8 @@ texture on the next frame.
 
 **The one rule for speed:** pointer events may fire far more often than frames. They paint small
 dabs on a canvas and mark it dirty; compositing and GPU uploads happen at most once per frame, in
-`Paper.update()`. Never create textures, materials or geometries while drawing.
+`Paper.update()`, and only for the tiles that changed (`tiles.js`). A full upload is 12 MB, a stroke
+needs well under 1 MB. Never create textures, materials or geometries while drawing.
 
 ## Commands
 
@@ -50,7 +51,10 @@ checked and what wasn't.
 
 ## Invariants (don't break these)
 
-- **Any change to a layer's canvas must be followed by `layers.markPainted()`**, or it won't show.
+- **Any change to a layer's canvas must be followed by `layers.markPainted()`**, or it won't show. Pass
+  the mark while drawing, so only the tiles around it are redrawn.
+- **The tip of a tool in use is exactly under the pointer.** Smooth its lean if you like, never its position.
+- **Shadows are only redrawn after `stage.castShadows()`.** Call it when something that casts one moves.
 - **Drawings are 2048×1434**, the sheet's 10:7 proportions (`RESOLUTION` in `paper.js`). A square
   canvas would stretch the ink. Brush sizes are given for a 1024px wide drawing and scaled.
 - **Fade ink to the transparent version of its own colour**, never to transparent black, which turns

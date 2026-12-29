@@ -30,6 +30,7 @@ export class Replay extends EventTarget {
   #pace = 1;
   #nextMark = 0;
   #clip = 0;
+  #painted = [];
   #position = new THREE.Vector3();
 
   /** 'playing', 'saving' (a video, which sets its own pace), or null. */
@@ -48,12 +49,17 @@ export class Replay extends EventTarget {
   }
 
   get ready() {
-    return this.#strokes.length > 0;
+    return this.#layers.active.strokes.some(({ marks }) => marks.length > 0);
   }
 
   /** The canvas to show instead of the active layer, if any. */
   get canvas() {
     return this.mode && this.#canvas;
+  }
+
+  /** The marks painted since the last call. */
+  takePainted() {
+    return this.#painted.splice(0);
   }
 
   /** Length of a video of this replay, in seconds. */
@@ -99,6 +105,7 @@ export class Replay extends EventTarget {
     while (this.#marks[this.#nextMark]?.end <= time) {
       const { name, mark } = this.#marks[this.#nextMark++];
       paintMark(layer, name, mark);
+      this.#painted.push(mark);
     }
 
     this.#toolbox.rest();

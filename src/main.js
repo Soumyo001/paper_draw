@@ -19,18 +19,25 @@ try {
   const assets = await loadAssets();
 
   const layers = new LayerStack({ ...RESOLUTION, count: 5 });
-  const paper = new Paper(assets.paperImage, layers);
+  const paper = new Paper(assets.paperImage, layers, stage.uploader);
   const flipbook = new Flipbook(layers);
   const toolbox = new Toolbox(assets);
   const replay = new Replay(layers, toolbox);
   const title = new FloatingTitle(assets.font);
   stage.scene.add(createDesk(assets.desk), paper.group, toolbox.group, title.mesh);
 
-  const updatePaper = () => paper.update({ ghost: flipbook.ghost, replay: replay.canvas });
+  function updateScene() {
+    paper.update({
+      ghost: replay.mode ? null : flipbook.ghost,
+      replay: replay.canvas,
+      replayed: replay.takePainted(),
+    });
+    if (toolbox.moved()) stage.castShadows();
+  }
 
   function drawReplayFrame(ctx, seconds, width, height) {
     replay.seek(seconds);
-    updatePaper();
+    updateScene();
     stage.capture(ctx, width, height);
   }
 
@@ -40,7 +47,7 @@ try {
   stage.start((seconds) => {
     flipbook.update(seconds);
     replay.update(seconds);
-    updatePaper();
+    updateScene();
     title.update(seconds);
   });
   setupMenu(stage);

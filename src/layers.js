@@ -3,7 +3,7 @@
  *
  * Events:
  *  - `change`: layers were added or removed, or another one became active
- *  - `paint`: the pixels on show are out of date
+ *  - `paint`: the pixels on show are out of date, only around `event.mark` if there is one
  */
 export class LayerStack extends EventTarget {
   #size;
@@ -63,7 +63,8 @@ export class LayerStack extends EventTarget {
     this.markPainted();
   }
 
-  markPainted() {
-    this.dispatchEvent(new Event('paint'));
+  /** Call this after painting. Without the `mark` that was painted, the whole layer is redrawn. */
+  markPainted(mark) {
+    this.dispatchEvent(Object.assign(new Event('paint'), { mark }));
   }
 }

@@ -1,6 +1,6 @@
 import { Raycaster, Vector2 } from 'three';
 import { paintMark } from './brush.js';
-import { addWetInk, dry, rub, wipeWetInk } from './wet.js';
+import { addWetInk, rub, wipeWetInk } from './wet.js';
 
 // Bounds on the time between two pointer events, to keep the speed sensible:
 // a pause before moving on shouldn't count as moving slowly.
@@ -45,8 +45,8 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, flipbook
       }
       marks.push(mark);
       paintMark(layer, tool.name, mark);
+      layers.markPainted(mark);
     }
-    layers.markPainted();
   }
 
   function endStroke() {
@@ -68,7 +68,7 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, flipbook
     const layer = layers.active;
     const tool = toolbox.active ?? toolbox.finger;
     // A finger does nothing to dry ink.
-    if (tool === toolbox.finger && !dry(layer, performance.now() / 1000)) return;
+    if (tool === toolbox.finger && layer.wet.length === 0) return;
 
     const hit = hitPaper(event);
     if (!hit) return;

@@ -117,9 +117,9 @@ npm run dev
 ## How it works
 
 Every layer is an ordinary 2D canvas. When you draw, the pointer is projected onto the sheet and the
-pen stamps soft dabs of ink along its path. Once per frame, if anything changed, the paper photo and
-the active layer are combined into the texture of the 3D sheet. However fast the pointer moves, the
-graphics card gets at most one update per frame.
+pen stamps soft dabs of ink along its path. Once per frame, the parts of the sheet that
+changed are combined with the paper photo and sent to the graphics card, instead of the whole drawing.
+That keeps the pen on your cursor, however large the sheet is.
 
 ```
 src/
@@ -128,6 +128,7 @@ src/
   stage.js      renderer, camera, light and orbit controls
   desk.js       the wooden desk
   paper.js      the sheets, the drawing texture and image export
+  tiles.js      which parts of the drawing changed
   layers.js     layer state
   tools.js      pens, holder, eraser and its tray
   brush.js      ink and eraser strokes

@@ -4,7 +4,8 @@ import { DESK_Y } from './desk.js';
 
 const PEN_COLORS = ['red', 'green', 'blue', 'black'];
 const PEN_SCALE = 0.3;
-const PEN_WOBBLE = 0.05;
+/** How far a pen leans while writing. */
+const PEN_LEAN = { x: 0.16, z: -0.22 };
 const PEN_COMPRESSION = 0.05;
 const HOLDER_POSITION = new THREE.Vector3(-6, DESK_Y, 0);
 const HOLDER_RADIUS = 0.3;
@@ -18,8 +19,6 @@ const PEN_TIP = 0.09;
 /** Tweens a vector, replacing any tween already running on it. */
 const glide = (target, { x, y, z }, duration, ease = 'power2.out') =>
   gsap.to(target, { x, y, z, duration, ease, overwrite: true });
-
-const wobble = () => (Math.random() - 0.5) * PEN_WOBBLE;
 
 function roundedRectangle(width, height, radius) {
   const [x, y] = [width / 2 - radius, height / 2 - radius];
@@ -54,7 +53,8 @@ function createTray() {
 }
 
 class Pen {
-  #tip = new THREE.Vector3();
+  /** Trails behind the pointer. It only sets the line's thickness, so that changes gradually. */
+  #trail = new THREE.Vector3();
   #delta = new THREE.Vector3();
 
   constructor(model, color, slot) {
@@ -79,24 +79,22 @@ class Pen {
   }
 
   press(point) {
-    this.#tip.copy(point);
+    this.#trail.copy(point);
+    this.place(this.onPaper(point), 1);
   }
 
   /** Follows the pointer to a point on the paper and returns its speed. */
   move(point, seconds) {
-    // The pen trails slightly behind the pointer, which smooths its motion.
-    const previous = this.#delta.copy(this.#tip);
-    this.#tip.lerp(point, 0.2);
-    const delta = previous.subVectors(this.#tip, previous);
-
+    const previous = this.#delta.copy(this.#trail);
+    this.#trail.lerp(point, 0.2);
+    const delta = previous.subVectors(this.#trail, previous);
     const speed = delta.length() / seconds;
 
+    // The tip is always exactly under the pointer; only the lean follows gradually.
     const { position, rotation, scale } = this.mesh;
-    glide(position, this.onPaper(this.#tip), 0.05);
-    gsap.killTweensOf(rotation);
-    this.mesh.lookAt(0, 0, 0);
-    rotation.x = 0.1 + delta.z * 0.2 + wobble();
-    rotation.z = -delta.x * 0.2 + wobble();
+    position.copy(this.onPaper(point));
+    rotation.x += (PEN_LEAN.x + THREE.MathUtils.clamp(delta.z * 0.6, -0.15, 0.15) - rotation.x) * 0.15;
+    rotation.z += (PEN_LEAN.z - THREE.MathUtils.clamp(delta.x * 0.6, -0.15, 0.15) - rotation.z) * 0.15;
 
     const bulge = PEN_SCALE + PEN_COMPRESSION / 2;
     glide(scale, { x: bulge, y: PEN_SCALE - PEN_COMPRESSION, z: bulge }, 0.1);
@@ -113,7 +111,7 @@ class Pen {
     gsap.killTweensOf([this.mesh.position, this.mesh.rotation]);
     this.mesh.position.copy(position);
     const sway = Math.sin(time * 9) * 0.03;
-    this.mesh.rotation.set((0.16 + sway) * lean, 0, (-0.22 + sway) * lean);
+    this.mesh.rotation.set((PEN_LEAN.x + sway) * lean, 0, (PEN_LEAN.z + sway) * lean);
   }
 
   release() {
@@ -140,15 +138,14 @@ class Eraser {
 
   press(point) {
     this.#previous.copy(point);
+    this.place(this.onPaper(point));
   }
 
   /** Follows the pointer to a point on the paper and returns its speed. */
   move(point, seconds) {
     const speed = this.#previous.distanceTo(point) / seconds;
     this.#previous.copy(point);
-    const position = this.onPaper(point);
-    position.y += Math.sin(performance.now() * 0.01) * 0.01;
-    glide(this.mesh.position, position, 0.02);
+    this.mesh.position.copy(this.onPaper(point));
     return speed;
   }
 
@@ -191,6 +188,7 @@ export class Toolbox extends EventTarget {
   #eraser;
   #holder;
   #tray;
+  #poses = '';
 
   group = new THREE.Group();
   /** The pen or eraser in hand, if any. */
@@ -238,6 +236,17 @@ export class Toolbox extends EventTarget {
     if (target === this.#holder) return this.active instanceof Pen && this.#toggle(this.active);
     const pen = this.#pens.find(({ mesh }) => mesh === target);
     return !this.active && pen !== undefined && this.#toggle(pen);
+  }
+
+  /** Whether any tool has moved since the last call. */
+  moved() {
+    const poses = [...this.#pens, this.#eraser]
+      .flatMap(({ mesh: { position, rotation, scale } }) => [position, rotation, scale])
+      .map(({ x, y, z }) => `${x},${y},${z}`)
+      .join();
+    const moved = poses !== this.#poses;
+    this.#poses = poses;
+    return moved;
   }
 
   toolNamed(name) {
