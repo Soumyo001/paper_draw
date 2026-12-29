@@ -1,4 +1,5 @@
 import { loadAssets } from './assets.js';
+import { createDesk } from './desk.js';
 import { enableDrawing } from './drawing.js';
 import { LayerStack } from './layers.js';
 import { Paper, RESOLUTION } from './paper.js';
@@ -19,7 +20,7 @@ try {
   const paper = new Paper(assets.paperImage, layers);
   const toolbox = new Toolbox(assets);
   const title = new FloatingTitle(assets.font);
-  stage.scene.add(paper.mesh, toolbox.group, title.mesh);
+  stage.scene.add(createDesk(assets.desk), paper.group, toolbox.group, title.mesh);
 
   setupUI({ layers, paper });
   enableDrawing({ canvas, camera: stage.camera, paper, layers, toolbox });
