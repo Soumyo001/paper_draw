@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- The app has its own night mode. Dark mode extensions would only recolour the panels. -->
+    <meta name="darkreader-lock" />
+    <meta name="description" content="Pick up a pen and draw on a sheet of paper in 3D." />
+    <title>Your desk | Pen &amp; Paper</title>
+    <link rel="stylesheet" href="/src/style.css" />
+    <script type="module" src="/src/main.js"></script>
+  </head>
+  <body>
+    <canvas id="stage"></canvas>
+
+    <nav id="tabs" class="panel" aria-label="Panels">
+      <button type="button" aria-expanded="false" aria-controls="layers">Layers</button>
+      <button type="button" aria-expanded="false" aria-controls="player">Playback</button>
+      <button type="button" aria-expanded="false" aria-controls="tools">More</button>
+      <button class="undo" type="button" aria-label="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L4 9l4 4M4 9h10a5 5 0 010 10h-4" /></svg></button>
+      <button class="redo" type="button" aria-label="Redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5l4 4-4 4M20 9H10a5 5 0 000 10h4" /></svg></button>
+    </nav>
+
+    <aside id="layers" class="panel layers" aria-label="Layers">
+      <ul id="layer-list"></ul>
+      <div class="actions">
+        <button id="add-layer" type="button">+ Add Layer</button>
+        <button id="undo-delete" type="button" hidden>Undo delete</button>
+      </div>
+    </aside>
+
+    <aside id="tools" class="panel tools" aria-label="Tools">
+      <h2>Tools</h2>
+      <div class="history">
+        <button class="undo" type="button" title="Undo (Ctrl+Z or ⌘Z)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L4 9l4 4M4 9h10a5 5 0 010 10h-4" /></svg> Undo</button>
+        <button class="redo" type="button" title="Redo (Ctrl+Shift+Z or ⇧⌘Z)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5l4 4-4 4M20 9H10a5 5 0 000 10h4" /></svg> Redo</button>
+      </div>
+      <button id="clear-layer" class="danger" type="button">Clear Current Layer</button>
+      <hr />
+      <form id="export-form">
+        <h3>Export Drawing</h3>
+        <select name="format" aria-label="Export format">
+          <option value="png">PNG</option>
+          <option value="jpg">JPG</option>
+        </select>
+        <select name="scale" aria-label="Export scale">
+          <option value="1">x1</option>
+          <option value="2">x2</option>
+          <option value="3">x3</option>
+          <option value="4">x4</option>
+        </select>
+        <button class="primary">Export Layer</button>
+        <p id="export-error" role="alert" hidden></p>
+      </form>
+      <button id="send-plane" type="button" title="Fold this layer into a plane and share it as a link">Send as paper plane</button>
+      <p id="plane-error" role="alert" hidden></p>
+      <hr />
+      <div class="options">
+        <label><input id="desk-lamp" type="checkbox" /> Lamp</label>
+        <label><input id="sound" type="checkbox" /> Sound</label>
+      </div>
+      <button id="open-menu" type="button">Menu</button>
+      <p id="storage-note" role="status"></p>
+    </aside>
+
+    <section id="player" class="panel player" aria-label="Playback">
+      <div role="group" aria-label="Flipbook">
+        <button id="play" class="primary" type="button" title="Play the layers as pages">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path class="play-icon" d="M7 4l13 8-13 8z" />
+            <path class="pause-icon" d="M6 4h4v16H6zM14 4h4v16h-4z" />
+          </svg>
+          <span>Play</span>
+        </button>
+        <label>Speed <input id="speed" type="range" min="1" max="24" /> <output id="speed-value" for="speed"></output></label>
+        <label title="Show the previous layer faintly, to trace from">
+          <input id="onion-skin" type="checkbox" /> Onion skin
+        </label>
+        <button id="save-flipbook" type="button">Save flipbook</button>
+      </div>
+      <div role="group" aria-label="Replay">
+        <button id="replay" class="primary" type="button" title="Watch this layer being drawn again">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path class="play-icon" d="M7 4l13 8-13 8z" />
+            <path class="pause-icon" d="M6 6h12v12H6z" />
+          </svg>
+          <span>Replay</span>
+        </button>
+        <button id="save-replay" type="button">Save replay</button>
+      </div>
+      <p id="player-message" role="status"></p>
+    </section>
+
+    <div id="tool-buttons" class="panel" role="toolbar" aria-label="Tools">
+      <button type="button" data-tool="red" aria-label="Red pen"></button>
+      <button type="button" data-tool="green" aria-label="Green pen"></button>
+      <button type="button" data-tool="blue" aria-label="Blue pen"></button>
+      <button type="button" data-tool="black" aria-label="Black pen"></button>
+      <button type="button" data-tool="secret" aria-label="Secret ink pen"></button>
+      <button type="button" data-tool="lamp" aria-label="UV lamp">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 2h6v8l3 4H6l3-4zM12 17v4M7 17l-2 3M17 17l2 3" />
+        </svg>
+      </button>
+      <button type="button" data-tool="eraser">Eraser</button>
+    </div>
+
+    <div id="hint" class="label" hidden></div>
+    <p id="message" class="label" role="status" hidden></p>
+
+    <dialog id="share">
+      <h2>Your plane is on its way</h2>
+      <p>Anyone who opens this link sees it land and unfold. The drawing is in the link itself, so it isn't stored anywhere.</p>
+      <input id="share-link" type="text" readonly aria-label="Link to your drawing" />
+      <p id="share-note" hidden></p>
+      <div class="actions">
+        <button id="copy-link" class="primary" type="button">Copy link</button>
+        <button id="share-link-with" type="button" hidden>Share…</button>
+        <button id="close-share" type="button">Close</button>
+      </div>
+    </dialog>
+
+    <main id="menu" class="intro" hidden>
+      <!-- intro -->
+      <div class="actions">
+        <button id="start" class="start" type="button">Start drawing</button>
+        <a href="../">What is this?</a>
+      </div>
+      <dl>
+        <div><dt>Click a pen</dt><dd>Pick it up; click the holder to put it back</dd></div>
+        <div><dt>Click the eraser</dt><dd>Pick it up or put it back</dd></div>
+        <div><dt>Rub fresh ink</dt><dd>Smudge it, with no tool in hand</dd></div>
+        <div><dt>White pen</dt><dd>Secret ink, seen under the UV lamp</dd></div>
+        <div><dt>Click the lamp</dt><dd>Switch the light; it also follows your clock</dd></div>
+        <div><dt>Click the bin</dt><dd>Take back a deleted layer</dd></div>
+        <div><dt>Left drag</dt><dd>Draw or erase (one finger on touch)</dd></div>
+        <div><dt>Right drag</dt><dd>Look around (on touch, drag the desk)</dd></div>
+        <div><dt>Scroll</dt><dd>Zoom</dd></div>
+        <div><dt>Two fingers</dt><dd>Zoom and move</dd></div>
+      </dl>
+    </main>
+
+    <div id="curtain" role="status">Loading…</div>
+
+    <template id="layer-row">
+      <li>
+        <button class="select" type="button" title="Double-click to rename"></button>
+        <input type="text" aria-label="Layer name" hidden />
+        <button class="rename icon" type="button" title="Rename layer" aria-label="Rename layer">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM13.5 7.5l3 3" /></svg>
+        </button>
+        <button class="delete icon" type="button" title="Delete layer" aria-label="Delete layer">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" /></svg>
+        </button>
+      </li>
+    </template>
+  </body>
+</html>

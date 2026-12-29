@@ -1,0 +1,111 @@
+/* What the app and the landing page have in common. */
+@import '@fontsource-variable/caveat';
+@import '@fontsource-variable/inter';
+
+:root {
+  --paper: #fbf8f2;
+  --backdrop: #f3e9da;
+  --ink: #23252b;
+  --red: #c8102e;
+  --handwriting: 'Caveat Variable', 'Segoe Print', cursive;
+  --text: 'Inter Variable', system-ui, sans-serif;
+
+  /* `only` keeps browsers from darkening the page by themselves. */
+  color-scheme: only light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+/* The name of the app and what lies next to it, right on the backdrop, which is dark at night. */
+.intro {
+  color: var(--ink);
+  font-family: var(--text);
+
+  .dark & {
+    --ink: #f6eee2;
+    --red: #ff5a6e;
+    --on-ink: #23252b;
+  }
+
+  h1 {
+    margin: 0;
+    font: 700 clamp(64px, 9.4vw, 148px) / 0.84 var(--handwriting);
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    view-transition-name: title;
+  }
+
+  .stroke {
+    flex-shrink: 0;
+    width: min(100%, 430px);
+    margin-top: 6px;
+    overflow: visible;
+    fill: none;
+    stroke: var(--red);
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-dasharray: 1;
+    animation: draw 1.4s 0.5s ease-out backwards;
+  }
+
+  .tagline {
+    max-width: 15em;
+    margin: 18px 0 0;
+    font-size: clamp(21px, 1.8vw, 27px);
+    font-weight: 600;
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+}
+
+.start {
+  display: inline-block;
+  padding: 15px 28px;
+  color: var(--on-ink, white);
+  font: 600 18px/1.3 var(--text);
+  text-decoration: none;
+  background: var(--ink);
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  transition:
+    color 0.2s,
+    background 0.2s;
+
+  &:hover {
+    color: white;
+    background: #c8102e;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--red);
+    outline-offset: 3px;
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* Going from one page to the other, the title moves to its new place. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro .stroke {
+    animation: none;
+  }
+}

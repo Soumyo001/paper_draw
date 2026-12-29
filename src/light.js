@@ -1,24 +1,8 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
+import { chooseLight, chosenLight, clockHour, DAY, isDark, LAMP_BACKDROP } from './daylight.js';
 import { DESK_Y } from './desk.js';
 
-/**
- * Daylight through the window on the left, by hour of the day. `height` is how high the
- * light comes in, `ambient` how bright the room is. Hours in between are blended.
- */
-const DAY = [
-  { hour: 0, color: '#9db4ff', strength: 0.55, height: 11, ambient: 0.16, backdrop: '#1b2030' },
-  { hour: 5.5, color: '#9db4ff', strength: 0.55, height: 11, ambient: 0.16, backdrop: '#1b2030' },
-  { hour: 7, color: '#ffc39a', strength: 1.2, height: 6, ambient: 0.4, backdrop: '#f0d9c9' },
-  { hour: 9.5, color: '#ffecd2', strength: 1.55, height: 12, ambient: 0.5, backdrop: '#f3e9da' },
-  { hour: 16, color: '#ffecd2', strength: 1.55, height: 12, ambient: 0.5, backdrop: '#f3e9da' },
-  { hour: 18, color: '#ffb574', strength: 1.5, height: 6, ambient: 0.4, backdrop: '#f0cba4' },
-  { hour: 19.5, color: '#b08cc4', strength: 0.6, height: 5, ambient: 0.24, backdrop: '#4a3d57' },
-  { hour: 21, color: '#9db4ff', strength: 0.55, height: 11, ambient: 0.16, backdrop: '#1b2030' },
-  { hour: 24, color: '#9db4ff', strength: 0.55, height: 11, ambient: 0.16, backdrop: '#1b2030' },
-];
-/** The desk lamp is switched on by itself outside these hours. */
-const BRIGHT_HOURS = [6.75, 18.75];
 const MINUTE = 60_000;
 
 const LAMP_FOOT = new THREE.Vector3(4.6, DESK_Y, -5.2);
@@ -52,7 +36,7 @@ function lamplight() {
     ...flatten({
       position: LAMP_HEAD,
       color: new THREE.Color('#ffd7a3'),
-      backdrop: new THREE.Color('#2a2431'),
+      backdrop: new THREE.Color(LAMP_BACKDROP),
     }),
     strength: 2.5,
     ambient: 0.17,
@@ -116,7 +100,8 @@ export class Light extends EventTarget {
   #source = new THREE.SpotLight();
   #lamp = createLamp();
   #state;
-  #switchedByHand = false;
+  /** What was chosen by hand, here or on the landing page. */
+  #chosen = chosenLight();
   #reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   group = this.#lamp.group;
@@ -137,7 +122,7 @@ export class Light extends EventTarget {
     source.target.position.copy(TARGET);
     scene.add(source, source.target);
 
-    this.on = this.#isDark();
+    this.on = this.#chosen.lamp ?? isDark(this.#hour);
     this.#state = this.#wanted();
     this.#apply();
     setInterval(() => this.#followClock(), MINUTE);
@@ -151,8 +136,9 @@ export class Light extends EventTarget {
 
   /** Switches the lamp. After this, it no longer switches by itself. */
   toggle() {
-    this.#switchedByHand = true;
-    this.#switch(!this.on);
+    chooseLight({ lamp: !this.on });
+    this.#chosen = chosenLight();
+    this.#switch(this.#chosen.lamp);
   }
 
   /** Switches the lamp if the ray hits it. Returns whether it did. */
@@ -163,12 +149,7 @@ export class Light extends EventTarget {
   }
 
   get #hour() {
-    const now = new Date();
-    return now.getHours() + now.getMinutes() / 60;
-  }
-
-  #isDark() {
-    return this.#hour < BRIGHT_HOURS[0] || this.#hour >= BRIGHT_HOURS[1];
+    return this.#chosen.hour ?? clockHour();
   }
 
   #wanted() {
@@ -176,7 +157,7 @@ export class Light extends EventTarget {
   }
 
   #followClock() {
-    if (!this.#switchedByHand && this.on !== this.#isDark()) this.#switch(!this.on);
+    if (this.#chosen.lamp === null && this.on !== isDark(this.#hour)) this.#switch(!this.on);
     else if (!this.on) this.#moveTo(this.#wanted(), 5);
   }
 
