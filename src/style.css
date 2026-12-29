@@ -9,7 +9,8 @@
   --control-hover: rgb(35 37 43 / 0.14);
   --line: rgb(35 37 43 / 0.2);
 
-  color-scheme: light;
+  /* `only` keeps browsers from darkening the page by themselves. */
+  color-scheme: only light;
   color: var(--ink);
   font: 14px/1.4 system-ui, sans-serif;
 }

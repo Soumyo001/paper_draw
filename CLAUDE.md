@@ -82,7 +82,8 @@ checked and what wasn't.
 - **The drawing stays behind the `#`** of a link, so it is never sent to a server.
 - **There is one light source.** The sun and the desk lamp are the same spotlight, moved. A second one
   costs every pixel more and needs its own shadow map.
-- **The backdrop can be dark.** Text on it must follow `.dark` in `style.css`; panels stay light.
+- **The backdrop can be dark.** Text on it must follow `.dark` in `style.css`; panels stay light. The page
+  opts out of automatic dark modes, which would recolour the panels but not the scene.
 - **Colour:** textures holding colours need `colorSpace = SRGBColorSpace`; normal and roughness maps
   must not have it.
 - **At least one layer always exists**, and `layers.active` is always one of them.
