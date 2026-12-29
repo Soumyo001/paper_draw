@@ -1,17 +1,16 @@
 @import '@fontsource-variable/caveat';
 
 :root {
-  --panel: rgb(30 30 30 / 0.85);
-  --control: rgb(255 255 255 / 0.1);
-  --control-hover: rgb(255 255 255 / 0.2);
-  --line: rgb(255 255 255 / 0.25);
-  --accent: #27ae60;
-  --accent-hover: #2ecc71;
-  --danger: #c0392b;
-  --danger-hover: #e74c3c;
+  --paper: #fbf8f2;
+  --backdrop: #f3e9da;
+  --ink: #23252b;
+  --red: #c8102e;
+  --control: rgb(35 37 43 / 0.07);
+  --control-hover: rgb(35 37 43 / 0.14);
+  --line: rgb(35 37 43 / 0.2);
 
-  color-scheme: dark;
-  color: white;
+  color-scheme: light;
+  color: var(--ink);
   font: 14px/1.4 system-ui, sans-serif;
 }
 
@@ -42,9 +41,11 @@ body {
   max-height: calc(100dvh - 20px);
   padding: 12px;
   overflow-y: auto;
-  background: var(--panel);
+  background: var(--paper);
   border-radius: 10px;
-  box-shadow: 0 4px 12px rgb(0 0 0 / 0.4);
+  box-shadow:
+    0 1px 2px rgb(74 48 20 / 0.25),
+    0 8px 24px rgb(74 48 20 / 0.22);
 
   h2,
   h3 {
@@ -75,10 +76,6 @@ body {
     border-radius: 6px;
   }
 
-  option {
-    background: #1e1e1e;
-  }
-
   button {
     cursor: pointer;
     transition: background 0.2s;
@@ -94,23 +91,27 @@ body {
   }
 
   :focus-visible {
-    outline: 2px solid var(--accent-hover);
+    outline: 2px solid var(--ink);
     outline-offset: 1px;
   }
 
   .danger {
-    background: var(--danger);
+    color: var(--red);
+    background: none;
+    border-color: currentColor;
 
     &:hover {
-      background: var(--danger-hover);
+      color: white;
+      background: var(--red);
     }
   }
 
   .primary {
-    background: var(--accent);
+    color: white;
+    background: var(--ink);
 
     &:hover {
-      background: var(--accent-hover);
+      background: var(--red);
     }
   }
 }
@@ -155,8 +156,8 @@ body {
     white-space: nowrap;
 
     &[aria-pressed='true'] {
-      border-color: var(--accent-hover);
-      background: var(--control-hover);
+      color: white;
+      background: var(--ink);
     }
   }
 
@@ -213,9 +214,6 @@ body {
 
 /* The start page, laid over the live scene. */
 #menu {
-  --ink: #23252b;
-  --red: #c8102e;
-
   position: fixed;
   inset: 0;
   display: flex;
@@ -226,7 +224,7 @@ body {
   overflow-y: auto;
   color: var(--ink);
   font-size: 17px;
-  background: linear-gradient(90deg, #f0f0f0 20%, rgb(240 240 240 / 0) 52%);
+  background: linear-gradient(90deg, var(--backdrop) 20%, rgb(243 233 218 / 0) 58%);
   animation: menu-in 0.6s both;
 
   h1 {
@@ -310,7 +308,7 @@ body {
   display: grid;
   place-items: center;
   padding: 2rem;
-  background: black;
+  background: var(--backdrop);
   transition:
     opacity 2s,
     visibility 2s;
@@ -336,7 +334,7 @@ body {
 
 @media (max-width: 560px) {
   #menu {
-    background: rgb(240 240 240 / 0.88);
+    background: rgb(243 233 218 / 0.88);
   }
 
   .tools {
