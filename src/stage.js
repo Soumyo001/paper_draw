@@ -76,7 +76,8 @@ export function createStage(canvas) {
   controls.maxDistance = 32;
   controls.enabled = false;
   controls.target.copy(MENU_POSE.target);
-  // The left button and a single finger are reserved for drawing.
+  // The left button is reserved for drawing, and so is a single finger, unless
+  // `turnWithOneFinger` says otherwise.
   controls.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.ROTATE };
   controls.touches = { ONE: null, TWO: THREE.TOUCH.DOLLY_PAN };
   // Slide along the desk, and don't stray too far from the paper.
@@ -168,6 +169,11 @@ export function createStage(canvas) {
         renderer.render(scene, camera);
         checkFrameRate(time);
       });
+    },
+
+    /** Sets whether the finger that is about to touch the screen turns the view. */
+    turnWithOneFinger(turns) {
+      controls.touches.ONE = turns ? THREE.TOUCH.ROTATE : null;
     },
 
     /** Call this when something that casts a shadow has moved. */

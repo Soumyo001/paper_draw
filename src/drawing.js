@@ -28,7 +28,7 @@ function splitPath(path) {
 }
 
 /** Turns pointer input on the canvas into tool changes and strokes on the paper. */
-export function enableDrawing({ canvas, camera, paper, layers, toolbox, bin, light, flipbook, replay, sound, history }) {
+export function enableDrawing({ canvas, camera, paper, layers, toolbox, bin, light, flipbook, replay, sound, history, turnWithOneFinger }) {
   const raycaster = new Raycaster();
   const pointer = new Vector2();
   /** The stroke in progress: `uv` is null while the pointer is off the paper. */
@@ -115,6 +115,18 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, bin, lig
   }
 
   toolbox.addEventListener('change', () => (canvas.style.cursor = ''));
+
+  // A finger that has nothing to draw or smudge turns the view, as the right mouse button
+  // does. The camera must know this first, so this listener runs before all others.
+  canvas.addEventListener(
+    'pointerdown',
+    (event) => {
+      if (!event.isPrimary || event.pointerType !== 'touch') return;
+      const busy = toolbox.active || layers.active.wet.length > 0;
+      turnWithOneFinger(!busy || !hitPaper(event));
+    },
+    { capture: true },
+  );
 
   canvas.addEventListener('pointerdown', (event) => {
     // A second finger means the user is moving the camera.
