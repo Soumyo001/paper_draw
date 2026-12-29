@@ -14,7 +14,7 @@ const TOUCH_DELAY = 90;
 const MIN_SMUDGE = 0.03;
 
 /** Turns pointer input on the canvas into tool changes and strokes on the paper. */
-export function enableDrawing({ canvas, camera, paper, layers, toolbox, bin, flipbook, replay }) {
+export function enableDrawing({ canvas, camera, paper, layers, toolbox, bin, light, flipbook, replay, sound }) {
   const raycaster = new Raycaster();
   const pointer = new Vector2();
   /** The stroke in progress: `uv` is null while the pointer is off the paper. */
@@ -33,6 +33,8 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, bin, fli
   /** Follows the pointer through a list of UVs, ending at a point in the scene. */
   function draw(path, point, seconds) {
     const speed = stroke.tool.move(point, seconds);
+    sound.rub(stroke.tool.name, stroke.point.distanceTo(point) / seconds);
+    stroke.point.copy(point);
     if (stroke.tool === toolbox.lamp) return;
     paint(stroke.smoother ? stroke.smoother.add(path.slice(1)) : path, speed, seconds);
   }
@@ -74,6 +76,7 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, bin, fli
   /** Starts a new line, at the beginning of a stroke or where the pointer returns to the paper. */
   function startLine({ point, uv }) {
     stroke.tool.press(point);
+    stroke.point = point.clone();
     stroke.smoother = toolbox.isPen(stroke.tool) ? new Smoother(uv, RESOLUTION) : null;
     stroke.speed = null;
   }
@@ -104,7 +107,7 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, bin, fli
     if (replay.mode) return replay.stop();
 
     aim(event);
-    if (toolbox.handleClick(raycaster) || bin.handleClick(raycaster)) return;
+    if ([toolbox, bin, light].some((thing) => thing.handleClick(raycaster))) return;
 
     const layer = layers.active;
     const tool = toolbox.active ?? toolbox.finger;

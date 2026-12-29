@@ -14,13 +14,14 @@ Modules don't reach for each other through globals; what they need is passed in.
 - **Ink** — `brush.js`: stamps ink, erases or smudges on a layer's 2D canvas. No state, no scene access.
   `surface.js` creates those canvases, in main memory on purpose; `smooth.js` turns pointer positions
   into curves. `wet.js`: which ink in `layer.wet` is still wet, its shine, and how strongly a finger smudges it.
-- **Scene** — `stage.js` (renderer, camera, light, orbit controls), `desk.js`, `paper.js`,
+- **Scene** — `stage.js` (renderer, camera, orbit controls), `light.js` (daylight and desk lamp), `desk.js`, `paper.js`,
   `tools.js` (pens, holder, eraser, trays), `lamp.js` (UV lamp), `bin.js` (deleted layers as crumpled sheets), `title.js`.
 - **Input** — `drawing.js`: turns pointer events into tool changes and strokes.
 - **Playback** — `flipbook.js` steps through the layers from the render loop. `replay.js` plans a
   timeline from a layer's strokes, moves the tools and paints on its own canvas. `video.js` encodes
   frames with Mediabunny and is imported on demand, so keep it out of the main bundle.
-- **Interface** — `ui.js` (layers and tools panels), `menu.js` (start page). Markup lives in
+- **Interface** — `ui.js` (layers and tools panels), `menu.js` (start page), `hints.js` (labels and
+  one-time messages), `sound.js` (generated sounds). Markup lives in
   `index.html` and styling in `style.css`; don't build static markup or inline styles in JS.
 
 **How a stroke flows:** pointer event → `drawing.js` raycasts the paper to a UV → the tool in hand
@@ -65,12 +66,16 @@ checked and what wasn't.
 - **The left button and a single finger belong to drawing.** The right button orbits, two
   fingers zoom and pan (`mouseButtons` and `touches` in `stage.js`). A finger's first moves are held
   back briefly in `drawing.js`, so a pinch leaves no ink; they must still be drawn if it was a flick.
+- **Everything clickable on the desk has a label**: add it to `things` for `hints.js`.
 - **Small screens** (the `max-width: 700px` / `max-height: 480px` query in `style.css`) hide panels behind
   `#tabs` and show `#tool-buttons`. Give every new panel a tab, and check 390×700 and 740×340.
 - **The opening view must show the whole sheet and the holder.** Narrow screens get a computed pose
   (`narrowPose` in `stage.js`).
 - **Heights:** the page lies at y = 0, the desk at `DESK_Y`. The eraser model's origin is not at its
   underside; use `ERASER_BASE`.
+- **There is one light source.** The sun and the desk lamp are the same spotlight, moved. A second one
+  costs every pixel more and needs its own shadow map.
+- **The backdrop can be dark.** Text on it must follow `.dark` in `style.css`; panels stay light.
 - **Colour:** textures holding colours need `colorSpace = SRGBColorSpace`; normal and roughness maps
   must not have it.
 - **At least one layer always exists**, and `layers.active` is always one of them.

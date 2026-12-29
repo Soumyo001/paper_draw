@@ -28,7 +28,7 @@ Nothing to install, no account, and your drawings never leave your browser.
 
 Most drawing apps give you a flat canvas and a toolbar. This one gives you a desk. You take the red
 pen out of the holder, draw with it, and put it back before you reach for the blue one. The pen leans
-and wobbles as it moves, the light comes from a window on the left, and the paper has a grain.
+and wobbles as it moves, the light through the window changes with the time of day, and the paper has a grain.
 
 ## Features
 
@@ -49,7 +49,10 @@ and wobbles as it moves, the light comes from a window on the left, and the pape
   **Undo delete** to take it out again; the last eight are kept.
 - 🖼 **Export** — save a drawing on its paper as PNG or JPG, from 2048×1434 up to 8192×5736 pixels.
 - 🎥 **Look around** — orbit, pan and zoom around the desk.
-- 🪵 **A warm desk** — oak, soft shadows, and pens that catch the light.
+- 🌗 **A living desk** — the light follows your clock, from a pink morning to a golden evening. At night the
+  desk lamp comes on, and you can switch it yourself at any time.
+- 🔊 **Sounds** — the pen scratches, paper crumples, and the lamp clicks. All of it can be muted.
+- 🏷 **Labels** — point at anything on the desk to see what it is.
 - 📱 **Made for phones too** — the view fits your screen, pens are one tap away and panels tuck into
   tabs. One finger draws, two fingers zoom and move around the sheet.
 - ♿ **Reduced motion** — camera flights are skipped if your system asks for less animation.
@@ -80,6 +83,10 @@ and wobbles as it moves, the light comes from a window on the left, and the pape
   <img src="docs/secret-ink.jpg" alt="Seemingly empty paper, and secret ink glowing on it under the UV lamp" width="720" />
 </p>
 
+<p align="center">
+  <img src="docs/living-desk.jpg" alt="The desk at noon, in the evening sun, and at night under the lamp" width="720" />
+</p>
+
 ## Controls
 
 The start page lists the main ones; reopen it with **Menu** in the tools panel.
@@ -95,6 +102,7 @@ The start page lists the main ones; reopen it with **Menu** in the tools panel.
 | Right drag | Orbit the camera |
 | Middle drag / two fingers | Pan |
 | Wheel / pinch | Zoom |
+| Click the desk lamp | Switch it on or off |
 | Click the bin | Take back the layer you deleted last |
 | Click a layer | Switch to it |
 | Double-click a layer, or its pencil | Rename it (Enter saves, Escape cancels) |
@@ -109,7 +117,7 @@ Built one at a time:
 - [x] **Wet ink** — fresh ink stays wet for a few seconds and smudges when rubbed
 - [x] **Crumple and throw** — a deleted layer is crumpled into a bin; take it back out to undo
 - [x] **Secret ink** — an invisible pen that only shows under a UV lamp
-- [ ] **Living desk** — light that follows the time of day, a lamp at night, and the scratch of the pen
+- [x] **Living desk** — light that follows the time of day, a lamp at night, and the scratch of the pen
 - [ ] **Paper plane** — fold a drawing into a plane and send it as a link that unfolds
 
 ## Development
@@ -140,7 +148,8 @@ That keeps the pen on your cursor, however large the sheet is.
 src/
   main.js       loads the assets and wires everything together
   assets.js     loads models, textures and the font
-  stage.js      renderer, camera, light and orbit controls
+  stage.js      renderer, camera and orbit controls
+  light.js      daylight by the clock, and the desk lamp
   desk.js       the wooden desk
   paper.js      the sheets, the drawing texture and image export
   tiles.js      which parts of the drawing changed
@@ -159,6 +168,8 @@ src/
   menu.js       start page
   title.js      floating title
   ui.js         layers and tools panels
+  hints.js      labels for the things on the desk
+  sound.js      generated sounds
 public/         models, textures and fonts
 fix_pen.py      Blender script that normalises pen models
 ```

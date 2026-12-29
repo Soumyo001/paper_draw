@@ -3,7 +3,6 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import gsap from 'gsap';
 
-const BACKGROUND = 0xf3e9da;
 
 /** Camera poses: a close-up of the pens for the menu, and the seat at the desk. */
 const MENU_POSE = { position: { x: -4.2, y: 3.6, z: 7 }, target: { x: -9.8, y: 1.3, z: 0 } };
@@ -47,11 +46,12 @@ const MIN_PIXEL_RATIO = 0.75;
 /** Large, sharp screens would otherwise render many more pixels than anyone can see. */
 const MAX_PIXELS = 3_200_000;
 
-/** Creates the renderer, camera, lights and orbit controls. */
+/** Creates the renderer, camera and orbit controls. */
 export function createStage(canvas) {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(BACKGROUND);
-  scene.fog = new THREE.Fog(BACKGROUND);
+  // `light.js` sets the colours, which depend on the time of day.
+  scene.background = new THREE.Color();
+  scene.fog = new THREE.Fog(0);
 
   const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 1000);
   camera.position.copy(MENU_POSE.position);
@@ -66,7 +66,6 @@ export function createStage(canvas) {
   // Soft light from all around, which also gives the pens their reflections.
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.5;
   pmrem.dispose();
 
   const controls = new OrbitControls(camera, canvas);
@@ -83,16 +82,6 @@ export function createStage(canvas) {
   // Slide along the desk, and don't stray too far from the paper.
   controls.screenSpacePanning = false;
   controls.maxTargetRadius = 10;
-
-  // Low, warm light, as if from a window on the left.
-  const sun = new THREE.DirectionalLight(0xffecd2, 1.55);
-  sun.position.set(-11, 12, -5);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.radius = 5;
-  sun.shadow.normalBias = 0.02;
-  Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 35 });
-  scene.add(sun);
 
   let pixelRatioLimit = 2;
 

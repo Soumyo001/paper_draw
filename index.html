@@ -45,6 +45,10 @@
         <p id="export-error" role="alert" hidden></p>
       </form>
       <hr />
+      <div class="options">
+        <label><input id="desk-lamp" type="checkbox" /> Lamp</label>
+        <label><input id="sound" type="checkbox" /> Sound</label>
+      </div>
       <button id="open-menu" type="button">Menu</button>
     </aside>
 
@@ -90,6 +94,9 @@
       <button type="button" data-tool="eraser">Eraser</button>
     </div>
 
+    <div id="hint" class="label" hidden></div>
+    <p id="message" class="label" role="status" hidden></p>
+
     <main id="menu" hidden>
       <h1>Pen &amp; Paper</h1>
       <svg class="stroke" viewBox="0 0 400 24" aria-hidden="true">
@@ -102,6 +109,7 @@
         <div><dt>Click the eraser</dt><dd>Pick it up or put it back</dd></div>
         <div><dt>Rub fresh ink</dt><dd>Smudge it, with no tool in hand</dd></div>
         <div><dt>White pen</dt><dd>Secret ink, seen under the UV lamp</dd></div>
+        <div><dt>Click the lamp</dt><dd>Switch the light; it also follows your clock</dd></div>
         <div><dt>Click the bin</dt><dd>Take back a deleted layer</dd></div>
         <div><dt>Left drag</dt><dd>Draw or erase (one finger on touch)</dd></div>
         <div><dt>Right drag</dt><dd>Look around</dd></div>
