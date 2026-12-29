@@ -141,6 +141,10 @@ npm run dev
 | `npm run dev` | Starts the development server |
 | `npm run build` | Writes the production site to `dist/` |
 | `npm run preview` | Serves that build locally |
+| `npm test` | Runs the tests |
+| `npm run coverage` | Runs them and shows how much of the code they cover |
+
+The tests run in a real browser. Before the first time, download it with `npx playwright install chromium`.
 
 ## How it works
 
@@ -195,6 +199,7 @@ src/
   sound.js      generated sounds
 
 public/         models, textures and fonts
+tests/          tests of single modules and of the whole app
 fix_pen.py      Blender script that normalises pen models
 make_paper.py   makes the picture of the paper
 ```

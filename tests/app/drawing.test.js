@@ -1,0 +1,285 @@
+import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { pixel, wait } from '../unit/helpers.js';
+import { $, app, BESIDE_PAPER, BIN, cleanUp, click, drag, ERASER_TRAY, line, onPaper, point, startApp, take } from './start.js';
+
+beforeAll(() => startApp());
+beforeEach(cleanUp);
+
+const layer = () => app.LayerStack.active;
+const strokes = () => layer().strokes;
+const inkAt = (x, y) => pixel(layer(), x, y)[3];
+const touch = { pointerType: 'touch' };
+
+describe('drawing with the mouse', () => {
+  test('leaves ink where the pointer was', () => {
+    take('red');
+    drag(line());
+    expect(strokes()).toHaveLength(1);
+    expect(strokes()[0].marks.at(-1).to.x).toBeCloseTo(0.8);
+    expect(pixel(layer(), 0.5, 0.5).slice(0, 3)).toEqual([255, 0, 0]);
+    expect(inkAt(0.5, 0.6)).toBe(0);
+  });
+
+  test('can be undone', () => {
+    take('red');
+    drag(line());
+    app.History.undo();
+    expect(inkAt(0.5, 0.5)).toBe(0);
+  });
+
+  test('stops at the edge of the paper and continues where the pointer returns', () => {
+    take('black');
+    point('down', onPaper(0.2, 0.5));
+    point('move', onPaper(0.3, 0.5), { buttons: 1 });
+    point('move', BESIDE_PAPER, { buttons: 1 });
+    point('move', BESIDE_PAPER, { buttons: 1 });
+    point('move', onPaper(0.7, 0.5), { buttons: 1 });
+    point('move', onPaper(0.8, 0.5), { buttons: 1 });
+    point('up', onPaper(0.8, 0.5));
+    expect(strokes()).toHaveLength(1);
+    expect(inkAt(0.25, 0.5)).toBeGreaterThan(0);
+    expect(inkAt(0.5, 0.5)).toBe(0);
+    expect(inkAt(0.75, 0.5)).toBeGreaterThan(0);
+  });
+
+  test('uses the moves that the browser merged', () => {
+    take('red');
+    const between = [onPaper(0.4, 0.7), BESIDE_PAPER, onPaper(0.6, 0.7), onPaper(0.8, 0.5)];
+    point('down', onPaper(0.2, 0.5));
+    point('move', onPaper(0.8, 0.5), { buttons: 1, coalesced: () => between });
+    point('move', onPaper(0.81, 0.5), { buttons: 1, coalesced: null });
+    point('up', onPaper(0.81, 0.5));
+    expect(Math.max(...strokes()[0].marks.map(({ to }) => to.y))).toBeGreaterThan(0.63);
+  });
+
+  test('waits with tiny moves until there is something to draw', () => {
+    take('red');
+    const { clientX, clientY } = onPaper(0.5, 0.5);
+    point('down', { clientX, clientY });
+    point('move', { clientX: clientX + 0.05, clientY }, { buttons: 1 });
+    expect(strokes()[0].marks).toHaveLength(0);
+    point('move', { clientX: clientX + 30, clientY }, { buttons: 1 });
+    expect(strokes()[0].marks.length).toBeGreaterThan(0);
+    point('up', { clientX: clientX + 30, clientY });
+  });
+
+  test('needs the left button, a tool, and the paper', () => {
+    drag(line());
+    take('red');
+    drag(line(), { button: 2 });
+    click(BESIDE_PAPER);
+    expect(strokes()).toHaveLength(0);
+  });
+
+  test('leaves nothing if the pointer did not move', () => {
+    take('red');
+    click(onPaper(0.5, 0.5));
+    expect(strokes()).toHaveLength(0);
+    expect(app.Toolbox.active.name).toBe('red');
+  });
+
+  test('ignores other pointers, and ends when it is cancelled', () => {
+    take('red');
+    const other = { ...touch, pointerId: 2 };
+    point('down', BESIDE_PAPER, other);
+    point('down', onPaper(0.2, 0.5), { ...touch, after: 100 });
+    point('move', onPaper(0.2, 0.9), other);
+    point('up', onPaper(0.2, 0.9), other);
+    point('move', onPaper(0.3, 0.5), { ...touch, after: 100 });
+    point('move', onPaper(0.4, 0.5), touch);
+    point('cancel', onPaper(0.4, 0.5), touch);
+    const { length } = strokes()[0].marks;
+    point('move', onPaper(0.8, 0.5), touch);
+    expect(strokes()[0].marks).toHaveLength(length);
+    expect(inkAt(0.2, 0.7)).toBe(0);
+  });
+
+  test('replaces the mouse cursor by the tool over the paper', () => {
+    const { style } = $('#stage');
+    take('blue');
+    point('move', onPaper(0.5, 0.5));
+    expect(style.cursor).toBe('none');
+    expect(app.Toolbox.active.mesh.position.x).toBeCloseTo(0);
+    point('move', BESIDE_PAPER);
+    expect(style.cursor).toBe('');
+    point('move', onPaper(0.5, 0.5));
+    app.Toolbox.putAway();
+    expect(style.cursor).toBe('');
+  });
+});
+
+describe('drawing with a finger on the screen', () => {
+  test('starts a little later, and then draws the first moves too', () => {
+    take('red');
+    drag(line(), { ...touch, after: 30 });
+    expect(strokes()[0].marks[0].from.x).toBeCloseTo(0.2);
+    expect(inkAt(0.25, 0.5)).toBeGreaterThan(0);
+    expect(inkAt(0.75, 0.5)).toBeGreaterThan(0);
+  });
+
+  test('works for a quick flick', () => {
+    take('red');
+    drag(line(0.5, 3), { ...touch, after: 10 });
+    expect(inkAt(0.5, 0.5)).toBeGreaterThan(0);
+  });
+
+  test('leaves no ink if a second finger follows', () => {
+    take('red');
+    point('down', onPaper(0.2, 0.5), touch);
+    point('move', onPaper(0.25, 0.5), touch);
+    point('down', onPaper(0.6, 0.5), { ...touch, pointerId: 2, isPrimary: false });
+    point('move', onPaper(0.4, 0.5), { ...touch, after: 200 });
+    point('up', onPaper(0.4, 0.5), touch);
+    point('up', onPaper(0.6, 0.5), { ...touch, pointerId: 2, isPrimary: false });
+    expect(strokes()).toHaveLength(0);
+  });
+
+  test('forgets the first moves when it leaves the paper', () => {
+    take('red');
+    point('down', onPaper(0.2, 0.5), touch);
+    point('move', onPaper(0.25, 0.5), touch);
+    point('move', BESIDE_PAPER, touch);
+    point('up', BESIDE_PAPER, touch);
+    expect(strokes()).toHaveLength(0);
+  });
+});
+
+describe('the other tools', () => {
+  test('the eraser takes ink away, also wet ink', () => {
+    take('red');
+    drag(line());
+    take('eraser');
+    drag([[0.5, 0.6], [0.5, 0.55], [0.5, 0.5], [0.5, 0.45], [0.5, 0.4]], { after: 32 });
+    expect(strokes()[1].tool).toBe('eraser');
+    expect(inkAt(0.5, 0.5)).toBeLessThan(200);
+    expect(layer().wet.some(({ erased }) => erased)).toBe(true);
+  });
+
+  test('a finger smudges wet ink, and does nothing where there is none', () => {
+    take('red');
+    drag(line());
+    app.Toolbox.putAway();
+    drag([[0.5, 0.52], [0.5, 0.45], [0.5, 0.2]]);
+    expect(strokes()[1].tool).toBe('finger');
+    expect(strokes()[1].marks.every(({ strength }) => strength >= 0.03)).toBe(true);
+    drag([[0.5, 0.9], [0.6, 0.9]]);
+    expect(strokes()).toHaveLength(2);
+  });
+
+  test('secret ink is only seen by the lamp', () => {
+    take('secret');
+    drag(line());
+    expect(inkAt(0.5, 0.5)).toBe(0);
+    expect(pixel(layer().secret, 0.5, 0.5)[3]).toBeGreaterThan(0);
+    take('lamp');
+    drag(line());
+    expect(strokes()).toHaveLength(1);
+    expect(app.Toolbox.lamp.power).toBe(1);
+  });
+});
+
+describe('clicking things on the desk', () => {
+  test('takes tools', () => {
+    click(ERASER_TRAY);
+    expect(app.Toolbox.active.name).toBe('eraser');
+  });
+
+  test('takes layers out of the bin', () => {
+    app.LayerStack.add();
+    const { active } = app.LayerStack;
+    app.LayerStack.remove(active);
+    click(BIN);
+    expect(app.LayerStack.active).toBe(active);
+  });
+
+  test('only stops a replay while there is one', () => {
+    take('red');
+    drag(line());
+    app.Replay.start();
+    click(ERASER_TRAY);
+    expect(app.Replay.mode).toBeNull();
+    expect(app.Toolbox.active).toBeNull();
+  });
+});
+
+describe('labels', () => {
+  const hint = $.bind(null, '#hint');
+
+  test('explain what is under the mouse', () => {
+    point('move', ERASER_TRAY);
+    expect(hint().hidden).toBe(false);
+    expect(hint().textContent).toContain('Eraser');
+    point('down', ERASER_TRAY, { button: 2 });
+    expect(hint().hidden).toBe(true);
+    point('up', ERASER_TRAY, { button: 2 });
+    point('move', BIN);
+    expect(hint().textContent).toContain('land here');
+    app.LayerStack.add();
+    app.LayerStack.rename(app.LayerStack.active, 'Sky');
+    app.LayerStack.remove(app.LayerStack.active);
+    point('move', BIN);
+    expect(hint().textContent).toContain('take back “Sky”');
+    point('move', BESIDE_PAPER);
+    expect(hint().hidden).toBe(true);
+  });
+
+  test('stay away while drawing and on touch screens', () => {
+    point('move', ERASER_TRAY, touch);
+    expect(hint().hidden).toBe(true);
+    point('move', ERASER_TRAY, { buttons: 2 });
+    expect(hint().hidden).toBe(true);
+  });
+
+  test('show the nearest of several things', () => {
+    // Looking from the front, the pens stand before the eraser.
+    const labels = new Set();
+    for (let y = 0; y < window.innerHeight; y += 6) {
+      for (let x = 0; x < window.innerWidth; x += 12) {
+        point('move', { clientX: x, clientY: y });
+        if (!hint().hidden) labels.add(hint().textContent.split(':')[0]);
+      }
+    }
+    expect([...labels].sort()).toEqual(['Bin', 'Desk lamp', 'Eraser', 'Pens', 'UV lamp, shows secret ink']);
+  });
+
+  test('tell about wet ink, once, and wherever the mouse finds it', async () => {
+    take('red');
+    drag(line());
+    app.Toolbox.putAway();
+    const message = $('#message');
+    expect(message.hidden).toBe(false);
+    expect(message.textContent).toContain('still wet');
+    point('move', onPaper(0.5, 0.5));
+    expect(hint().textContent).toContain('Wet ink');
+    expect($('#stage').style.cursor).toBe('grab');
+    point('move', onPaper(0.5, 0.8));
+    expect(hint().hidden).toBe(true);
+    point('move', BESIDE_PAPER);
+    expect(hint().hidden).toBe(true);
+    await vi.waitFor(() => expect(message.hidden).toBe(true), 7000);
+    take('red');
+    app.Toolbox.putAway();
+    expect(message.hidden).toBe(true);
+  });
+});
+
+test('one finger turns the view unless it has something to do', async () => {
+  const moved = async (place) => {
+    const before = app.controls.object.position.x;
+    point('down', place, touch);
+    for (let i = 1; i < 6; i++) {
+      point('move', { clientX: place.clientX + i * 12, clientY: place.clientY }, { ...touch, after: 50 });
+    }
+    point('up', { clientX: place.clientX + 60, clientY: place.clientY }, touch);
+    await wait(300);
+    return Math.abs(app.controls.object.position.x - before) > 0.1;
+  };
+  point('down', onPaper(0.5, 0.5), { ...touch, isPrimary: false, pointerId: 3 });
+  point('cancel', onPaper(0.5, 0.5), { ...touch, isPrimary: false, pointerId: 3 });
+  take('red');
+  expect(await moved(onPaper(0.4, 0.5))).toBe(false);
+  expect(await moved(BESIDE_PAPER)).toBe(true);
+  app.Toolbox.putAway();
+  layer().wet = [];
+  expect(await moved(onPaper(0.4, 0.5))).toBe(true);
+});

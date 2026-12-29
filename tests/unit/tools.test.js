@@ -1,0 +1,164 @@
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { Vector3 } from 'three';
+import { countEvents, speedUp } from './helpers.js';
+import { createToolbox, rayAt } from './scene.js';
+
+afterEach(() => speedUp(1));
+
+const HOLDER = [-6, 0];
+const [ERASER_TRAY, LAMP_TRAY] = [
+  [-6, -3],
+  [-3.4, -4.5],
+];
+
+describe('clicking', () => {
+  test('a pen takes it out of the holder, and the holder takes it back', async () => {
+    const toolbox = await createToolbox();
+    const changes = countEvents(toolbox, 'change');
+    const { home } = toolbox.toolNamed('red');
+    expect(toolbox.handleClick(rayAt(home.x, home.z))).toBe(true);
+    expect(toolbox.active.name).toBe('red');
+    expect(toolbox.isPen(toolbox.active)).toBe(true);
+    expect(toolbox.handleClick(rayAt(...HOLDER))).toBe(true);
+    expect(toolbox.active).toBeNull();
+    expect(changes).toHaveBeenCalledTimes(2);
+  });
+
+  test('the holder where there is no pen does nothing', async () => {
+    const toolbox = await createToolbox();
+    expect(toolbox.handleClick(rayAt(...HOLDER))).toBe(false);
+  });
+
+  test('the trays take the eraser or the lamp, or puts them back', async () => {
+    const toolbox = await createToolbox();
+    toolbox.handleClick(rayAt(...ERASER_TRAY));
+    expect(toolbox.active.name).toBe('eraser');
+    toolbox.handleClick(rayAt(...LAMP_TRAY));
+    expect(toolbox.active).toBe(toolbox.lamp);
+    toolbox.handleClick(rayAt(...LAMP_TRAY));
+    expect(toolbox.active).toBeNull();
+    // Beside the tool, but still on its tray.
+    toolbox.handleClick(rayAt(ERASER_TRAY[0] - 0.5, ERASER_TRAY[1]));
+    expect(toolbox.active.name).toBe('eraser');
+    toolbox.handleClick(rayAt(LAMP_TRAY[0], LAMP_TRAY[1] + 0.26));
+    expect(toolbox.active).toBe(toolbox.lamp);
+  });
+
+  test('looks through the tool in hand', async () => {
+    const toolbox = await createToolbox();
+    toolbox.take(toolbox.toolNamed('eraser'));
+    toolbox.active.hover(new Vector3(0, 0, 0));
+    toolbox.group.updateMatrixWorld(true);
+    expect(toolbox.handleClick(rayAt(0, 0))).toBe(false);
+  });
+});
+
+test('labels say what a click does', async () => {
+  const toolbox = await createToolbox();
+  const labels = () => toolbox.things.map(({ text }) => text());
+  expect(labels()[0]).toContain('click one to pick it up');
+  expect(labels()[1]).toContain('pick it up');
+  toolbox.take(toolbox.toolNamed('blue'));
+  expect(labels()[0]).toContain('put yours back');
+  toolbox.take(toolbox.lamp);
+  expect(labels()[2]).toContain('put it back');
+});
+
+describe('a pen', () => {
+  test('has its tip exactly under the pointer', async () => {
+    const pen = (await createToolbox()).toolNamed('red');
+    pen.press(new Vector3(0, 0, 0));
+    const point = new Vector3(1.3, 0, -0.7);
+    pen.move(point, 0.016);
+    expect(pen.mesh.position.x).toBe(point.x);
+    expect(pen.mesh.position.z).toBe(point.z);
+    pen.release();
+  });
+
+  test('is faster the further it moves', async () => {
+    const pen = (await createToolbox()).toolNamed('red');
+    pen.press(new Vector3(0, 0, 0));
+    const slow = pen.move(new Vector3(0.01, 0, 0), 0.016);
+    const fast = pen.move(new Vector3(2, 0, 0), 0.016);
+    expect(fast).toBeGreaterThan(slow * 10);
+  });
+
+  test('floats above the paper between strokes', async () => {
+    const pen = (await createToolbox()).toolNamed('red');
+    pen.press(new Vector3());
+    const { y } = pen.mesh.position;
+    pen.hover(new Vector3());
+    expect(pen.mesh.position.y).toBeGreaterThan(y);
+  });
+
+  test('returns to its place in the holder', async () => {
+    const toolbox = await createToolbox();
+    const pen = toolbox.toolNamed('green');
+    speedUp(10);
+    toolbox.take(pen);
+    await vi.waitFor(() => expect(pen.mesh.position.y).toBeCloseTo(2), 5000);
+    toolbox.putAway();
+    await vi.waitFor(() => expect(pen.mesh.position.distanceTo(pen.home)).toBeLessThan(0.001), 5000);
+  });
+});
+
+describe('the eraser', () => {
+  test('moves with the pointer and knows its speed', async () => {
+    const eraser = (await createToolbox()).toolNamed('eraser');
+    eraser.press(new Vector3(0, 0, 0));
+    expect(eraser.move(new Vector3(0.3, 0, 0.4), 0.1)).toBeCloseTo(5);
+    expect(eraser.mesh.position.x).toBeCloseTo(0.3);
+    eraser.release();
+    expect(eraser.mesh.position.x).toBeCloseTo(0.3);
+  });
+});
+
+describe('the lamp', () => {
+  test('shines on the paper while it is used', async () => {
+    const { lamp } = await createToolbox();
+    expect(lamp.glow.visible).toBe(false);
+    lamp.press(new Vector3(1, 0, 2));
+    expect(lamp.power).toBe(1);
+    expect(lamp.glow.visible).toBe(true);
+    expect(lamp.point.x).toBe(1);
+    expect(lamp.move(new Vector3(2, 0, 2))).toBe(0);
+    expect(lamp.point.x).toBe(2);
+    lamp.release();
+    lamp.place(lamp.home);
+    expect(lamp.power).toBe(0);
+  });
+
+  test('fades in and out', async () => {
+    const toolbox = await createToolbox();
+    const { lamp } = toolbox;
+    speedUp(10);
+    toolbox.take(lamp);
+    await vi.waitFor(() => expect(lamp.power).toBe(1), 5000);
+    toolbox.putAway();
+    await vi.waitFor(() => expect(lamp.power).toBe(0), 5000);
+  });
+});
+
+test('a finger touches the paper, but cannot be seen', async () => {
+  const { finger, group } = await createToolbox();
+  const point = new Vector3(1, 0, 1);
+  const before = group.children.length;
+  finger.press(point);
+  finger.place(point);
+  expect(finger.move(point, 0.1)).toBe(0);
+  finger.release();
+  expect(finger.onPaper(point)).toEqual(point);
+  expect(group.children).toHaveLength(before);
+});
+
+test('the toolbox notices when a tool has moved', async () => {
+  const toolbox = await createToolbox();
+  toolbox.moved();
+  expect(toolbox.moved()).toBe(false);
+  toolbox.toolNamed('red').hover(new Vector3());
+  expect(toolbox.moved()).toBe(true);
+  toolbox.rest();
+  expect(toolbox.moved()).toBe(true);
+  toolbox.putAway();
+  expect(toolbox.active).toBeNull();
+});
