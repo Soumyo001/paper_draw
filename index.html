@@ -1,14 +1,50 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Pick up a pen and draw on a sheet of paper in 3D." />
     <title>Pen and Paper - Three.js</title>
-    <style>
-      body { margin: 0; overflow: hidden; }
-      canvas { display: block; }
-    </style>
+    <link rel="stylesheet" href="/src/style.css" />
+    <script type="module" src="/src/main.js"></script>
   </head>
   <body>
-    <script type="module" src="/src/main.js"></script>
+    <canvas id="stage"></canvas>
+
+    <aside class="panel layers" aria-label="Layers">
+      <ul id="layer-list"></ul>
+      <button id="add-layer" type="button">+ Add Layer</button>
+    </aside>
+
+    <aside class="panel tools" aria-label="Tools">
+      <h2>Tools</h2>
+      <button id="clear-layer" class="danger" type="button">Clear Current Layer</button>
+      <hr />
+      <form id="export-form">
+        <h3>Export Drawing</h3>
+        <select name="format" aria-label="Export format">
+          <option value="png">PNG</option>
+          <option value="jpg">JPG</option>
+        </select>
+        <select name="scale" aria-label="Export scale">
+          <option value="1">x1</option>
+          <option value="2">x2</option>
+          <option value="3">x3</option>
+          <option value="4">x4</option>
+        </select>
+        <button class="primary">Export Layer</button>
+        <p id="export-error" role="alert" hidden></p>
+      </form>
+    </aside>
+
+    <div id="curtain" role="status">Loading…</div>
+
+    <template id="layer-row">
+      <li>
+        <button class="select" type="button"></button>
+        <input type="text" aria-label="Layer name" />
+        <button class="delete" type="button" title="Delete layer" aria-label="Delete layer">🗑</button>
+      </li>
+    </template>
   </body>
 </html>

@@ -1,96 +1,212 @@
 :root {
-  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
+  --panel: rgb(30 30 30 / 0.85);
+  --control: rgb(255 255 255 / 0.1);
+  --control-hover: rgb(255 255 255 / 0.2);
+  --line: rgb(255 255 255 / 0.25);
+  --accent: #27ae60;
+  --accent-hover: #2ecc71;
+  --danger: #c0392b;
+  --danger-hover: #e74c3c;
 
-  color-scheme: light dark;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: #242424;
-
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  color-scheme: dark;
+  color: white;
+  font: 14px/1.4 system-ui, sans-serif;
 }
 
-a {
-  font-weight: 500;
-  color: #646cff;
-  text-decoration: inherit;
-}
-a:hover {
-  color: #535bf2;
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  display: flex;
-  place-items: center;
-  min-width: 320px;
-  min-height: 100vh;
+  overflow: hidden;
 }
 
-h1 {
-  font-size: 3.2em;
-  line-height: 1.1;
+#stage {
+  position: fixed;
+  inset: 0;
+  display: block;
 }
 
-#app {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 2rem;
-  text-align: center;
-}
+.panel {
+  position: fixed;
+  top: 10px;
+  max-height: calc(100dvh - 20px);
+  padding: 12px;
+  overflow-y: auto;
+  background: var(--panel);
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.4);
 
-.logo {
-  height: 6em;
-  padding: 1.5em;
-  will-change: filter;
-  transition: filter 300ms;
-}
-.logo:hover {
-  filter: drop-shadow(0 0 2em #646cffaa);
-}
-.logo.vanilla:hover {
-  filter: drop-shadow(0 0 2em #f7df1eaa);
-}
-
-.card {
-  padding: 2em;
-}
-
-.read-the-docs {
-  color: #888;
-}
-
-button {
-  border-radius: 8px;
-  border: 1px solid transparent;
-  padding: 0.6em 1.2em;
-  font-size: 1em;
-  font-weight: 500;
-  font-family: inherit;
-  background-color: #1a1a1a;
-  cursor: pointer;
-  transition: border-color 0.25s;
-}
-button:hover {
-  border-color: #646cff;
-}
-button:focus,
-button:focus-visible {
-  outline: 4px auto -webkit-focus-ring-color;
-}
-
-@media (prefers-color-scheme: light) {
-  :root {
-    color: #213547;
-    background-color: #ffffff;
+  h2,
+  h3 {
+    margin: 0 0 8px;
+    font-size: 18px;
   }
-  a:hover {
-    color: #747bff;
+
+  h3 {
+    font-size: 16px;
+    font-weight: normal;
   }
+
+  hr {
+    height: 1px;
+    margin: 12px 0;
+    background: var(--line);
+    border: 0;
+  }
+
+  button,
+  input,
+  select {
+    padding: 7px 8px;
+    color: inherit;
+    font: inherit;
+    background: var(--control);
+    border: 1px solid transparent;
+    border-radius: 6px;
+  }
+
+  option {
+    background: #1e1e1e;
+  }
+
   button {
-    background-color: #f9f9f9;
+    cursor: pointer;
+    transition: background 0.2s;
+
+    &:hover {
+      background: var(--control-hover);
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.4;
+    }
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-hover);
+    outline-offset: 1px;
+  }
+
+  .danger {
+    background: var(--danger);
+
+    &:hover {
+      background: var(--danger-hover);
+    }
+  }
+
+  .primary {
+    background: var(--accent);
+
+    &:hover {
+      background: var(--accent-hover);
+    }
+  }
+}
+
+.layers {
+  left: 10px;
+  padding: 8px;
+
+  /* Kept compact, and scrolling after five rows, so it doesn't cover the pen holder. */
+  button,
+  input {
+    height: 26px;
+    padding: 0 8px;
+  }
+
+  ul {
+    display: grid;
+    gap: 4px;
+    max-height: 146px;
+    margin: 0 0 6px;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    gap: 6px;
+  }
+
+  .select {
+    width: 90px;
+    overflow: hidden;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &[aria-pressed='true'] {
+      border-color: var(--accent-hover);
+      background: var(--control-hover);
+    }
+  }
+
+  input {
+    width: 100px;
+  }
+
+  #add-layer {
+    width: 100%;
+  }
+}
+
+.tools {
+  right: 10px;
+  width: 205px;
+
+  form {
+    display: grid;
+    gap: 8px;
+  }
+
+  h3,
+  p {
+    margin: 0;
+  }
+
+  > button {
+    width: 100%;
+  }
+}
+
+@media (max-width: 560px) {
+  .tools {
+    width: 150px;
+  }
+
+  .layers input {
+    display: none;
+  }
+}
+
+/* Covers the scene until its assets are loaded, then fades out. */
+#curtain {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 2rem;
+  background: black;
+  transition:
+    opacity 2s,
+    visibility 2s;
+
+  &.open {
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #curtain {
+    transition: none;
   }
 }
