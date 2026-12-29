@@ -14,6 +14,7 @@ import { Sound } from './sound.js';
 import { PaperPlane } from './plane.js';
 import { receivePlane } from './receive.js';
 import { createStage } from './stage.js';
+import { Storage } from './storage.js';
 import { FloatingTitle } from './title.js';
 import { Toolbox } from './tools.js';
 import { setupUI } from './ui.js';
@@ -26,6 +27,8 @@ try {
   const assets = await loadAssets();
 
   const layers = new LayerStack({ ...RESOLUTION, count: 5 });
+  const storage = new Storage();
+  await storage.start(layers);
   const paper = new Paper(assets.paperImage, layers, stage.uploader);
   const flipbook = new Flipbook(layers);
   const toolbox = new Toolbox(assets);
@@ -54,7 +57,7 @@ try {
     stage.capture(ctx, width, height);
   }
 
-  setupUI({ canvas, layers, paper, toolbox, bin, flipbook, replay, light, sound, plane, history, drawReplayFrame });
+  setupUI({ canvas, layers, paper, toolbox, bin, flipbook, replay, light, sound, plane, history, storage, drawReplayFrame });
   enableDrawing({ canvas, camera: stage.camera, paper, layers, toolbox, bin, light, flipbook, replay, sound, history });
   setupHints({
     canvas,
@@ -84,7 +87,7 @@ try {
     title.update(seconds);
   });
   const menu = setupMenu(stage);
-  receivePlane({ menu, layers, plane, sound });
+  receivePlane({ menu, layers, plane, sound, storage });
   curtain.classList.add('open');
 } catch (error) {
   console.error(error);

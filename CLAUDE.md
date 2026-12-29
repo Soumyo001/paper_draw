@@ -11,7 +11,8 @@ Modules don't reach for each other through globals; what they need is passed in.
 
 - **State** — `layers.js`: `LayerStack`, an `EventTarget` that owns the layers and the active one.
   It knows nothing about Three.js or the panels.
-- **Memory** — `history.js` undoes and redoes, and `repaint.js` paints a layer again from its strokes.
+- **Memory** — `history.js` undoes and redoes, `storage.js` saves the layers in IndexedDB, and `repaint.js`
+  paints a layer again from its strokes, which both of them rely on.
 - **Ink** — `brush.js`: stamps ink, erases or smudges on a layer's 2D canvas. No state, no scene access.
   `surface.js` creates those canvases, in main memory on purpose; `smooth.js` turns pointer positions
   into curves. `wet.js`: which ink in `layer.wet` is still wet, its shine, and how strongly a finger smudges it.
@@ -90,9 +91,13 @@ checked and what wasn't.
 - **At least one layer always exists**, and `layers.active` is always one of them.
 - **Everything painted on a layer must also be recorded in `layer.strokes`**, and `paintMark` must stay
   deterministic (no randomness, no clock). Otherwise a replay ends in a different drawing.
-- **Whatever changes a layer must be undoable.** Painting goes through `history.beginStroke`, `beforeMark`
-  and `endStroke`; other changes need an entry of their own in `history.js`.
-- **Finished strokes never change.** `history.js` counts on it.
+- **Whatever changes a layer must be undoable and be saved.** Painting goes through `history.beginStroke`,
+  `beforeMark` and `endStroke`; other changes need an entry of their own in `history.js`. `storage.js`
+  notices changes through the events of `LayerStack`, so dispatch one.
+- **Finished strokes never change.** `history.js` and `storage.js` both count on it.
+- **A save must not wait for anything** before its transaction is committed, or closing the page loses it.
+- **Saved drawings must stay readable.** Raise the version in `storage.js` and convert old data when its
+  format changes.
 - **Drying depends on the clock, painting must not.** `wet.js` turns wetness into a `strength` that is
   stored in the smudge's mark; the shine is drawn on the paper only, never on the layer.
 - **Secret ink stays secret.** It lives on `layer.secret`, a separate surface that is created on first use.

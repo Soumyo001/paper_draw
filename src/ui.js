@@ -30,7 +30,7 @@ function setupLayerPanel(layers, bin) {
 
     function finishRename({ save, refocus }) {
       if (name.hidden) return;
-      if (save && name.value.trim()) layer.name = name.value.trim();
+      if (save && name.value.trim()) layers.rename(layer, name.value.trim());
       select.textContent = layer.name;
       select.hidden = false;
       name.hidden = true;
@@ -342,8 +342,22 @@ function setupHistory({ history, replay, flipbook }) {
   });
 }
 
-export function setupUI({ canvas, layers, paper, toolbox, bin, flipbook, replay, light, sound, plane, history, drawReplayFrame }) {
+const STORAGE_NOTES = {
+  saved: 'Saved in this browser',
+  elsewhere: 'Not saved: your desk is open in another tab',
+  failed: "Not saved: this browser doesn't allow it",
+};
+
+function setupStorageNote(storage) {
+  const note = $('#storage-note');
+  const render = () => (note.textContent = STORAGE_NOTES[storage.state]);
+  storage.addEventListener('change', render);
+  render();
+}
+
+export function setupUI({ canvas, layers, paper, toolbox, bin, flipbook, replay, light, sound, plane, history, storage, drawReplayFrame }) {
   setupHistory({ history, replay, flipbook });
+  setupStorageNote(storage);
   setupDeskOptions(light, sound);
   setupTabs(canvas);
   setupToolButtons(toolbox, replay);

@@ -11,6 +11,7 @@ const UNSEEN = ['eraser', 'finger', 'secret'];
  *  - `remove`: `event.layer` was removed; it was at `event.index`
  *  - `restore`: `event.layer` was put back, or added from elsewhere
  *  - `clear`: `event.layer` was cleared; `event.before` is what it contained
+ *  - `rename`: a layer got another name
  *  - `paint`: the pixels on show are out of date, only around `event.mark` if there is one
  */
 export class LayerStack extends EventTarget {
@@ -50,6 +51,23 @@ export class LayerStack extends EventTarget {
       /** Everything done since the layer was last cleared, as `{ tool, marks }`; see `paintMark`. */
       strokes: [],
     };
+  }
+
+  /** How many layers have been numbered so far. */
+  get created() {
+    return this.#created;
+  }
+
+  /** Replaces the whole stack by layers that were made with `create`. */
+  replaceAll(layers, active, created) {
+    this.layers = layers;
+    this.#created = created;
+    this.select(active);
+  }
+
+  rename(layer, name) {
+    layer.name = name;
+    this.dispatchEvent(new Event('rename'));
   }
 
   add() {

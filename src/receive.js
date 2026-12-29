@@ -3,7 +3,7 @@ import { isPacked, unpack } from './share.js';
 
 const MESSAGE_SECONDS = 7;
 /** Lands the paper plane in the page's address, if there is one: now, or whenever one is opened. */
-export function receivePlane({ menu, layers, plane, sound }) {
+export function receivePlane({ menu, layers, plane, sound, storage }) {
   const intro = document.querySelector('#menu > p');
   const message = document.querySelector('#message');
   const usual = { start: menu.start.textContent, intro: intro.textContent };
@@ -41,6 +41,8 @@ export function receivePlane({ menu, layers, plane, sound }) {
     await painted;
     await plane.arrive(layer, () => sound.rustle({ bursts: 14, seconds: 2 }));
     layers.restore(layer, 0);
+    // The drawing is saved with the others now, so reloading shouldn't land it once more.
+    if (storage.state === 'saved') window.history.replaceState(null, '', window.location.pathname + window.location.search);
     say(
       layer.secret
         ? 'Press Replay to watch it being drawn. There may be more than meets the eye.'
