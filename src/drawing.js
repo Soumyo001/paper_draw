@@ -33,6 +33,7 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, bin, fli
   /** Follows the pointer through a list of UVs, ending at a point in the scene. */
   function draw(path, point, seconds) {
     const speed = stroke.tool.move(point, seconds);
+    if (stroke.tool === toolbox.lamp) return;
     paint(stroke.smoother ? stroke.smoother.add(path.slice(1)) : path, speed, seconds);
   }
 
@@ -55,7 +56,7 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, bin, fli
       } else if (tool.name === 'eraser') {
         wipeWetInk(layer, mark.to);
       } else {
-        addWetInk(layer, mark, now);
+        addWetInk(layer, mark, now, tool.name === 'secret');
       }
       marks.push(mark);
       paintMark(layer, tool.name, mark);
@@ -112,10 +113,11 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, bin, fli
 
     const hit = hitPaper(event);
     if (!hit) return;
-    flipbook.pause();
+    if (tool !== toolbox.lamp) flipbook.pause();
+    if (tool.name === 'secret') layers.addSecret();
     canvas.setPointerCapture(event.pointerId);
     const marks = [];
-    layer.strokes.push({ tool: tool.name, marks });
+    if (tool !== toolbox.lamp) layer.strokes.push({ tool: tool.name, marks });
     stroke = { pointerId: event.pointerId, uv: hit.uv, time: event.timeStamp, layer, tool, marks, smudge: 0 };
     startLine(hit);
     if (event.pointerType !== 'touch') canvas.style.cursor = 'none';

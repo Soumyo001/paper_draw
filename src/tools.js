@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { DESK_Y } from './desk.js';
+import { Lamp } from './lamp.js';
 
-const PEN_COLORS = ['red', 'green', 'blue', 'black'];
+/** The pens by name, with the colour of their body. The names of the others are their ink. */
+const PENS = { red: 'red', green: 'green', blue: 'blue', black: 'black', secret: '#efe9ff' };
 const PEN_SCALE = 0.3;
 /** How far a pen leans while writing. */
 const PEN_LEAN = { x: 0.16, z: -0.22 };
@@ -11,6 +13,9 @@ const HOLDER_POSITION = new THREE.Vector3(-6, DESK_Y, 0);
 const HOLDER_RADIUS = 0.3;
 const TRAY = { width: 1.1, depth: 0.9, height: 0.14, wall: 0.06, floor: 0.03 };
 const TRAY_POSITION = new THREE.Vector3(-6, DESK_Y, -3);
+const LAMP_TRAY = { width: 1.9, depth: 0.6 };
+const LAMP_TRAY_POSITION = new THREE.Vector3(-3.4, DESK_Y, -4.5);
+const LAMP_HEIGHT = 0.22;
 /** Distance from the eraser model's origin down to its underside. */
 const ERASER_BASE = 0.263;
 /** Distance from a pen's origin up to its tip. */
@@ -31,9 +36,9 @@ function roundedRectangle(width, height, radius) {
     .absarc(x, -y, radius, Math.PI * 1.5, Math.PI * 2);
 }
 
-/** A shallow dish with rounded corners for the eraser. */
-function createTray() {
-  const { width, depth, height, wall, floor } = TRAY;
+/** A shallow dish with rounded corners. */
+function createTray({ width, depth }, position) {
+  const { height, wall, floor } = TRAY;
   const material = new THREE.MeshStandardMaterial({ color: 0x2d2d2d, roughness: 0.55 });
   const rim = roundedRectangle(width, depth, 0.16);
   rim.holes.push(roundedRectangle(width - wall * 2, depth - wall * 2, 0.1));
@@ -50,7 +55,7 @@ function createTray() {
     ),
   );
   tray.rotation.x = -Math.PI / 2;
-  tray.position.copy(TRAY_POSITION);
+  tray.position.copy(position);
   return tray;
 }
 
@@ -59,8 +64,8 @@ class Pen {
   #trail = new THREE.Vector3();
   #delta = new THREE.Vector3();
 
-  constructor(model, color, slot) {
-    this.name = color;
+  constructor(model, name, color, slot) {
+    this.name = name;
     this.home = slot;
     this.mesh = model.clone(true);
     const material = new THREE.MeshPhysicalMaterial({ color, roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.15 });
@@ -203,10 +208,12 @@ export class Toolbox extends EventTarget {
   #eraser;
   #holder;
   #tray;
+  #lampTray;
+  #tools;
   #poses = '';
 
   group = new THREE.Group();
-  /** The pen or eraser in hand, if any. */
+  /** The pen, eraser or lamp in hand, if any. */
   active = null;
   /** What touches the paper when no tool is in hand. */
   finger = new Finger();
@@ -217,19 +224,24 @@ export class Toolbox extends EventTarget {
     holder.position.copy(HOLDER_POSITION);
     holder.scale.setScalar(8);
 
-    this.#pens = PEN_COLORS.map((color, i) => {
-      const angle = (i / PEN_COLORS.length) * Math.PI * 2;
+    const pens = Object.entries(PENS);
+    this.#pens = pens.map(([name, color], i) => {
+      const angle = (i / pens.length) * Math.PI * 2;
       const offset = new THREE.Vector3(Math.cos(angle), 0, Math.sin(angle)).multiplyScalar(HOLDER_RADIUS);
-      return new Pen(pen, color, offset.add(HOLDER_POSITION));
+      return new Pen(pen, name, color, offset.add(HOLDER_POSITION));
     });
 
     this.#eraser = new Eraser(eraser);
-    this.#tray = createTray();
+    this.#tray = createTray(TRAY, TRAY_POSITION);
+    this.lamp = new Lamp(LAMP_TRAY_POSITION.clone().add({ x: 0, y: LAMP_HEIGHT, z: 0 }));
+    this.#lampTray = createTray(LAMP_TRAY, LAMP_TRAY_POSITION);
+    this.#tools = [...this.#pens, this.#eraser, this.lamp];
 
-    this.group.add(holder, ...this.#pens.map(({ mesh }) => mesh), eraser, this.#tray);
+    this.group.add(holder, ...this.#tools.map(({ mesh }) => mesh), this.#tray, this.#lampTray);
     this.group.traverse((child) => {
       child.castShadow = child.receiveShadow = child.isMesh === true;
     });
+    this.group.add(this.lamp.glow);
   }
 
   /**
@@ -248,18 +260,21 @@ export class Toolbox extends EventTarget {
     let [target] = targets;
     if (!target) return false;
 
-    // Pens can be picked through the wires of the holder.
-    if (target === this.#holder && !this.active) target = targets.find((object) => object !== this.#holder);
+    // Pens can be picked through the wires of the holder, unless one is being put back.
+    const holdsPen = this.active instanceof Pen;
+    if (target === this.#holder && !holdsPen) target = targets.find((object) => object !== this.#holder);
+    if (!target) return false;
 
-    if (target === this.#eraser.mesh || target === this.#tray) return this.#toggle(this.#eraser);
-    if (target === this.#holder) return this.active instanceof Pen && this.#toggle(this.active);
-    const pen = this.#pens.find(({ mesh }) => mesh === target);
-    return !this.active && pen !== undefined && this.#toggle(pen);
+    if (target === this.#holder) this.putAway();
+    else if (target === this.#tray) this.take(this.#eraser);
+    else if (target === this.#lampTray) this.take(this.lamp);
+    else this.take(this.#tools.find(({ mesh }) => mesh === target));
+    return true;
   }
 
   /** Whether any tool has moved since the last call. */
   moved() {
-    const poses = [...this.#pens, this.#eraser]
+    const poses = this.#tools
       .flatMap(({ mesh: { position, rotation, scale } }) => [position, rotation, scale])
       .map(({ x, y, z }) => `${x},${y},${z}`)
       .join();
@@ -273,7 +288,7 @@ export class Toolbox extends EventTarget {
   }
 
   toolNamed(name) {
-    return [...this.#pens, this.#eraser, this.finger].find((tool) => tool.name === name);
+    return [...this.#tools, this.finger].find((tool) => tool.name === name);
   }
 
   /** Swaps the tool in hand for another one, or puts it back if it's the same. */
@@ -290,11 +305,10 @@ export class Toolbox extends EventTarget {
 
   /** Returns every tool to its place at once. */
   rest() {
-    for (const tool of [...this.#pens, this.#eraser]) tool.place(tool.home, 0);
+    for (const tool of this.#tools) tool.place(tool.home, 0);
   }
 
   #toggle(tool) {
-    if (this.active && this.active !== tool) return false;
     if (this.active) {
       this.active = null;
       tool.putBack();
@@ -303,6 +317,5 @@ export class Toolbox extends EventTarget {
       tool.pickUp();
     }
     this.dispatchEvent(new Event('change'));
-    return true;
   }
 }

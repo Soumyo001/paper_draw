@@ -459,7 +459,7 @@ body {
   #tool-buttons {
     inset: auto 8px 8px;
     display: flex;
-    gap: 10px;
+    gap: 7px;
     align-items: center;
     justify-content: center;
     width: fit-content;
@@ -475,10 +475,35 @@ body {
       }
     }
 
-    button:not([data-tool='eraser']) {
-      width: 44px;
+    button:not([data-tool='eraser'], [data-tool='lamp']) {
+      width: 38px;
+      height: 38px;
+      min-height: 0;
+      padding: 0;
       border: 0;
       border-radius: 50%;
+    }
+
+    [data-tool='lamp'] {
+      display: grid;
+      place-items: center;
+      width: 40px;
+      padding: 0;
+      color: #5b2bd6;
+    }
+
+    svg {
+      width: 20px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    button[data-tool='secret'] {
+      background: white;
+      border: 2px dashed #5b2bd6;
     }
 
     [data-tool='red'] {

@@ -33,6 +33,7 @@ try {
       ghost: replay.mode ? null : flipbook.ghost,
       replay: replay.canvas,
       replayed: replay.takePainted(),
+      lamp: toolbox.lamp,
     });
     if (toolbox.moved() || bin.busy) stage.castShadows();
   }

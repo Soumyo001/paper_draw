@@ -29,9 +29,11 @@ function distanceToLine([x, y], { from: [x0, y0], to: [x1, y1] }) {
   return Math.hypot(x - x0 - dx * t, y - y0 - dy * t);
 }
 
-export function addWetInk(layer, mark, now) {
+export function addWetInk(layer, mark, now, secret) {
   layer.wet.push({
     mark,
+    /** Secret ink can only be seen while it's wet, so its shine shows the whole line. */
+    secret,
     from: toBrushPixels(layer, mark.from),
     to: toBrushPixels(layer, mark.to),
     radius: inkRadius(mark.speed),
@@ -109,7 +111,6 @@ export function paintShine(ctx, layer, left, top) {
   ctx.save();
   ctx.translate(-left, -top);
   ctx.scale(scale, scale);
-  ctx.strokeStyle = 'white';
   ctx.lineCap = 'butt';
   ctx.lineJoin = 'round';
 
@@ -119,16 +120,17 @@ export function paintShine(ctx, layer, left, top) {
   let width = 0;
   for (const line of layer.wet) {
     if (line.shine === 0 || outside(line)) continue;
-    const { from, to, radius, shine } = line;
+    const { from, to, radius, shine, secret } = line;
     // Light falls in from the top left.
-    const shift = -radius * 0.25;
-    const lineWidth = Math.round(radius * 2) / 4;
+    const shift = secret ? 0 : -radius * 0.25;
+    const lineWidth = (Math.round(radius * 2) / 4) * (secret ? 3 : 1);
     const connected = previous && previous.to[0] === from[0] && previous.to[1] === from[1];
 
-    if (!connected || previous.shine !== shine || width !== lineWidth) {
+    if (!connected || previous.shine !== shine || previous.secret !== secret || width !== lineWidth) {
       if (previous) ctx.stroke();
       width = lineWidth;
-      ctx.globalAlpha = 0.75 * shine;
+      ctx.strokeStyle = secret ? '#7d9cc4' : 'white';
+      ctx.globalAlpha = (secret ? 0.5 : 0.75) * shine;
       ctx.lineWidth = lineWidth;
       ctx.beginPath();
       ctx.moveTo(from[0] + shift, from[1] + shift);

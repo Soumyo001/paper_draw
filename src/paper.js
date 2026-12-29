@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { LAMP_RADIUS } from './lamp.js';
 import { createSurface } from './surface.js';
 import { DirtyTiles } from './tiles.js';
 import { fadeShine, paintShine } from './wet.js';
@@ -36,6 +37,14 @@ export class Paper {
   #uploader;
   #ghost = null;
   #nextShine = 0;
+  #secret = null;
+  #secretCtx = null;
+  #secretTiles = new DirtyTiles(RESOLUTION, 8, 6);
+  #uniforms = {
+    /** Where the UV lamp shines, as a UV coordinate, and how brightly. */
+    lamp: { value: new THREE.Vector3() },
+    secretInk: { value: new THREE.DataTexture(new Uint8Array([0, 0, 0, 255])) },
+  };
 
   /** `uploader` replaces parts of a texture; see `stage.js`. */
   constructor(image, layers, uploader) {
@@ -56,7 +65,7 @@ export class Paper {
 
     const geometry = new THREE.PlaneGeometry(WIDTH, HEIGHT);
     /** The sheet that is drawn on. */
-    this.mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ map: this.#texture, roughness: 0.95 }));
+    this.mesh = new THREE.Mesh(geometry, this.#createMaterial());
 
     const blank = new THREE.MeshStandardMaterial({ color: 0xe9e6df, roughness: 0.95 });
     const spares = SPARE_SHEETS.map(({ y, angle }) => {
@@ -73,15 +82,40 @@ export class Paper {
       sheet.receiveShadow = true;
     }
 
-    layers.addEventListener('paint', ({ mark }) => (mark ? this.#tiles.add(mark) : this.#tiles.addAll()));
+    layers.addEventListener('paint', ({ mark }) => {
+      for (const tiles of [this.#tiles, this.#secretTiles]) mark ? tiles.add(mark) : tiles.addAll();
+    });
+  }
+
+  /** The drawing on paper. In the light of the UV lamp it goes dark, and secret ink glows. */
+  #createMaterial() {
+    const material = new THREE.MeshStandardMaterial({ map: this.#texture, roughness: 0.95 });
+    material.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, this.#uniforms);
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform vec3 lamp;\nuniform sampler2D secretInk;')
+        .replace(
+          '#include <emissivemap_fragment>',
+          `
+          #include <emissivemap_fragment>
+          const vec2 sheet = vec2(${WIDTH.toFixed(1)}, ${HEIGHT.toFixed(1)});
+          const float radius = ${LAMP_RADIUS.toFixed(2)};
+          float light = lamp.z * (1.0 - smoothstep(radius * 0.6, radius, distance(vMapUv * sheet, lamp.xy * sheet)));
+          diffuseColor.rgb *= mix(vec3(1.0), vec3(0.2, 0.1, 0.42), light);
+          totalEmissiveRadiance += light * (vec3(0.05, 0.01, 0.16) + texture2D(secretInk, vMapUv).rgb * 1.3);
+          `,
+        );
+    };
+    return material;
   }
 
   /**
    * Brings the texture up to date, at most once per frame and only where it changed.
    * The `ghost` layer, if any, shows through faintly. A `replay` canvas is shown
    * instead of the layers; `replayed` are the marks that were just painted on it.
+   * The `lamp` shows secret ink where it shines.
    */
-  update({ ghost, replay, replayed }) {
+  update({ ghost, replay, replayed, lamp }) {
     const { active } = this.#layers;
     const shown = replay ?? active.canvas;
     if (ghost !== this.#ghost || shown !== this.#shown) this.#tiles.addAll();
@@ -90,18 +124,43 @@ export class Paper {
     for (const mark of replayed) this.#tiles.add(mark);
     if (!replay) this.#updateShine(active);
 
-    const tiles = this.#tiles.take();
+    this.#sync(this.#texture, this.#ctx, this.#tiles, this.#compose);
+    this.#updateLamp(lamp, replay ? null : active.secret);
+  }
+
+  /** Repaints and uploads the tiles of a texture that have changed. */
+  #sync(texture, ctx, dirtyTiles, compose) {
+    const tiles = dirtyTiles.take();
     if (tiles === 'all') {
-      this.#compose(this.#ctx, 0, 0);
-      this.#texture.needsUpdate = true;
+      compose(ctx, 0, 0);
+      texture.needsUpdate = true;
       return;
     }
     if (tiles.length === 0) return;
     for (const { x, y } of tiles) {
-      this.#compose(this.#tileCtx, x, y);
-      this.#uploader.upload(this.#texture, this.#tileCtx.canvas, x, y);
+      compose(this.#tileCtx, x, y);
+      this.#uploader.upload(texture, this.#tileCtx.canvas, x, y);
     }
-    this.#uploader.finish(this.#texture);
+    this.#uploader.finish(texture);
+  }
+
+  /** Lights the paper with the UV lamp. Secret ink is only uploaded while it can be seen. */
+  #updateLamp({ point, power }, secret) {
+    this.#uniforms.lamp.value.set(point.x / WIDTH + 0.5, 0.5 - point.z / HEIGHT, power);
+    if (power === 0) return;
+    if (secret !== this.#secret) this.#secretTiles.addAll();
+    this.#secret = secret;
+
+    if (!this.#secretCtx) {
+      if (!secret) return;
+      const { canvas, ctx } = createSurface(RESOLUTION);
+      this.#secretCtx = ctx;
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.anisotropy = 8;
+      this.#uniforms.secretInk.value = texture;
+    }
+    this.#sync(this.#uniforms.secretInk.value, this.#secretCtx, this.#secretTiles, this.#composeSecret);
   }
 
   #updateShine(layer) {
@@ -112,7 +171,7 @@ export class Paper {
   }
 
   /** Paints what the sheet shows, with (x, y) in the top left corner of the canvas. */
-  #compose(ctx, x, y) {
+  #compose = (ctx, x, y) => {
     ctx.drawImage(this.#background, -x, -y);
     if (this.#ghost) {
       ctx.globalAlpha = GHOST_OPACITY;
@@ -122,7 +181,13 @@ export class Paper {
     ctx.drawImage(this.#shown, -x, -y);
     const { active } = this.#layers;
     if (this.#shown === active.canvas) paintShine(ctx, active, x, y);
-  }
+  };
+
+  /** Paints the secret ink as light on black. */
+  #composeSecret = (ctx, x, y) => {
+    ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    if (this.#secret) ctx.drawImage(this.#secret.canvas, -x, -y);
+  };
 
   /** Paints a layer on paper onto any 2D canvas. */
   drawPage = (ctx, layer, width, height) => {

@@ -1,5 +1,8 @@
 import { createSurface } from './surface.js';
 
+/** Tools that leave nothing anyone can see. */
+const UNSEEN = ['eraser', 'finger', 'secret'];
+
 /**
  * The stack of drawing layers. Only the active layer is shown and edited.
  *
@@ -26,12 +29,14 @@ export class LayerStack extends EventTarget {
     const layer = {
       name: `Layer ${++this.#created}`,
       ...createSurface(this.#size),
+      /** The surface for secret ink, created when it is first needed; see `addSecret`. */
+      secret: null,
       /** Everything done since the layer was last cleared, as `{ tool, marks }`; see `paintMark`. */
       strokes: [],
       /** Ink that hasn't dried yet; see `wet.js`. */
       wet: [],
       get hasInk() {
-        return this.strokes.some(({ tool, marks }) => tool !== 'eraser' && tool !== 'finger' && marks.length > 0);
+        return this.strokes.some(({ tool, marks }) => !UNSEEN.includes(tool) && marks.length > 0);
       },
     };
     this.layers.push(layer);
@@ -68,7 +73,13 @@ export class LayerStack extends EventTarget {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     this.active.strokes = [];
     this.active.wet = [];
+    this.active.secret = null;
     this.markPainted();
+  }
+
+  /** Gives the active layer a surface for secret ink. */
+  addSecret() {
+    this.active.secret ??= createSurface(this.#size);
   }
 
   /** Call this after painting. Without the `mark` that was painted, the whole layer is redrawn. */
