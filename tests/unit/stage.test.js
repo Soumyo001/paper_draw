@@ -3,7 +3,7 @@ import { BoxGeometry, Mesh, MeshBasicMaterial, TOUCH } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createStage } from '../../src/stage.js';
 import { createSurface } from '../../src/surface.js';
-import { pixel, setReducedMotion, speedUp } from './helpers.js';
+import { pixel, setReducedMotion, speedUp, waitFor } from './helpers.js';
 
 let controls;
 let size;
@@ -62,9 +62,9 @@ describe('the camera', () => {
     speedUp(20);
     stage.showMenu();
     const { x } = stage.camera.position;
-    await vi.waitFor(() => expect(stage.camera.position.x).toBeGreaterThan(x + 0.2), 5000);
+    await waitFor(() => expect(stage.camera.position.x).toBeGreaterThan(x + 0.2));
     stage.showDesk();
-    await vi.waitFor(() => expect(controls.enabled).toBe(true), 5000);
+    await waitFor(() => expect(controls.enabled).toBe(true));
     expect(stage.camera.position.toArray()).toEqual([0, 5, 10]);
   });
 

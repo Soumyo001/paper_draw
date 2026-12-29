@@ -72,6 +72,7 @@ describe('saved layers', () => {
     expect(copy.layers[0].strokes).toHaveLength(3);
     copy.add();
     expect(copy.active.name).toBe('Layer 5');
+    await pause();
   });
 
   test('are only written if they changed', async () => {
@@ -164,6 +165,7 @@ describe('saving', () => {
     layers.markPainted();
     document.dispatchEvent(new Event('visibilitychange'));
     expect(put).not.toHaveBeenCalled();
+    await pause();
   });
 
   test('that failed is reported, and made up for later', async () => {

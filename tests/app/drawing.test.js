@@ -1,5 +1,5 @@
-import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
-import { pixel, wait } from '../unit/helpers.js';
+import { beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import { pixel, wait, waitFor } from '../unit/helpers.js';
 import { $, app, BESIDE_PAPER, BIN, cleanUp, click, drag, ERASER_TRAY, line, onPaper, point, startApp, take } from './start.js';
 
 beforeAll(() => startApp());
@@ -256,7 +256,7 @@ describe('labels', () => {
     expect(hint().hidden).toBe(true);
     point('move', BESIDE_PAPER);
     expect(hint().hidden).toBe(true);
-    await vi.waitFor(() => expect(message.hidden).toBe(true), 7000);
+    await waitFor(() => expect(message.hidden).toBe(true));
     take('red');
     app.Toolbox.putAway();
     expect(message.hidden).toBe(true);

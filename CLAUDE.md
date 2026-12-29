@@ -61,8 +61,8 @@ GitHub builds the app and runs `npm run coverage` on every pull request (`.githu
   that the test fails without the change. Don't exclude code from coverage to get there.
 - **Every bug fix comes with a test** that fails without it.
 - `OLD_LINK` in `share.test.js` is a link that someone could have. Never replace it, only add others.
-- Give `vi.waitFor` a generous timeout: without a graphics card, a frame can take a while. Wait for something
-  that stays, not for a state between two frames, which may never be seen.
+- Wait with `waitFor` from `helpers.js`, which is patient: without a graphics card, a frame can take a second,
+  and GitHub's machines are slow. Wait for something that stays, not for a state between two frames, which may never be seen.
 - The tests can't tell whether something looks good. For visual changes, look at the real app too, and say
   in the pull request what was checked and what wasn't.
 
