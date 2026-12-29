@@ -54,8 +54,13 @@ checked and what wasn't.
   canvas would stretch the ink. Brush sizes are given for a 1024px wide drawing and scaled.
 - **Fade ink to the transparent version of its own colour**, never to transparent black, which turns
   slow strokes nearly black.
-- **The left button and a single finger belong to drawing.** Orbiting uses the right button or two
-  fingers (`mouseButtons` and `touches` in `stage.js`).
+- **The left button and a single finger belong to drawing.** The right button orbits, two
+  fingers zoom and pan (`mouseButtons` and `touches` in `stage.js`). A finger's first moves are held
+  back briefly in `drawing.js`, so a pinch leaves no ink; they must still be drawn if it was a flick.
+- **Small screens** (the `max-width: 700px` / `max-height: 480px` query in `style.css`) hide panels behind
+  `#tabs` and show `#tool-buttons`. Give every new panel a tab, and check 390×700 and 740×340.
+- **The opening view must show the whole sheet and the holder.** Narrow screens get a computed pose
+  (`narrowPose` in `stage.js`).
 - **Heights:** the page lies at y = 0, the desk at `DESK_Y`. The eraser model's origin is not at its
   underside; use `ERASER_BASE`.
 - **Colour:** textures holding colours need `colorSpace = SRGBColorSpace`; normal and roughness maps
@@ -97,6 +102,5 @@ checked and what wasn't.
   `Toolbox.handleClick` looks past it when no tool is in hand.
 - **`OrbitControls` rewrites the camera's rotation every frame.** Move `controls.target`, never
   `camera.rotation`.
-- **Portrait phones:** the pen holder starts off-screen. Known limitation.
 - **Not used by the app:** `pen_holder.glb`, `pen_holder.jpg` and the Optimer font in `public/`.
 - `fix_pen.py` is a one-off Blender script, not part of the build.

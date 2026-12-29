@@ -166,8 +166,11 @@ class Eraser {
   release() {}
 }
 
-/** The pens, their holder and the eraser, plus which of them is in hand. */
-export class Toolbox {
+/**
+ * The pens, their holder and the eraser, plus which of them is in hand.
+ * Dispatches `change` when a tool is picked up or put back.
+ */
+export class Toolbox extends EventTarget {
   #pens;
   #eraser;
   #holder;
@@ -178,6 +181,7 @@ export class Toolbox {
   active = null;
 
   constructor({ holder, pen, eraser }) {
+    super();
     this.#holder = holder;
     holder.position.copy(HOLDER_POSITION);
     holder.scale.setScalar(8);
@@ -222,6 +226,13 @@ export class Toolbox {
     return ink ? this.#pens.find((pen) => pen.ink === ink) : this.#eraser;
   }
 
+  /** Swaps the tool in hand for another one, or puts it back if it's the same. */
+  take(tool) {
+    const wasActive = this.active === tool;
+    this.putAway();
+    if (!wasActive) this.#toggle(tool);
+  }
+
   /** Puts back the tool in hand, if any. */
   putAway() {
     if (this.active) this.#toggle(this.active);
@@ -241,6 +252,7 @@ export class Toolbox {
       this.active = tool;
       tool.pickUp();
     }
+    this.dispatchEvent(new Event('change'));
     return true;
   }
 }

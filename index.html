@@ -11,12 +11,18 @@
   <body>
     <canvas id="stage"></canvas>
 
-    <aside class="panel layers" aria-label="Layers">
+    <nav id="tabs" class="panel" aria-label="Panels">
+      <button type="button" aria-expanded="false" aria-controls="layers">Layers</button>
+      <button type="button" aria-expanded="false" aria-controls="player">Playback</button>
+      <button type="button" aria-expanded="false" aria-controls="tools">Export &amp; menu</button>
+    </nav>
+
+    <aside id="layers" class="panel layers" aria-label="Layers">
       <ul id="layer-list"></ul>
       <button id="add-layer" type="button">+ Add Layer</button>
     </aside>
 
-    <aside class="panel tools" aria-label="Tools">
+    <aside id="tools" class="panel tools" aria-label="Tools">
       <h2>Tools</h2>
       <button id="clear-layer" class="danger" type="button">Clear Current Layer</button>
       <hr />
@@ -39,7 +45,7 @@
       <button id="open-menu" type="button">Menu</button>
     </aside>
 
-    <section class="panel player" aria-label="Playback">
+    <section id="player" class="panel player" aria-label="Playback">
       <div role="group" aria-label="Flipbook">
         <button id="play" class="primary" type="button" title="Play the layers as pages">
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -67,6 +73,14 @@
       <p id="player-message" role="status"></p>
     </section>
 
+    <div id="tool-buttons" class="panel" role="toolbar" aria-label="Pens and eraser">
+      <button type="button" data-ink="red" aria-label="Red pen"></button>
+      <button type="button" data-ink="green" aria-label="Green pen"></button>
+      <button type="button" data-ink="blue" aria-label="Blue pen"></button>
+      <button type="button" data-ink="black" aria-label="Black pen"></button>
+      <button type="button" data-ink="">Eraser</button>
+    </div>
+
     <main id="menu" hidden>
       <h1>Pen &amp; Paper</h1>
       <svg class="stroke" viewBox="0 0 400 24" aria-hidden="true">
@@ -78,8 +92,9 @@
         <div><dt>Click a pen</dt><dd>Pick it up; click the holder to put it back</dd></div>
         <div><dt>Click the eraser</dt><dd>Pick it up or put it back</dd></div>
         <div><dt>Left drag</dt><dd>Draw or erase (one finger on touch)</dd></div>
-        <div><dt>Right drag</dt><dd>Look around (two fingers on touch)</dd></div>
+        <div><dt>Right drag</dt><dd>Look around</dd></div>
         <div><dt>Scroll</dt><dd>Zoom</dd></div>
+        <div><dt>Two fingers</dt><dd>Zoom and move</dd></div>
       </dl>
     </main>
 
