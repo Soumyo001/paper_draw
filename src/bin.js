@@ -7,7 +7,9 @@ const BIN = { bottom: 0.46, top: 0.62, height: 0.95 };
 const BIN_POSITION = new THREE.Vector3(-6.35, DESK_Y, 2.2);
 /** Every sheet in the bin keeps its layer in memory, so the oldest ones are given up. */
 const CAPACITY = 8;
-const BALL_RADIUS = 0.36;
+const BALL_RADIUS = 0.29;
+/** The sheets lie in rings of three, one on top of the other. */
+const PILE = { perRing: 3, spread: 0.17, bottom: 0.56, step: 0.23 };
 const FOLDS = { columns: 44, rows: 31 };
 const PICTURE = { width: 1024, height: 717 };
 
@@ -58,13 +60,15 @@ class CrumpledSheet {
 
     const wander = [createNoise(1.1), createNoise(1.1), createNoise(1.1)];
     const ridge = createNoise(2.2);
+    const dents = createNoise(3.2);
     const point = new THREE.Vector3();
     for (let i = 0; i < this.#flat.count; i++) {
       const x = this.#flat.getX(i);
       const z = this.#flat.getZ(i);
       // The sheet wanders through a small ball, which folds it over itself many times.
       point.set(...wander.map((noise) => noise(x, z)));
-      point.multiplyScalar(BALL_RADIUS / Math.max(point.length(), 0.8)).toArray(this.#ball, i * 3);
+      const dent = 0.72 + 0.28 * Math.min(Math.abs(dents(x, z)), 1);
+      point.multiplyScalar((BALL_RADIUS * dent) / Math.max(point.length(), 1)).toArray(this.#ball, i * 3);
       this.#ridges[i] = Math.abs(ridge(x, z));
     }
 
@@ -117,7 +121,8 @@ export class Bin extends EventTarget {
   #bin = createBin();
   /** `{ layer, index, sheet }` from oldest to newest. */
   #contents = [];
-  #moving = new Set();
+  /** The movement each sheet is in. */
+  #moving = new Map();
   #reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   group = new THREE.Group().add(this.#bin);
@@ -175,48 +180,73 @@ export class Bin extends EventTarget {
     const sheet = new CrumpledSheet(picture);
     this.group.add(sheet.mesh);
 
-    if (this.#contents.length === CAPACITY) this.#contents.shift().sheet.dispose();
+    if (this.#contents.length === CAPACITY) this.#giveUpOldest();
     this.#contents.push({ layer, index, sheet });
     this.dispatchEvent(new Event('change'));
 
     const { position, rotation } = sheet.mesh;
-    const rest = this.#restingPlace(this.#contents.length - 1);
+    const rest = this.#restingPlace(sheet);
     const settle = () => {
       sheet.crumple = 1;
-      position.copy(rest);
+      // The pile may have changed in the meantime.
+      position.copy(this.#restingPlace(sheet));
     };
     position.y = 0.02;
     this.#animate(sheet, settle, (timeline) =>
       timeline
         .to(sheet, { crumple: 1, duration: 0.75, ease: 'power2.inOut' }, 0)
         .to(position, { y: 1, duration: 0.6, ease: 'power2.inOut' }, 0.1)
-        .to(position, { x: rest.x, z: rest.z, duration: 0.6, ease: 'none' }, 0.75)
-        .to(position, { y: 2.8, duration: 0.26, ease: 'power2.out' }, 0.75)
-        .to(position, { y: rest.y, duration: 0.34, ease: 'power2.in' }, 1.01)
-        .to(rotation, { x: 5, z: 7, duration: 0.6, ease: 'none' }, 0.75),
+        // It arrives above the bin first and then drops in, so it doesn't pass through the side.
+        .to(position, { x: rest.x, z: rest.z, duration: 0.45, ease: 'none' }, 0.75)
+        .to(position, { y: 2.4, duration: 0.25, ease: 'power2.out' }, 0.75)
+        .to(position, { y: rest.y, duration: 0.35, ease: 'power2.in' }, 1.12)
+        .to(rotation, { x: 5, z: 7, duration: 0.72, ease: 'none' }, 0.75),
     );
   }
 
-  #restingPlace(position) {
-    const angle = position * 2.4;
-    const radius = position === 0 ? 0 : 0.2;
+  /** Makes room for another sheet, and lets the ones above the oldest sink down. */
+  #giveUpOldest() {
+    const { sheet: oldest } = this.#contents.shift();
+    this.#moving.get(oldest)?.kill();
+    this.#moving.delete(oldest);
+    oldest.dispose();
+    for (const { sheet } of this.#contents) {
+      if (this.#moving.has(sheet)) continue;
+      const place = this.#restingPlace(sheet);
+      this.#animate(
+        sheet,
+        () => sheet.mesh.position.copy(this.#restingPlace(sheet)),
+        (timeline) => timeline.to(sheet.mesh.position, { x: place.x, y: place.y, z: place.z, duration: 0.3 }),
+      );
+    }
+  }
+
+  /** Where a sheet lies in the pile. */
+  #restingPlace(sheet) {
+    const position = this.#contents.findIndex((item) => item.sheet === sheet);
+    const ring = Math.floor(position / PILE.perRing);
+    // Every ring is turned a bit, so its sheets lie in the gaps of the one below.
+    const angle = ((position % PILE.perRing) * Math.PI * 2) / PILE.perRing + ring * 1.05 - 0.6;
     return BIN_POSITION.clone().add({
-      x: Math.cos(angle) * radius,
-      y: 0.74 + position * 0.13,
-      z: Math.sin(angle) * radius,
+      x: Math.cos(angle) * PILE.spread,
+      y: PILE.bottom + ring * PILE.step,
+      z: Math.sin(angle) * PILE.spread,
     });
   }
 
   /** Plays a movement, replacing the one the sheet is in, and calls `finish` at the end. */
   #animate(sheet, finish, build) {
-    gsap.killTweensOf([sheet, sheet.mesh.position, sheet.mesh.rotation]);
-    this.#moving.add(sheet);
+    this.#moving.get(sheet)?.kill();
+    const timeline = gsap.timeline({ paused: true });
+    this.#moving.set(sheet, timeline);
     const complete = () => {
       finish();
       // One more frame, to draw the shadow where the sheet ended up.
-      requestAnimationFrame(() => this.#moving.delete(sheet));
+      requestAnimationFrame(() => {
+        if (this.#moving.get(sheet) === timeline) this.#moving.delete(sheet);
+      });
     };
-    if (this.#reducedMotion.matches) complete();
-    else build(gsap.timeline({ onComplete: complete }));
+    if (this.#reducedMotion.matches) return complete();
+    build(timeline).eventCallback('onComplete', complete).play();
   }
 }
