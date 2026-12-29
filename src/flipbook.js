@@ -1,4 +1,6 @@
 const DEFAULT_SPEED = 8;
+const MIN_VIDEO_FRAME_RATE = 24;
+const MIN_VIDEO_SECONDS = 3;
 
 /**
  * Plays the layers as the pages of a flipbook.
@@ -37,6 +39,19 @@ export class Flipbook extends EventTarget {
     if (!this.onionSkin || this.playing) return null;
     const { layers, active } = this.#layers;
     return layers[layers.indexOf(active) - 1] ?? null;
+  }
+
+  /** The frames of a video. Short animations repeat until it lasts a few seconds. */
+  get film() {
+    const { pages, speed } = this;
+    // Players dislike very low frame rates, so each page spans several frames.
+    const framesPerPage = Math.ceil(MIN_VIDEO_FRAME_RATE / speed);
+    const loops = Math.ceil((MIN_VIDEO_SECONDS * speed) / pages.length);
+    return {
+      frameRate: speed * framesPerPage,
+      frameCount: loops * pages.length * framesPerPage,
+      pageAt: (frame) => pages[Math.floor(frame / framesPerPage) % pages.length],
+    };
   }
 
   play() {

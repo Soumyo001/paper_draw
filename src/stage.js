@@ -9,6 +9,9 @@ const BACKGROUND = 0xf3e9da;
 const MENU_POSE = { position: { x: -4.5, y: 3.2, z: 6 }, target: { x: -8.4, y: 1.5, z: 0 } };
 const DESK_POSE = { position: { x: 0, y: 5, z: 10 }, target: { x: 0, y: 0, z: 0 } };
 
+/** The view in videos: the whole sheet from above, tilted enough to see the pens. */
+const VIDEO_POSE = { position: { x: -0.8, y: 11, z: 6.3 }, target: { x: -0.8, y: 0, z: 0.1 } };
+
 /** Creates the renderer, camera, lights and orbit controls. */
 export function createStage(canvas) {
   const scene = new THREE.Scene();
@@ -75,6 +78,9 @@ export function createStage(canvas) {
     gsap.to(camera.position, { x: '+=2', y: '+=0.6', duration: 10, ease: 'sine.inOut', yoyo: true, repeat: -1 });
   }
 
+  /** Whether a capture has already rendered the view for the next frame. */
+  let rendered = false;
+
   return {
     scene,
     camera,
@@ -84,8 +90,25 @@ export function createStage(canvas) {
       renderer.setAnimationLoop((time) => {
         onFrame(time / 1000);
         controls.update();
-        renderer.render(scene, camera);
+        if (!rendered) renderer.render(scene, camera);
+        rendered = false;
       });
+    },
+
+    /** Renders the scene from the video camera onto a 2D canvas. */
+    capture(ctx, width, height) {
+      const videoCamera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
+      videoCamera.position.copy(VIDEO_POSE.position);
+      videoCamera.lookAt(VIDEO_POSE.target.x, VIDEO_POSE.target.y, VIDEO_POSE.target.z);
+
+      // The browser only shows the canvas once this function is done, so the
+      // change of size isn't visible as long as the normal view is restored.
+      renderer.setDrawingBufferSize(width, height, 1);
+      renderer.render(scene, videoCamera);
+      ctx.drawImage(canvas, 0, 0, width, height);
+      resize();
+      renderer.render(scene, camera);
+      rendered = true;
     },
 
     showMenu() {

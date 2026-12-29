@@ -320,7 +320,7 @@ body {
   }
 }
 
-.flipbook {
+.player {
   inset: auto 10px 10px;
   display: flex;
   flex-wrap: wrap;
@@ -332,11 +332,28 @@ body {
   margin-inline: auto;
   padding: 8px 12px;
 
-  #play {
+  [role='group'] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    align-items: center;
+    justify-content: center;
+  }
+
+  [role='group'] + [role='group'] {
+    padding-left: 16px;
+    border-left: 1px solid var(--line);
+  }
+
+  .primary {
     display: flex;
     gap: 6px;
     align-items: center;
-    width: 86px;
+    width: 92px;
+  }
+
+  #speed {
+    width: 100px;
   }
 
   svg {
@@ -344,8 +361,8 @@ body {
     fill: currentColor;
   }
 
-  #play.playing .play-icon,
-  #play:not(.playing) .pause-icon {
+  .playing .play-icon,
+  .primary:not(.playing) .pause-icon {
     display: none;
   }
 
@@ -395,6 +412,11 @@ body {
 
   .tools {
     width: 150px;
+  }
+
+  .player [role='group'] + [role='group'] {
+    padding: 0;
+    border: 0;
   }
 
   .layers :is(.select, input) {

@@ -10,8 +10,6 @@ import {
 
 // Small enough for every common decoder, in the sheet's 10:7 proportions.
 const SIZE = { width: 1440, height: 1008 };
-const MIN_FRAME_RATE = 24;
-const MIN_SECONDS = 3;
 
 /** H.264 in MP4 plays nearly everywhere; WebM is for browsers that can't encode it. */
 async function chooseFormat() {
@@ -26,13 +24,13 @@ async function chooseFormat() {
 }
 
 /**
- * Encodes pages as a video, showing `speed` pages per second. Short animations are
- * repeated until the video lasts a few seconds.
+ * Encodes a video, one frame at a time.
  *
- * @param drawPage `(ctx, page, width, height)` paints one page
+ * @param drawFrame `(ctx, index, width, height)` paints one frame. It may return `false`
+ *   to cancel, in which case the result is null.
  * @param onProgress called with a fraction from 0 to 1
  */
-export async function createVideo({ pages, speed, drawPage, onProgress }) {
+export async function createVideo({ frameCount, frameRate, drawFrame, onProgress }) {
   const { codec, format, extension } = await chooseFormat();
 
   const canvas = Object.assign(document.createElement('canvas'), SIZE);
@@ -41,21 +39,16 @@ export async function createVideo({ pages, speed, drawPage, onProgress }) {
   const output = new Output({ format, target });
   const source = new CanvasSource(canvas, { codec, quality: QUALITY_HIGH });
 
-  // Players dislike very low frame rates, so each page spans several frames.
-  const framesPerPage = Math.ceil(MIN_FRAME_RATE / speed);
-  const frameRate = speed * framesPerPage;
-  const loops = Math.ceil((MIN_SECONDS * speed) / pages.length);
-  const pageCount = loops * pages.length;
-
   output.addVideoTrack(source, { frameRate });
   await output.start();
   try {
-    for (let i = 0; i < pageCount; i++) {
-      drawPage(ctx, pages[i % pages.length], SIZE.width, SIZE.height);
-      for (let j = 0; j < framesPerPage; j++) {
-        await source.add((i * framesPerPage + j) / frameRate, 1 / frameRate);
+    for (let i = 0; i < frameCount; i++) {
+      if (drawFrame(ctx, i, SIZE.width, SIZE.height) === false) {
+        await output.cancel();
+        return null;
       }
-      onProgress((i + 1) / pageCount);
+      await source.add(i / frameRate, 1 / frameRate);
+      onProgress((i + 1) / frameCount);
     }
     await output.finalize();
   } catch (error) {

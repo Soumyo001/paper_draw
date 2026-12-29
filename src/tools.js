@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
-import { drawInk, eraseInk } from './brush.js';
 import { DESK_Y } from './desk.js';
 
 const PEN_COLORS = ['red', 'green', 'blue', 'black'];
@@ -13,6 +12,8 @@ const TRAY = { width: 1.1, depth: 0.9, height: 0.14, wall: 0.06, floor: 0.03 };
 const TRAY_POSITION = new THREE.Vector3(-6, DESK_Y, -3);
 /** Distance from the eraser model's origin down to its underside. */
 const ERASER_BASE = 0.263;
+/** Distance from a pen's origin up to its tip. */
+const PEN_TIP = 0.09;
 
 /** Tweens a vector, replacing any tween already running on it. */
 const glide = (target, { x, y, z }, duration, ease = 'power2.out') =>
@@ -57,8 +58,8 @@ class Pen {
   #delta = new THREE.Vector3();
 
   constructor(model, color, slot) {
-    this.color = color;
-    this.slot = slot;
+    this.ink = color;
+    this.home = slot;
     this.mesh = model.clone(true);
     const material = new THREE.MeshPhysicalMaterial({ color, roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.15 });
     this.mesh.traverse((child) => {
@@ -73,7 +74,7 @@ class Pen {
   }
 
   putBack() {
-    glide(this.mesh.position, this.slot, 0.5, 'power2.inOut');
+    glide(this.mesh.position, this.home, 0.5, 'power2.inOut');
     glide(this.mesh.rotation, { x: 0, y: 0, z: 0 }, 0.5, 'power2.inOut');
   }
 
@@ -81,20 +82,17 @@ class Pen {
     this.#tip.copy(point);
   }
 
-  /** `path` holds the UVs to draw through, starting at the previous position. */
-  move(layer, path, point, seconds) {
+  /** Follows the pointer to a point on the paper and returns its speed. */
+  move(point, seconds) {
     // The pen trails slightly behind the pointer, which smooths its motion.
     const previous = this.#delta.copy(this.#tip);
     this.#tip.lerp(point, 0.2);
     const delta = previous.subVectors(this.#tip, previous);
 
     const speed = delta.length() / seconds;
-    for (let i = 1; i < path.length; i++) {
-      drawInk(layer, path[i - 1], path[i], { color: this.color, speed });
-    }
 
     const { position, rotation, scale } = this.mesh;
-    glide(position, { x: this.#tip.x, y: this.#tip.y + 0.1, z: this.#tip.z }, 0.05);
+    glide(position, this.onPaper(this.#tip), 0.05);
     gsap.killTweensOf(rotation);
     this.mesh.lookAt(0, 0, 0);
     rotation.x = 0.1 + delta.z * 0.2 + wobble();
@@ -102,6 +100,20 @@ class Pen {
 
     const bulge = PEN_SCALE + PEN_COMPRESSION / 2;
     glide(scale, { x: bulge, y: PEN_SCALE - PEN_COMPRESSION, z: bulge }, 0.1);
+    return speed;
+  }
+
+  /** Where the pen is when its tip touches a point on the paper. */
+  onPaper({ x, y, z }) {
+    return new THREE.Vector3(x, y - PEN_TIP + 0.01, z);
+  }
+
+  /** Puts the pen somewhere at once; `lean` goes from 0, upright, to 1, writing. */
+  place(position, lean, time = 0) {
+    gsap.killTweensOf([this.mesh.position, this.mesh.rotation]);
+    this.mesh.position.copy(position);
+    const sway = Math.sin(time * 9) * 0.03;
+    this.mesh.rotation.set((0.16 + sway) * lean, 0, (-0.22 + sway) * lean);
   }
 
   release() {
@@ -110,34 +122,45 @@ class Pen {
 }
 
 class Eraser {
-  #home = TRAY_POSITION.clone().add({ x: 0, y: TRAY.floor + ERASER_BASE, z: -0.17 });
+  ink = null;
+  home = TRAY_POSITION.clone().add({ x: 0, y: TRAY.floor + ERASER_BASE, z: -0.17 });
   #previous = new THREE.Vector3();
 
   constructor(model) {
     this.mesh = model;
     this.mesh.scale.set(0.008, 0.006, 0.02);
-    this.mesh.position.copy(this.#home);
+    this.mesh.position.copy(this.home);
   }
 
   pickUp() {}
 
   putBack() {
-    glide(this.mesh.position, this.#home, 0.5, 'power2.inOut');
+    glide(this.mesh.position, this.home, 0.5, 'power2.inOut');
   }
 
   press(point) {
     this.#previous.copy(point);
   }
 
-  move(layer, path, point, seconds) {
+  /** Follows the pointer to a point on the paper and returns its speed. */
+  move(point, seconds) {
     const speed = this.#previous.distanceTo(point) / seconds;
     this.#previous.copy(point);
-    for (let i = 1; i < path.length; i++) {
-      eraseInk(layer, path[i - 1], path[i], { speed });
-    }
+    const position = this.onPaper(point);
+    position.y += Math.sin(performance.now() * 0.01) * 0.01;
+    glide(this.mesh.position, position, 0.02);
+    return speed;
+  }
 
-    const bob = Math.sin(performance.now() * 0.01) * 0.01;
-    glide(this.mesh.position, { x: point.x, y: point.y + ERASER_BASE + 0.01 + bob, z: point.z }, 0.02);
+  /** Where the eraser is when it lies on a point on the paper. */
+  onPaper({ x, y, z }) {
+    return new THREE.Vector3(x, y + ERASER_BASE + 0.01, z);
+  }
+
+  /** Puts the eraser somewhere at once. */
+  place(position) {
+    gsap.killTweensOf(this.mesh.position);
+    this.mesh.position.copy(position);
   }
 
   release() {}
@@ -193,6 +216,20 @@ export class Toolbox {
     if (target === this.#holder) return this.active instanceof Pen && this.#toggle(this.active);
     const pen = this.#pens.find(({ mesh }) => mesh === target);
     return !this.active && pen !== undefined && this.#toggle(pen);
+  }
+
+  toolFor(ink) {
+    return ink ? this.#pens.find((pen) => pen.ink === ink) : this.#eraser;
+  }
+
+  /** Puts back the tool in hand, if any. */
+  putAway() {
+    if (this.active) this.#toggle(this.active);
+  }
+
+  /** Returns every tool to its place at once. */
+  rest() {
+    for (const tool of [...this.#pens, this.#eraser]) tool.place(tool.home, 0);
   }
 
   #toggle(tool) {
