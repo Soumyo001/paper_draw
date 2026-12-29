@@ -3,7 +3,7 @@ import * as THREE from 'three';
 /** Height of the desk's surface; the top sheet of paper lies at 0. */
 export const DESK_Y = -0.03;
 
-const SIZE = 80;
+const SIZE = 200;
 /** World units covered by one repeat of the wood texture. */
 const GRAIN_SIZE = 14;
 
