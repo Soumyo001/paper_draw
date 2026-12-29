@@ -14,7 +14,7 @@ Modules don't reach for each other through globals; what they need is passed in.
 - **Ink** — `brush.js`: stamps ink, erases or smudges on a layer's 2D canvas. No state, no scene access.
   `wet.js`: which ink in `layer.wet` is still wet, its shine, and how strongly a finger smudges it.
 - **Scene** — `stage.js` (renderer, camera, light, orbit controls), `desk.js`, `paper.js`,
-  `tools.js` (pens, holder, eraser, tray), `title.js`.
+  `tools.js` (pens, holder, eraser, tray), `bin.js` (deleted layers as crumpled sheets), `title.js`.
 - **Input** — `drawing.js`: turns pointer events into tool changes and strokes.
 - **Playback** — `flipbook.js` steps through the layers from the render loop. `replay.js` plans a
   timeline from a layer's strokes, moves the tools and paints on its own canvas. `video.js` encodes
@@ -77,6 +77,8 @@ checked and what wasn't.
   stored in the smudge's mark; the shine is drawn on the paper only, never on the layer.
 - **Smudges are mixed in floating point** (`smudgeLine`). Repeated canvas drawing rounds every time and
   turns ink black.
+- **Deleted layers live on in the bin** with their canvas (12 MB each), so its `CAPACITY` is limited.
+  `LayerStack` only announces the removal; the bin gives the layer back through `restore`.
 - **A replay never touches the layer.** Any change to the layers stops it.
 - **`layer.hasInk`** follows from the strokes and decides which layers count as flipbook pages.
 - **The layers panel must not cover the pen holder** in the opening view. That's why it is compact

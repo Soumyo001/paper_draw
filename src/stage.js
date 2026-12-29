@@ -11,7 +11,7 @@ const DESK_POSE = { position: { x: 0, y: 5, z: 10 }, target: { x: 0, y: 0, z: 0 
 
 /** Below this width-to-height ratio, `DESK_POSE` would leave the pens out of view. */
 const NARROW_ASPECT = 1.2;
-/** What narrow screens must show: the corners of the sheet and the pen holder. */
+/** What narrow screens must show: the corners of the sheet, the pen holder and the bin. */
 const MUST_FIT = [
   [-5.2, 0, -3.6],
   [5.2, 0, -3.6],
@@ -19,6 +19,7 @@ const MUST_FIT = [
   [5.2, 0, 3.7],
   [-6.8, 1.9, 0],
   [-6.8, 0, 0.7],
+  [-7, 0, 2.2],
 ].map((point) => new THREE.Vector3(...point));
 
 /** The view in videos: the whole sheet from above, tilted enough to see the pens. */

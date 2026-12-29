@@ -177,8 +177,13 @@ body {
     stroke-linejoin: round;
   }
 
-  #add-layer {
-    width: 100%;
+  .actions {
+    display: flex;
+    gap: 6px;
+
+    button {
+      flex: 1;
+    }
   }
 }
 

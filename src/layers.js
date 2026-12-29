@@ -3,6 +3,7 @@
  *
  * Events:
  *  - `change`: layers were added or removed, or another one became active
+ *  - `remove`: `event.layer` was removed; it was at `event.index`
  *  - `paint`: the pixels on show are out of date, only around `event.mark` if there is one
  */
 export class LayerStack extends EventTarget {
@@ -52,7 +53,14 @@ export class LayerStack extends EventTarget {
     const index = this.layers.indexOf(layer);
     if (index === -1 || this.layers.length === 1) return;
     this.layers.splice(index, 1);
+    this.dispatchEvent(Object.assign(new Event('remove'), { layer, index }));
     this.select(layer === this.active ? this.layers[Math.min(index, this.layers.length - 1)] : this.active);
+  }
+
+  /** Puts a removed layer back where it was, as far as that place still exists. */
+  restore(layer, index) {
+    this.layers.splice(Math.min(index, this.layers.length), 0, layer);
+    this.select(layer);
   }
 
   clearActive() {

@@ -19,7 +19,10 @@
 
     <aside id="layers" class="panel layers" aria-label="Layers">
       <ul id="layer-list"></ul>
-      <button id="add-layer" type="button">+ Add Layer</button>
+      <div class="actions">
+        <button id="add-layer" type="button">+ Add Layer</button>
+        <button id="undo-delete" type="button" hidden>Undo delete</button>
+      </div>
     </aside>
 
     <aside id="tools" class="panel tools" aria-label="Tools">
@@ -92,6 +95,7 @@
         <div><dt>Click a pen</dt><dd>Pick it up; click the holder to put it back</dd></div>
         <div><dt>Click the eraser</dt><dd>Pick it up or put it back</dd></div>
         <div><dt>Rub fresh ink</dt><dd>Smudge it, with no tool in hand</dd></div>
+        <div><dt>Click the bin</dt><dd>Take back a deleted layer</dd></div>
         <div><dt>Left drag</dt><dd>Draw or erase (one finger on touch)</dd></div>
         <div><dt>Right drag</dt><dd>Look around</dd></div>
         <div><dt>Scroll</dt><dd>Zoom</dd></div>

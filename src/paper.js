@@ -4,6 +4,8 @@ import { fadeShine, paintShine } from './wet.js';
 
 const WIDTH = 10;
 const HEIGHT = 7;
+/** Size of the sheet in the scene. */
+export const SHEET = { width: WIDTH, height: HEIGHT };
 const GHOST_OPACITY = 0.2;
 /** Seconds between updates of the shine of drying ink. */
 const SHINE_INTERVAL = 0.12;

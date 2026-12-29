@@ -1,4 +1,5 @@
 import { loadAssets } from './assets.js';
+import { Bin } from './bin.js';
 import { createDesk } from './desk.js';
 import { enableDrawing } from './drawing.js';
 import { Flipbook } from './flipbook.js';
@@ -23,8 +24,9 @@ try {
   const flipbook = new Flipbook(layers);
   const toolbox = new Toolbox(assets);
   const replay = new Replay(layers, toolbox);
+  const bin = new Bin(layers, paper);
   const title = new FloatingTitle(assets.font);
-  stage.scene.add(createDesk(assets.desk), paper.group, toolbox.group, title.mesh);
+  stage.scene.add(createDesk(assets.desk), paper.group, toolbox.group, bin.group, title.mesh);
 
   function updateScene() {
     paper.update({
@@ -32,7 +34,7 @@ try {
       replay: replay.canvas,
       replayed: replay.takePainted(),
     });
-    if (toolbox.moved()) stage.castShadows();
+    if (toolbox.moved() || bin.busy) stage.castShadows();
   }
 
   function drawReplayFrame(ctx, seconds, width, height) {
@@ -41,8 +43,8 @@ try {
     stage.capture(ctx, width, height);
   }
 
-  setupUI({ canvas, layers, paper, toolbox, flipbook, replay, drawReplayFrame });
-  enableDrawing({ canvas, camera: stage.camera, paper, layers, toolbox, flipbook, replay });
+  setupUI({ canvas, layers, paper, toolbox, bin, flipbook, replay, drawReplayFrame });
+  enableDrawing({ canvas, camera: stage.camera, paper, layers, toolbox, bin, flipbook, replay });
 
   stage.start((seconds) => {
     flipbook.update(seconds);

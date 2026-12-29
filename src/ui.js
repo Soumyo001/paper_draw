@@ -6,7 +6,7 @@ function download(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-function setupLayerPanel(layers) {
+function setupLayerPanel(layers, bin) {
   const list = $('#layer-list');
   const template = $('#layer-row');
 
@@ -52,7 +52,9 @@ function setupLayerPanel(layers) {
   function render() {
     const current = layers.layers.map((layer) => rows.get(layer) ?? createRow(layer));
     for (const row of [...list.children]) if (!current.includes(row)) row.remove();
-    for (const row of current) if (!row.isConnected) list.append(row);
+    current.forEach((row, i) => {
+      if (list.children[i] !== row) list.insertBefore(row, list.children[i] ?? null);
+    });
 
     layers.layers.forEach((layer, i) => {
       $('.select', current[i]).ariaPressed = String(layer === layers.active);
@@ -64,6 +66,13 @@ function setupLayerPanel(layers) {
   render();
 
   $('#add-layer').addEventListener('click', () => layers.add());
+
+  const undo = $('#undo-delete');
+  bin.addEventListener('change', () => {
+    undo.hidden = !bin.newest;
+    if (bin.newest) undo.title = `Take “${bin.newest.name}” out of the bin`;
+  });
+  undo.addEventListener('click', () => bin.takeOut());
 }
 
 function setupToolsPanel(layers, paper) {
@@ -227,10 +236,10 @@ function setupToolButtons(toolbox, replay) {
   }
 }
 
-export function setupUI({ canvas, layers, paper, toolbox, flipbook, replay, drawReplayFrame }) {
+export function setupUI({ canvas, layers, paper, toolbox, bin, flipbook, replay, drawReplayFrame }) {
   setupTabs(canvas);
   setupToolButtons(toolbox, replay);
-  setupLayerPanel(layers);
+  setupLayerPanel(layers, bin);
   setupToolsPanel(layers, paper);
   setupPlayer({ flipbook, replay, paper, drawReplayFrame });
 }
