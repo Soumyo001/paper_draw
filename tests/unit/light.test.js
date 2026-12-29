@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { Color, Fog, Raycaster, Scene, Vector3 } from 'three';
 import { Light } from '../../src/light.js';
-import { countEvents, setReducedMotion, speedUp } from './helpers.js';
+import { countEvents, setReducedMotion, speedUp, waitFor } from './helpers.js';
 
 beforeEach(() => vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] }));
 afterEach(() => {
@@ -45,7 +45,7 @@ describe('daylight', () => {
     const before = source.position.y;
     speedUp(50);
     waitAMinute();
-    await vi.waitFor(() => expect(source.position.y).toBeLessThan(before * 0.8), 5000);
+    await waitFor(() => expect(source.position.y).toBeLessThan(before * 0.8));
   });
 });
 
@@ -85,7 +85,7 @@ describe('the desk lamp', () => {
     speedUp(10);
     castShadows.mockClear();
     light.toggle();
-    await vi.waitFor(() => expect(source.intensity).toBe(2.5), 5000);
+    await waitFor(() => expect(source.intensity).toBe(2.5));
     expect(source.position.distanceTo(new Vector3(2.7, 4.3, -3.7))).toBeLessThan(0.01);
     expect(castShadows).toHaveBeenCalled();
   });

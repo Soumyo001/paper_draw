@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { Raycaster, Vector3 } from 'three';
 import { Bin } from '../../src/bin.js';
-import { countEvents, createLayers, nextFrame, setReducedMotion, speedUp } from './helpers.js';
+import { countEvents, createLayers, nextFrame, setReducedMotion, speedUp, waitFor } from './helpers.js';
 
 const paper = { drawPage: vi.fn() };
 afterEach(() => speedUp(1));
@@ -84,13 +84,13 @@ describe('a crumpled sheet', () => {
     layers.remove(first);
     expect(bin.busy).toBe(true);
     const [sheet] = sheets(bin);
-    await vi.waitFor(() => expect(bin.busy).toBe(false), 5000);
+    await waitFor(() => expect(bin.busy).toBe(false));
     expect(sheet.position.distanceTo(new Vector3(-6.35, 0, 2.2))).toBeLessThan(1);
 
     bin.takeOut();
     expect(layers.layers).not.toContain(first);
-    await vi.waitFor(() => expect(layers.layers).toContain(first), 5000);
-    await vi.waitFor(() => expect(bin.busy).toBe(false), 5000);
+    await waitFor(() => expect(layers.layers).toContain(first));
+    await waitFor(() => expect(bin.busy).toBe(false));
   });
 
   test('can be taken out while it is still flying, and others sink meanwhile', async () => {
@@ -98,12 +98,12 @@ describe('a crumpled sheet', () => {
     speedUp(8);
     const [first, second, third, fourth, fifth] = layers.layers;
     for (const layer of [first, second, third, fourth]) layers.remove(layer);
-    await vi.waitFor(() => expect(bin.busy).toBe(false), 5000);
+    await waitFor(() => expect(bin.busy).toBe(false));
     const heights = sheets(bin).map(({ position }) => position.y);
     layers.remove(fifth);
     bin.takeOut(first);
     bin.takeOut(fifth);
-    await vi.waitFor(() => expect(bin.busy).toBe(false), 5000);
+    await waitFor(() => expect(bin.busy).toBe(false));
     expect(sheets(bin)).toHaveLength(3);
     expect(sheets(bin)[2].position.y).toBeLessThan(heights[3]);
   });

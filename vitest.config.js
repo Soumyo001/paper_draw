@@ -20,7 +20,7 @@ export default defineConfig({
     // Drawing the scene without a graphics card keeps the processor busy. With more at once,
     // tests would have to wait for each other until they time out.
     maxWorkers: 2,
-    testTimeout: 20_000,
+    testTimeout: 60_000,
     restoreMocks: true,
     browser: {
       enabled: true,

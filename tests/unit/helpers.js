@@ -58,5 +58,8 @@ export function speedUp(times) {
   gsap.globalTimeline.timeScale(times);
 }
 
+/** Waits until a check passes. The limit is generous, as frames take long without a graphics card. */
+export const waitFor = (check) => vi.waitFor(check, 30_000);
+
 export const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 export const wait = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));

@@ -164,6 +164,7 @@ describe('saving', () => {
     layers.markPainted();
     document.dispatchEvent(new Event('visibilitychange'));
     expect(put).not.toHaveBeenCalled();
+    await pause();
   });
 
   test('that failed is reported, and made up for later', async () => {

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { PaperPlane } from '../../src/plane.js';
-import { createLayers, setReducedMotion, speedUp, wait } from './helpers.js';
+import { createLayers, setReducedMotion, speedUp, wait, waitFor } from './helpers.js';
 
 const paper = { drawPage: vi.fn() };
 const layer = createLayers(1).active;
@@ -25,7 +25,7 @@ describe('a paper plane', () => {
     expect(sheet.position.x).toBeLessThan(-5);
     expect(sheet.position.y).toBeGreaterThan(5);
     expect(plane.group.children).toHaveLength(0);
-    await vi.waitFor(() => expect(plane.busy).toBe(false));
+    await waitFor(() => expect(plane.busy).toBe(false));
   });
 
   test('lands on the paper and unfolds into a flat sheet', async () => {

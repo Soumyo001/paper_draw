@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { Sound } from '../../src/sound.js';
 import { createSurface } from '../../src/surface.js';
-import { pixel } from '../unit/helpers.js';
+import { pixel, waitFor } from '../unit/helpers.js';
 import { $, app, BESIDE_PAPER, cleanUp, drag, line, onPaper, onScreen, point, startApp, take } from './start.js';
 
 let downloads;
@@ -168,21 +168,21 @@ describe('exporting an image', () => {
     app.LayerStack.rename(app.LayerStack.active, 'My  sky');
     submit();
     expect(button().disabled).toBe(true);
-    await vi.waitFor(() => expect(downloads).toHaveLength(1), 9000);
+    await waitFor(() => expect(downloads).toHaveLength(1));
     expect(downloads[0].name).toBe('My_sky.png');
     const image = await createImageBitmap(await downloaded());
     expect(image.width).toBe(2048);
     const surface = createSurface(image);
     surface.ctx.drawImage(image, 0, 0);
     expect(pixel(surface, 0.5, 0.5)[1]).toBeLessThan(100);
-    await vi.waitFor(() => expect(button().disabled).toBe(false));
+    await waitFor(() => expect(button().disabled).toBe(false));
   });
 
   test('works without a name, and as a JPG', async () => {
     app.LayerStack.active.name = ' ';
     $('[name="format"]').value = 'jpg';
     submit();
-    await vi.waitFor(() => expect(downloads).toHaveLength(1), 9000);
+    await waitFor(() => expect(downloads).toHaveLength(1));
     expect(downloads[0].name).toBe('drawing.jpg');
     expect((await downloaded()).type).toBe('image/jpeg');
   });
@@ -190,7 +190,7 @@ describe('exporting an image', () => {
   test('says what went wrong', async () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback) => callback(null));
     submit();
-    await vi.waitFor(() => expect($('#export-error').hidden).toBe(false));
+    await waitFor(() => expect($('#export-error').hidden).toBe(false));
     expect($('#export-error').textContent).toContain('smaller scale');
     expect(downloads).toHaveLength(0);
   });
@@ -200,7 +200,7 @@ describe('exporting an image', () => {
     const { setTimeout } = window;
     vi.spyOn(window, 'setTimeout').mockImplementation((callback, delay) => setTimeout(callback, delay === 10_000 ? 0 : delay));
     submit();
-    await vi.waitFor(() => expect(revoke).toHaveBeenCalled(), 9000);
+    await waitFor(() => expect(revoke).toHaveBeenCalled());
   });
 });
 
@@ -230,7 +230,7 @@ describe('playback', () => {
     const { active } = app.LayerStack;
     play().click();
     expect(play().textContent).toContain('Pause');
-    await vi.waitFor(() => expect(app.LayerStack.active).not.toBe(active), 5000);
+    await waitFor(() => expect(app.LayerStack.active).not.toBe(active));
     play().click();
     expect(app.Flipbook.playing).toBe(false);
   });
@@ -247,7 +247,7 @@ describe('playback', () => {
     const rub = vi.spyOn(Sound.prototype, 'rub');
     replay().click();
     expect(replay().textContent).toContain('Stop');
-    await vi.waitFor(() => expect(app.Replay.mode).toBeNull(), 15_000);
+    await waitFor(() => expect(app.Replay.mode).toBeNull());
     expect(replay().textContent).toContain('Replay');
     expect(rub).toHaveBeenCalledWith('red', expect.any(Number));
   });
@@ -267,28 +267,29 @@ describe('playback', () => {
     $('#speed').dispatchEvent(new Event('input'));
     $('#save-flipbook').click();
     expect(play().disabled).toBe(true);
-    await vi.waitFor(() => expect(message()).toContain('%'), 9000);
-    await vi.waitFor(() => expect(downloads).toHaveLength(1), 15_000);
+    await waitFor(() => expect(message()).toContain('%'));
+    await waitFor(() => expect(downloads).toHaveLength(1));
     expect(downloads[0].name).toMatch(/^flipbook\.(webm|mp4)$/);
-    await vi.waitFor(() => expect(play().disabled).toBe(false));
+    await waitFor(() => expect(play().disabled).toBe(false));
     expect(message()).toBe('');
   });
 
   test('saves a replay as a video', async () => {
     draw(0.5);
-    vi.spyOn(app.Replay, 'videoSeconds', 'get').mockReturnValue(0.2);
+    // Two frames are enough, as each takes about a second without a graphics card.
+    vi.spyOn(app.Replay, 'videoSeconds', 'get').mockReturnValue(0.05);
     $('#save-replay').click();
-    await vi.waitFor(() => expect(downloads).toHaveLength(1), 15_000);
+    await waitFor(() => expect(downloads).toHaveLength(1));
     expect(downloads[0].name).toMatch(/^replay\./);
-    await vi.waitFor(() => expect(app.Replay.mode).toBeNull());
+    await waitFor(() => expect(app.Replay.mode).toBeNull());
   });
 
   test('can stop saving a replay with a click', async () => {
     draw(0.5);
     $('#save-replay').click();
-    await vi.waitFor(() => expect(message()).toContain('Click the desk to cancel'), 9000);
+    await waitFor(() => expect(message()).toContain('Click the desk to cancel'));
     point('down', onPaper(0.5, 0.5));
-    await vi.waitFor(() => expect(message()).toBe('Saving was cancelled.'), 9000);
+    await waitFor(() => expect(message()).toBe('Saving was cancelled.'));
     expect(downloads).toHaveLength(0);
   });
 
@@ -298,7 +299,7 @@ describe('playback', () => {
     const { VideoEncoder } = window;
     delete window.VideoEncoder;
     $('#save-replay').click();
-    await vi.waitFor(() => expect(message()).toContain("can't create videos"), 9000);
+    await waitFor(() => expect(message()).toContain("can't create videos"));
     window.VideoEncoder = VideoEncoder;
   });
 });
@@ -308,7 +309,7 @@ describe('sharing', () => {
   const copy = () => $('#copy-link');
   const send = async () => {
     $('#send-plane').click();
-    await vi.waitFor(() => expect($('#share').open).toBe(true), 9000);
+    await waitFor(() => expect($('#share').open).toBe(true));
   };
 
   test('makes a link that contains the drawing', async () => {
@@ -338,7 +339,7 @@ describe('sharing', () => {
     const random = () => marks[0].from.clone().set(Math.random(), Math.random());
     app.LayerStack.active.strokes[0].marks = Array.from({ length: 15_000 }, () => ({ ...marks[0], from: random(), to: random() }));
     $('#send-plane').click();
-    await vi.waitFor(() => expect($('#plane-error').hidden).toBe(false), 9000);
+    await waitFor(() => expect($('#plane-error').hidden).toBe(false));
     expect($('#share').open).toBe(false);
   });
 
@@ -347,11 +348,11 @@ describe('sharing', () => {
     await send();
     const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
     copy().click();
-    await vi.waitFor(() => expect(copy().textContent).toBe('Copied'));
+    await waitFor(() => expect(copy().textContent).toBe('Copied'));
     expect(write).toHaveBeenCalledWith(link().value);
     write.mockRejectedValue(new Error('Not allowed'));
     copy().click();
-    await vi.waitFor(() => expect(copy().textContent).toContain('Ctrl+C'));
+    await waitFor(() => expect(copy().textContent).toContain('Ctrl+C'));
     $('#close-share').click();
   });
 

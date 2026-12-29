@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, describe, expect, test } from 'vitest';
 import { Vector3 } from 'three';
-import { countEvents, speedUp } from './helpers.js';
+import { countEvents, speedUp, waitFor } from './helpers.js';
 import { createToolbox, rayAt } from './scene.js';
 
 afterEach(() => speedUp(1));
@@ -96,9 +96,9 @@ describe('a pen', () => {
     const pen = toolbox.toolNamed('green');
     speedUp(10);
     toolbox.take(pen);
-    await vi.waitFor(() => expect(pen.mesh.position.y).toBeCloseTo(2), 5000);
+    await waitFor(() => expect(pen.mesh.position.y).toBeCloseTo(2));
     toolbox.putAway();
-    await vi.waitFor(() => expect(pen.mesh.position.distanceTo(pen.home)).toBeLessThan(0.001), 5000);
+    await waitFor(() => expect(pen.mesh.position.distanceTo(pen.home)).toBeLessThan(0.001));
   });
 });
 
@@ -133,9 +133,9 @@ describe('the lamp', () => {
     const { lamp } = toolbox;
     speedUp(10);
     toolbox.take(lamp);
-    await vi.waitFor(() => expect(lamp.power).toBe(1), 5000);
+    await waitFor(() => expect(lamp.power).toBe(1));
     toolbox.putAway();
-    await vi.waitFor(() => expect(lamp.power).toBe(0), 5000);
+    await waitFor(() => expect(lamp.power).toBe(0));
   });
 });
 
