@@ -41,8 +41,11 @@ function narrowPose(aspect) {
 }
 
 /** Below this frame rate, resolution is given up for smoothness. */
-const MIN_FRAME_RATE = 45;
-const FRAMES_PER_CHECK = 60;
+const MIN_FRAME_RATE = 55;
+const FRAMES_PER_CHECK = 40;
+const MIN_PIXEL_RATIO = 0.75;
+/** Large, sharp screens would otherwise render many more pixels than anyone can see. */
+const MAX_PIXELS = 3_200_000;
 
 /** Creates the renderer, camera, lights and orbit controls. */
 export function createStage(canvas) {
@@ -53,7 +56,7 @@ export function createStage(canvas) {
   const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 1000);
   camera.position.copy(MENU_POSE.position);
 
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.shadowMap.enabled = true;
   // Shadows are only redrawn when `castShadows` is called.
@@ -97,7 +100,7 @@ export function createStage(canvas) {
     const { innerWidth: width, innerHeight: height, devicePixelRatio } = window;
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(devicePixelRatio, pixelRatioLimit));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, pixelRatioLimit, Math.sqrt(MAX_PIXELS / (width * height))));
     renderer.setSize(width, height);
   }
   resize();
@@ -136,13 +139,13 @@ export function createStage(canvas) {
   let frames = 0;
   let checkedAt = 0;
 
-  /** Lowers the resolution on sharp screens if the graphics card can't keep up. */
+  /** Lowers the resolution if the graphics card can't keep up. */
   function checkFrameRate(milliseconds) {
     if (++frames < FRAMES_PER_CHECK) return;
     const frameRate = (frames * 1000) / (milliseconds - checkedAt);
     // The first check covers the start-up, and a very low rate means a hidden tab.
-    if (checkedAt && frameRate < MIN_FRAME_RATE && frameRate > 5 && renderer.getPixelRatio() > 1) {
-      pixelRatioLimit = Math.max(1, renderer.getPixelRatio() - 0.5);
+    if (checkedAt && frameRate < MIN_FRAME_RATE && frameRate > 5 && renderer.getPixelRatio() > MIN_PIXEL_RATIO) {
+      pixelRatioLimit = Math.max(MIN_PIXEL_RATIO, renderer.getPixelRatio() * 0.8);
       resize();
     }
     frames = 0;

@@ -1,5 +1,7 @@
 import { Raycaster, Vector2 } from 'three';
 import { paintMark } from './brush.js';
+import { RESOLUTION } from './paper.js';
+import { Smoother } from './smooth.js';
 import { addWetInk, rub, wipeWetInk } from './wet.js';
 
 // Bounds on the time between two pointer events, to keep the speed sensible:
@@ -28,13 +30,25 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, bin, fli
     return raycaster.intersectObject(paper.mesh)[0];
   }
 
-  /** Draws through a list of UVs, ending at a point in the scene. */
+  /** Follows the pointer through a list of UVs, ending at a point in the scene. */
   function draw(path, point, seconds) {
+    const speed = stroke.tool.move(point, seconds);
+    paint(stroke.smoother ? stroke.smoother.add(path.slice(1)) : path, speed, seconds);
+  }
+
+  function paint(path, speed, seconds) {
     const { layer, tool, marks } = stroke;
     const now = performance.now() / 1000;
-    const speed = tool.move(point, seconds);
-    for (let i = 1; i < path.length; i++) {
-      const mark = { from: path[i - 1], to: path[i], speed, seconds: seconds / (path.length - 1) };
+    const count = path.length - 1;
+    const before = stroke.speed ?? speed;
+    for (let i = 1; i <= count; i++) {
+      const mark = {
+        from: path[i - 1],
+        to: path[i],
+        // The thickness follows the speed, so it changes gradually too.
+        speed: before + ((speed - before) * i) / count,
+        seconds: seconds / count,
+      };
       if (tool === toolbox.finger) {
         mark.strength = stroke.smudge = rub(layer, mark.from, mark.to, stroke.smudge, now);
         if (mark.strength < MIN_SMUDGE) continue;
@@ -47,13 +61,39 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, bin, fli
       paintMark(layer, tool.name, mark);
       layers.markPainted(mark);
     }
+    if (count > 0) stroke.speed = speed;
+  }
+
+  /** Draws the last bit of a curve, before the pen is lifted or leaves the paper. */
+  function finishCurve() {
+    if (stroke.smoother && stroke.speed !== null) paint(stroke.smoother.finish(), stroke.speed, MIN_SECONDS);
+    stroke.speed = null;
+  }
+
+  /** Starts a new line, at the beginning of a stroke or where the pointer returns to the paper. */
+  function startLine({ point, uv }) {
+    stroke.tool.press(point);
+    stroke.smoother = toolbox.isPen(stroke.tool) ? new Smoother(uv, RESOLUTION) : null;
+    stroke.speed = null;
   }
 
   function endStroke() {
     if (!stroke) return;
+    finishCurve();
     stroke.tool.release();
     stroke = null;
   }
+
+  /** Lets the tool in hand follow the mouse above the paper, in place of the cursor. */
+  function hover(event) {
+    const tool = toolbox.active;
+    // Fingers don't hover, and dragging with another button moves the camera.
+    const hit = tool && event.pointerType !== 'touch' && event.buttons === 0 && hitPaper(event);
+    if (hit) tool.hover(hit.point);
+    canvas.style.cursor = hit ? 'none' : '';
+  }
+
+  toolbox.addEventListener('change', () => (canvas.style.cursor = ''));
 
   canvas.addEventListener('pointerdown', (event) => {
     // A second finger means the user is moving the camera.
@@ -74,19 +114,21 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, bin, fli
     if (!hit) return;
     flipbook.pause();
     canvas.setPointerCapture(event.pointerId);
-    tool.press(hit.point);
-
     const marks = [];
     layer.strokes.push({ tool: tool.name, marks });
     stroke = { pointerId: event.pointerId, uv: hit.uv, time: event.timeStamp, layer, tool, marks, smudge: 0 };
+    startLine(hit);
+    if (event.pointerType !== 'touch') canvas.style.cursor = 'none';
     stroke.held = event.pointerType === 'touch' ? { until: event.timeStamp + TOUCH_DELAY, path: [] } : null;
   });
 
   canvas.addEventListener('pointermove', (event) => {
-    if (event.pointerId !== stroke?.pointerId) return;
+    if (!stroke) return hover(event);
+    if (event.pointerId !== stroke.pointerId) return;
 
     const hit = hitPaper(event);
     if (!hit) {
+      if (stroke.uv) finishCurve();
       stroke.uv = null;
       stroke.held = null;
       return;
@@ -109,7 +151,7 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, bin, fli
       draw(path, hit.point, seconds);
     } else {
       // Back on the paper: continue from here instead of joining the two ends.
-      stroke.tool.press(hit.point);
+      startLine(hit);
     }
     stroke.held = null;
     stroke.uv = hit.uv;
@@ -121,6 +163,7 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, bin, fli
     const { held, uv } = stroke;
     if (held?.path.length && uv) draw([uv, ...held.path], held.point, MAX_SECONDS);
     endStroke();
+    hover(event);
   });
   canvas.addEventListener('pointercancel', endStroke);
 }

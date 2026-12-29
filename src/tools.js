@@ -15,6 +15,8 @@ const TRAY_POSITION = new THREE.Vector3(-6, DESK_Y, -3);
 const ERASER_BASE = 0.263;
 /** Distance from a pen's origin up to its tip. */
 const PEN_TIP = 0.09;
+/** How far above the paper a tool is held between strokes. */
+const HOVER_HEIGHT = 0.12;
 
 /** Tweens a vector, replacing any tween already running on it. */
 const glide = (target, { x, y, z }, duration, ease = 'power2.out') =>
@@ -81,6 +83,15 @@ class Pen {
   press(point) {
     this.#trail.copy(point);
     this.place(this.onPaper(point), 1);
+    const bulge = PEN_SCALE + PEN_COMPRESSION / 2;
+    glide(this.mesh.scale, { x: bulge, y: PEN_SCALE - PEN_COMPRESSION, z: bulge }, 0.1);
+  }
+
+  /** Follows the pointer just above the paper. */
+  hover(point) {
+    const position = this.onPaper(point);
+    position.y += HOVER_HEIGHT;
+    this.place(position, 1);
   }
 
   /** Follows the pointer to a point on the paper and returns its speed. */
@@ -91,13 +102,11 @@ class Pen {
     const speed = delta.length() / seconds;
 
     // The tip is always exactly under the pointer; only the lean follows gradually.
-    const { position, rotation, scale } = this.mesh;
+    const { position, rotation } = this.mesh;
     position.copy(this.onPaper(point));
     rotation.x += (PEN_LEAN.x + THREE.MathUtils.clamp(delta.z * 0.6, -0.15, 0.15) - rotation.x) * 0.15;
     rotation.z += (PEN_LEAN.z - THREE.MathUtils.clamp(delta.x * 0.6, -0.15, 0.15) - rotation.z) * 0.15;
 
-    const bulge = PEN_SCALE + PEN_COMPRESSION / 2;
-    glide(scale, { x: bulge, y: PEN_SCALE - PEN_COMPRESSION, z: bulge }, 0.1);
     return speed;
   }
 
@@ -139,6 +148,12 @@ class Eraser {
   press(point) {
     this.#previous.copy(point);
     this.place(this.onPaper(point));
+  }
+
+  hover(point) {
+    const position = this.onPaper(point);
+    position.y += HOVER_HEIGHT;
+    this.place(position);
   }
 
   /** Follows the pointer to a point on the paper and returns its speed. */
@@ -222,10 +237,14 @@ export class Toolbox extends EventTarget {
    * Returns whether it did, so the caller knows not to draw.
    */
   handleClick(raycaster) {
-    const targets = raycaster.intersectObject(this.group).map(({ object }) => {
-      while (object.parent !== this.group) object = object.parent;
-      return object;
-    });
+    const targets = raycaster
+      .intersectObject(this.group)
+      .map(({ object }) => {
+        while (object.parent !== this.group) object = object.parent;
+        return object;
+      })
+      // The tool in hand is always under the pointer, so it can't be what was meant.
+      .filter((object) => object !== this.active?.mesh);
     let [target] = targets;
     if (!target) return false;
 
@@ -247,6 +266,10 @@ export class Toolbox extends EventTarget {
     const moved = poses !== this.#poses;
     this.#poses = poses;
     return moved;
+  }
+
+  isPen(tool) {
+    return tool instanceof Pen;
   }
 
   toolNamed(name) {

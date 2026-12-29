@@ -1,3 +1,5 @@
+import { createSurface } from './surface.js';
+
 /**
  * The stack of drawing layers. Only the active layer is shown and edited.
  *
@@ -21,11 +23,9 @@ export class LayerStack extends EventTarget {
   }
 
   #create() {
-    const canvas = Object.assign(document.createElement('canvas'), this.#size);
     const layer = {
       name: `Layer ${++this.#created}`,
-      canvas,
-      ctx: canvas.getContext('2d'),
+      ...createSurface(this.#size),
       /** Everything done since the layer was last cleared, as `{ tool, marks }`; see `paintMark`. */
       strokes: [],
       /** Ink that hasn't dried yet; see `wet.js`. */

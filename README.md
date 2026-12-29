@@ -33,7 +33,8 @@ and wobbles as it moves, the light comes from a window on the left, and the pape
 ## Features
 
 - 🖊 **Real pens** — red, green, blue and black, taken from the holder and put back by hand.
-- ✒️ **Ink that follows your hand** — move slowly for a thick line and quickly for a thin one.
+- ✒️ **Ink that follows your hand** — the pen is your cursor, curves come out smooth, and lines are thick
+  when you move slowly and thin when you move quickly.
 - 💧 **Wet ink** — fresh ink shines and takes about 8 seconds to dry. Put the pen back and rub it with
   your finger or the mouse to smudge it.
 - 🧽 **An eraser that fades** — rub slowly to clear the ink, or sweep quickly to soften it.
@@ -137,6 +138,8 @@ src/
   paper.js      the sheets, the drawing texture and image export
   tiles.js      which parts of the drawing changed
   layers.js     layer state
+  surface.js    the canvases that are drawn on
+  smooth.js     turns pointer positions into curves
   tools.js      pens, holder, eraser and its tray
   bin.js        the waste bin and its crumpled layers
   brush.js      ink and eraser strokes

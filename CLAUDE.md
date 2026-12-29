@@ -12,7 +12,8 @@ Modules don't reach for each other through globals; what they need is passed in.
 - **State** — `layers.js`: `LayerStack`, an `EventTarget` that owns the layers and the active one.
   It knows nothing about Three.js or the panels.
 - **Ink** — `brush.js`: stamps ink, erases or smudges on a layer's 2D canvas. No state, no scene access.
-  `wet.js`: which ink in `layer.wet` is still wet, its shine, and how strongly a finger smudges it.
+  `surface.js` creates those canvases, in main memory on purpose; `smooth.js` turns pointer positions
+  into curves. `wet.js`: which ink in `layer.wet` is still wet, its shine, and how strongly a finger smudges it.
 - **Scene** — `stage.js` (renderer, camera, light, orbit controls), `desk.js`, `paper.js`,
   `tools.js` (pens, holder, eraser, tray), `bin.js` (deleted layers as crumpled sheets), `title.js`.
 - **Input** — `drawing.js`: turns pointer events into tool changes and strokes.
@@ -54,6 +55,7 @@ checked and what wasn't.
 - **Any change to a layer's canvas must be followed by `layers.markPainted()`**, or it won't show. Pass
   the mark while drawing, so only the tiles around it are redrawn.
 - **The tip of a tool in use is exactly under the pointer.** Smooth its lean if you like, never its position.
+  Over the paper it replaces the mouse cursor, which would always be a frame or more ahead of the scene.
 - **Shadows are only redrawn after `stage.castShadows()`.** Call it when something that casts one moves.
 - **Drawings are 2048×1434**, the sheet's 10:7 proportions (`RESOLUTION` in `paper.js`). A square
   canvas would stretch the ink. Brush sizes are given for a 1024px wide drawing and scaled.

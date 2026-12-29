@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { paintMark } from './brush.js';
-import { uvToPoint } from './paper.js';
+import { RESOLUTION, uvToPoint } from './paper.js';
+import { createSurface } from './surface.js';
 
 /** Longer drawings are sped up to fit, like a time-lapse. */
 const MAX_SECONDS = 15;
@@ -18,8 +19,7 @@ const SWAP = { seconds: 0.8, height: 2.4 };
 export class Replay extends EventTarget {
   #layers;
   #toolbox;
-  #canvas = document.createElement('canvas');
-  #ctx = this.#canvas.getContext('2d');
+  #surface = null;
   #startedAt = null;
   #wasReady = false;
 
@@ -54,7 +54,7 @@ export class Replay extends EventTarget {
 
   /** The canvas to show instead of the active layer, if any. */
   get canvas() {
-    return this.mode && this.#canvas;
+    return this.mode && this.#surface.canvas;
   }
 
   /** The marks painted since the last call. */
@@ -75,8 +75,8 @@ export class Replay extends EventTarget {
     if (this.mode || !this.ready) return;
     this.#toolbox.putAway();
     this.#plan();
-    const { width, height } = this.#layers.active.canvas;
-    Object.assign(this.#canvas, { width, height });
+    this.#surface ??= createSurface(RESOLUTION);
+    this.#surface.ctx.clearRect(0, 0, RESOLUTION.width, RESOLUTION.height);
     this.#startedAt = null;
     this.mode = mode;
     this.dispatchEvent(new Event('change'));
@@ -101,10 +101,9 @@ export class Replay extends EventTarget {
   seek(seconds) {
     const time = Math.min(seconds * this.#pace, this.#duration);
 
-    const layer = { canvas: this.#canvas, ctx: this.#ctx };
     while (this.#marks[this.#nextMark]?.end <= time) {
       const { name, mark } = this.#marks[this.#nextMark++];
-      paintMark(layer, name, mark);
+      paintMark(this.#surface, name, mark);
       this.#painted.push(mark);
     }
 

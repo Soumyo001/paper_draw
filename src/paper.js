@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createSurface } from './surface.js';
 import { DirtyTiles } from './tiles.js';
 import { fadeShine, paintShine } from './wet.js';
 
@@ -31,7 +32,7 @@ export class Paper {
   #ctx;
   #texture;
   #tiles = new DirtyTiles(RESOLUTION, 8, 6);
-  #tileCtx = Object.assign(document.createElement('canvas'), this.#tiles.size).getContext('2d');
+  #tileCtx = createSurface(this.#tiles.size).ctx;
   #uploader;
   #ghost = null;
   #nextShine = 0;
@@ -43,11 +44,12 @@ export class Paper {
     this.#layers = layers;
 
     // The photo is large, so it is scaled down once instead of on every repaint.
-    this.#background = Object.assign(document.createElement('canvas'), RESOLUTION);
-    this.#background.getContext('2d').drawImage(image, 0, 0, RESOLUTION.width, RESOLUTION.height);
+    const background = createSurface(RESOLUTION);
+    this.#background = background.canvas;
+    background.ctx.drawImage(image, 0, 0, RESOLUTION.width, RESOLUTION.height);
 
-    const canvas = Object.assign(document.createElement('canvas'), RESOLUTION);
-    this.#ctx = canvas.getContext('2d');
+    const { canvas, ctx } = createSurface(RESOLUTION);
+    this.#ctx = ctx;
     this.#texture = new THREE.CanvasTexture(canvas);
     this.#texture.colorSpace = THREE.SRGBColorSpace;
     this.#texture.anisotropy = 8;
