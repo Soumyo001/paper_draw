@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import gsap from 'gsap';
 
-const INTRO_START = [20, 20, 20];
-const VIEWPOINT = { x: 0, y: 5, z: 10 };
+/** Camera poses: a close-up of the pens for the menu, and the seat at the desk. */
+const MENU_POSE = { position: { x: -4.5, y: 3.2, z: 6 }, target: { x: -8.4, y: 1.5, z: 0 } };
+const DESK_POSE = { position: { x: 0, y: 5, z: 10 }, target: { x: 0, y: 0, z: 0 } };
 
 /** Creates the renderer, camera, lights and orbit controls. */
 export function createStage(canvas) {
@@ -11,12 +12,14 @@ export function createStage(canvas) {
   scene.background = new THREE.Color(0xf0f0f0);
 
   const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 1000);
-  camera.position.set(...INTRO_START);
+  camera.position.copy(MENU_POSE.position);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
+  controls.enabled = false;
+  controls.target.copy(MENU_POSE.target);
   // The left button and a single finger are reserved for drawing.
   controls.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.ROTATE };
   controls.touches = { ONE: null, TWO: THREE.TOUCH.DOLLY_ROTATE };
@@ -37,6 +40,21 @@ export function createStage(canvas) {
   window.addEventListener('resize', resize);
   resize();
 
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  /** Where the user left the camera, to return to after visiting the menu. */
+  let deskPose = DESK_POSE;
+
+  function flyTo({ position, target }, onComplete) {
+    const tween = { duration: reducedMotion.matches ? 0 : 2.5, ease: 'power2.inOut', overwrite: true };
+    gsap.to(controls.target, { ...target, ...tween });
+    gsap.to(camera.position, { ...position, ...tween, onComplete });
+  }
+
+  function drift() {
+    if (reducedMotion.matches) return;
+    gsap.to(camera.position, { x: '+=2', y: '+=0.6', duration: 10, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+  }
+
   return {
     scene,
     camera,
@@ -50,13 +68,18 @@ export function createStage(canvas) {
       });
     },
 
-    /** Flies the camera from the corner of the scene to the front of the paper. */
-    playIntro() {
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        camera.position.copy(VIEWPOINT);
-        return;
+    showMenu() {
+      if (controls.enabled) {
+        const { x, y, z } = camera.position;
+        const { x: tx, y: ty, z: tz } = controls.target;
+        deskPose = { position: { x, y, z }, target: { x: tx, y: ty, z: tz } };
       }
-      gsap.to(camera.position, { ...VIEWPOINT, duration: 4, ease: 'power2.inOut' });
+      controls.enabled = false;
+      flyTo(MENU_POSE, drift);
+    },
+
+    showDesk() {
+      flyTo(deskPose, () => (controls.enabled = true));
     },
   };
 }

@@ -1,3 +1,5 @@
+@import '@fontsource-variable/caveat';
+
 :root {
   --panel: rgb(30 30 30 / 0.85);
   --control: rgb(255 255 255 / 0.1);
@@ -22,6 +24,10 @@
 body {
   margin: 0;
   overflow: hidden;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 #stage {
@@ -127,6 +133,8 @@ body {
     margin: 0 0 6px;
     padding: 0;
     overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
     list-style: none;
   }
 
@@ -135,8 +143,12 @@ body {
     gap: 6px;
   }
 
+  .select,
+  input {
+    width: 170px;
+  }
+
   .select {
-    width: 90px;
     overflow: hidden;
     text-align: left;
     text-overflow: ellipsis;
@@ -148,8 +160,20 @@ body {
     }
   }
 
-  input {
-    width: 100px;
+  .icon {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    padding: 0;
+  }
+
+  svg {
+    width: 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
 
   #add-layer {
@@ -176,13 +200,106 @@ body {
   }
 }
 
-@media (max-width: 560px) {
-  .tools {
-    width: 150px;
+.panel {
+  transition:
+    opacity 0.4s,
+    translate 0.4s;
+
+  .in-menu & {
+    opacity: 0;
+    translate: 0 -12px;
+  }
+}
+
+/* The start page, laid over the live scene. */
+#menu {
+  --ink: #23252b;
+  --red: #c8102e;
+
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: safe center;
+  padding: 32px clamp(24px, 8vw, 120px);
+  overflow-y: auto;
+  color: var(--ink);
+  font-size: 17px;
+  background: linear-gradient(90deg, #f0f0f0 20%, rgb(240 240 240 / 0) 52%);
+  animation: menu-in 0.6s both;
+
+  h1 {
+    margin: 0;
+    font: 700 clamp(64px, 11vw, 136px) / 0.9 'Caveat Variable', cursive;
   }
 
-  .layers input {
-    display: none;
+  .stroke {
+    width: min(100%, clamp(280px, 44vw, 540px));
+    fill: none;
+    stroke: var(--red);
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-dasharray: 1;
+    animation: draw 1.4s 0.5s ease-out both;
+  }
+
+  p {
+    max-width: 30ch;
+    margin: 20px 0 24px;
+    font-size: 20px;
+  }
+
+  button {
+    padding: 14px 28px;
+    color: white;
+    font: 600 18px system-ui, sans-serif;
+    background: var(--ink);
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.2s;
+
+    &:hover {
+      background: var(--red);
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--red);
+      outline-offset: 3px;
+    }
+  }
+
+  dl {
+    display: grid;
+    gap: 6px;
+    margin: 36px 0 0;
+    font-size: 15px;
+  }
+
+  dl div {
+    display: grid;
+    grid-template-columns: 125px 1fr;
+  }
+
+  dt {
+    font-weight: 600;
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
   }
 }
 
@@ -206,7 +323,27 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #curtain {
+  #curtain,
+  .panel {
     transition: none;
+  }
+
+  #menu,
+  #menu .stroke {
+    animation: none;
+  }
+}
+
+@media (max-width: 560px) {
+  #menu {
+    background: rgb(240 240 240 / 0.88);
+  }
+
+  .tools {
+    width: 150px;
+  }
+
+  .layers :is(.select, input) {
+    width: 80px;
   }
 }

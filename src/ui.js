@@ -10,31 +10,55 @@ function setupLayerPanel(layers) {
   const list = $('#layer-list');
   const template = $('#layer-row');
 
+  /** Rows are reused between renders, which keeps focus and scroll position. */
+  const rows = new WeakMap();
+
   function createRow(layer) {
-    const row = template.content.cloneNode(true);
-
+    const row = template.content.firstElementChild.cloneNode(true);
     const select = $('.select', row);
-    select.textContent = layer.name;
-    select.ariaPressed = String(layer === layers.active);
-    select.addEventListener('click', () => layers.select(layer));
-
     const name = $('input', row);
-    name.value = layer.name;
-    name.addEventListener('input', () => {
-      layer.name = name.value;
-      select.textContent = name.value;
+    select.textContent = layer.name;
+
+    function startRename() {
+      name.value = layer.name;
+      select.hidden = true;
+      name.hidden = false;
+      name.select();
+    }
+
+    function finishRename({ save, refocus }) {
+      if (name.hidden) return;
+      if (save && name.value.trim()) layer.name = name.value.trim();
+      select.textContent = layer.name;
+      select.hidden = false;
+      name.hidden = true;
+      if (refocus) select.focus();
+    }
+
+    select.addEventListener('click', () => layers.select(layer));
+    select.addEventListener('dblclick', startRename);
+    $('.rename', row).addEventListener('click', startRename);
+    $('.delete', row).addEventListener('click', () => layers.remove(layer));
+    name.addEventListener('blur', () => finishRename({ save: true }));
+    name.addEventListener('keydown', ({ key }) => {
+      if (key === 'Enter') finishRename({ save: true, refocus: true });
+      if (key === 'Escape') finishRename({ save: false, refocus: true });
     });
 
-    const remove = $('.delete', row);
-    remove.disabled = layers.layers.length === 1;
-    remove.addEventListener('click', () => layers.remove(layer));
-
+    rows.set(layer, row);
     return row;
   }
 
   function render() {
-    list.replaceChildren(...layers.layers.map(createRow));
-    $('[aria-pressed="true"]', list).scrollIntoView({ block: 'nearest' });
+    const current = layers.layers.map((layer) => rows.get(layer) ?? createRow(layer));
+    for (const row of [...list.children]) if (!current.includes(row)) row.remove();
+    for (const row of current) if (!row.isConnected) list.append(row);
+
+    layers.layers.forEach((layer, i) => {
+      $('.select', current[i]).ariaPressed = String(layer === layers.active);
+      $('.delete', current[i]).disabled = current.length === 1;
+    });
+    rows.get(layers.active).scrollIntoView({ block: 'nearest' });
   }
   layers.addEventListener('change', render);
   render();
