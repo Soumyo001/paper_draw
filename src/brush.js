@@ -1,4 +1,4 @@
-import { MathUtils } from 'three';
+import { Color, MathUtils } from 'three';
 
 // Brush sizes below are in pixels of a 1024px wide drawing.
 const REFERENCE_WIDTH = 1024;
@@ -6,7 +6,7 @@ const INK_SPACING = 0.5;
 const ERASER_RADIUS = 20;
 
 /** Stamps a soft round dab at regular intervals between two UV coordinates. */
-function stampLine({ canvas, ctx }, from, to, { radius, core, spacing, color, erase = false }) {
+function stampLine({ canvas, ctx }, from, to, { radius, core, spacing, color = 'black', alpha = 1, erase = false }) {
   const scale = canvas.width / REFERENCE_WIDTH;
   const r = radius * scale;
   const x0 = from.x * canvas.width;
@@ -18,9 +18,14 @@ function stampLine({ canvas, ctx }, from, to, { radius, core, spacing, color, er
   ctx.save();
   if (erase) ctx.globalCompositeOperation = 'destination-out';
 
+  ctx.globalAlpha = alpha;
+
+  // Fade to a transparent version of the same colour: fading to transparent
+  // black would darken the ink.
+  const hex = `#${new Color(color).getHexString()}`;
   const gradient = ctx.createRadialGradient(0, 0, r * core, 0, 0, r);
-  gradient.addColorStop(0, color);
-  gradient.addColorStop(1, 'rgb(0 0 0 / 0)');
+  gradient.addColorStop(0, hex);
+  gradient.addColorStop(1, `${hex}00`);
   ctx.fillStyle = gradient;
 
   ctx.translate(x0, y0);
@@ -44,7 +49,7 @@ export function eraseInk(layer, from, to, { speed }) {
     radius: ERASER_RADIUS,
     core: 0.1,
     spacing: ERASER_RADIUS / 2,
-    color: `rgb(0 0 0 / ${pressure})`,
+    alpha: pressure,
     erase: true,
   });
 }
