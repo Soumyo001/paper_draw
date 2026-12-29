@@ -36,6 +36,8 @@ and wobbles as it moves, the light comes from a window on the left, and the pape
 - ✒️ **Ink that follows your hand** — move slowly for a thick line and quickly for a thin one.
 - 🧽 **An eraser that fades** — rub slowly to clear the ink, or sweep quickly to soften it.
 - 📄 **Layers** — keep several separate drawings and switch between them; add, rename, clear or delete them.
+- 🎞 **Flipbook** — play your layers as pages, up to 24 a second. Onion skin shows the previous page
+  faintly so you can trace it, and **Save video** gives you a file to share.
 - 🖼 **Export** — save a drawing on its paper as PNG or JPG, from 2048×1434 up to 8192×5736 pixels.
 - 🎥 **Look around** — orbit, pan and zoom around the desk.
 - 🪵 **A warm desk** — oak, soft shadows, and pens that catch the light.
@@ -65,7 +67,7 @@ The start page lists the main ones; reopen it with **Menu** in the tools panel.
 
 Built one at a time:
 
-- [ ] **Flipbook** — turn layers into pages, play them as an animation and save it as a video
+- [x] **Flipbook** — turn layers into pages, play them as an animation and save it as a video
 - [ ] **Drawing replay** — the pen redraws your picture stroke by stroke, ready to share as a video
 - [ ] **Wet ink** — fresh ink stays wet for a few seconds and smudges when rubbed
 - [ ] **Crumple and throw** — a deleted layer is crumpled into a bin; take it back out to undo
@@ -108,6 +110,8 @@ src/
   tools.js      pens, holder, eraser and its tray
   brush.js      ink and eraser strokes
   drawing.js    pointer input
+  flipbook.js   plays the layers as pages
+  video.js      encodes a flipbook as a video, loaded on demand
   menu.js       start page
   title.js      floating title
   ui.js         layers and tools panels
@@ -121,4 +125,4 @@ fix_pen.py      Blender script that normalises pen models
 
 - Desk texture: [Oak Veneer 01](https://polyhaven.com/a/oak_veneer_01) from Poly Haven (CC0)
 - Title font: [Caveat](https://github.com/googlefonts/caveat) (SIL Open Font License)
-- Built with [Three.js](https://threejs.org), [GSAP](https://gsap.com) and [Vite](https://vite.dev)
+- Built with [Three.js](https://threejs.org), [GSAP](https://gsap.com), [Mediabunny](https://mediabunny.dev) and [Vite](https://vite.dev)

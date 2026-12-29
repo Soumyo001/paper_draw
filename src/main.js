@@ -1,6 +1,7 @@
 import { loadAssets } from './assets.js';
 import { createDesk } from './desk.js';
 import { enableDrawing } from './drawing.js';
+import { Flipbook } from './flipbook.js';
 import { LayerStack } from './layers.js';
 import { Paper, RESOLUTION } from './paper.js';
 import { setupMenu } from './menu.js';
@@ -18,15 +19,17 @@ try {
 
   const layers = new LayerStack({ ...RESOLUTION, count: 5 });
   const paper = new Paper(assets.paperImage, layers);
+  const flipbook = new Flipbook(layers);
   const toolbox = new Toolbox(assets);
   const title = new FloatingTitle(assets.font);
   stage.scene.add(createDesk(assets.desk), paper.group, toolbox.group, title.mesh);
 
-  setupUI({ layers, paper });
-  enableDrawing({ canvas, camera: stage.camera, paper, layers, toolbox });
+  setupUI({ layers, paper, flipbook });
+  enableDrawing({ canvas, camera: stage.camera, paper, layers, toolbox, flipbook });
 
   stage.start((seconds) => {
-    paper.update();
+    flipbook.update(seconds);
+    paper.update(flipbook.ghost);
     title.update(seconds);
   });
   setupMenu(stage);

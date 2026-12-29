@@ -21,7 +21,7 @@ export class LayerStack extends EventTarget {
 
   #create() {
     const canvas = Object.assign(document.createElement('canvas'), this.#size);
-    const layer = { name: `Layer ${++this.#created}`, canvas, ctx: canvas.getContext('2d') };
+    const layer = { name: `Layer ${++this.#created}`, canvas, ctx: canvas.getContext('2d'), hasInk: false };
     this.layers.push(layer);
     return layer;
   }
@@ -47,6 +47,7 @@ export class LayerStack extends EventTarget {
   clearActive() {
     const { canvas, ctx } = this.active;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+    this.active.hasInk = false;
     this.markPainted();
   }
 

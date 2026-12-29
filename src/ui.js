@@ -91,7 +91,61 @@ function setupToolsPanel(layers, paper) {
   });
 }
 
-export function setupUI({ layers, paper }) {
+function setupFlipbookPanel(flipbook, paper) {
+  const play = $('#play');
+  const save = $('#save-video');
+  const message = $('#flipbook-message');
+  let saving = false;
+
+  function render() {
+    play.disabled = !flipbook.ready;
+    play.classList.toggle('playing', flipbook.playing);
+    $('span', play).textContent = flipbook.playing ? 'Pause' : 'Play';
+    save.disabled = saving || !flipbook.ready;
+    if (!saving) message.textContent = flipbook.ready ? '' : 'Draw on two layers to bring them to life.';
+  }
+  flipbook.addEventListener('change', render);
+  render();
+
+  play.addEventListener('click', () => (flipbook.playing ? flipbook.pause() : flipbook.play()));
+
+  const speed = $('#speed');
+  speed.value = flipbook.speed;
+  function showSpeed() {
+    flipbook.speed = speed.valueAsNumber;
+    $('#speed-value').value = `${speed.value}/s`;
+  }
+  speed.addEventListener('input', showSpeed);
+  showSpeed();
+
+  $('#onion-skin').addEventListener('change', ({ target }) => (flipbook.onionSkin = target.checked));
+
+  save.addEventListener('click', async () => {
+    saving = true;
+    render();
+    let failure = '';
+    try {
+      // The encoder is large and rarely needed, so it's loaded on demand.
+      const { createVideo } = await import('./video.js');
+      const { blob, extension } = await createVideo({
+        pages: flipbook.pages,
+        speed: flipbook.speed,
+        drawPage: paper.drawPage,
+        onProgress: (fraction) => (message.textContent = `Saving video… ${Math.round(fraction * 100)}%`),
+      });
+      download(blob, `flipbook.${extension}`);
+    } catch (error) {
+      console.error(error);
+      failure = error.message;
+    }
+    saving = false;
+    render();
+    if (failure) message.textContent = failure;
+  });
+}
+
+export function setupUI({ layers, paper, flipbook }) {
   setupLayerPanel(layers);
   setupToolsPanel(layers, paper);
+  setupFlipbookPanel(flipbook, paper);
 }

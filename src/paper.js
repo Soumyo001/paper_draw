@@ -2,6 +2,7 @@ import * as THREE from 'three';
 
 const WIDTH = 10;
 const HEIGHT = 7;
+const GHOST_OPACITY = 0.2;
 
 /** Blank sheets underneath, each turned a little so their corners peek out. */
 const SPARE_SHEETS = [
@@ -20,6 +21,7 @@ export class Paper {
   #ctx;
   #texture;
   #dirty = true;
+  #ghost = null;
 
   constructor(image, layers) {
     this.#image = image;
@@ -57,14 +59,29 @@ export class Paper {
     layers.addEventListener('paint', () => (this.#dirty = true));
   }
 
-  /** Uploads the drawing to the GPU, at most once per frame and only if it changed. */
-  update() {
-    if (!this.#dirty) return;
+  /**
+   * Uploads the drawing to the GPU, at most once per frame and only if it changed.
+   * The `ghost` layer, if any, shows through faintly.
+   */
+  update(ghost) {
+    if (!this.#dirty && ghost === this.#ghost) return;
     this.#dirty = false;
+    this.#ghost = ghost;
     this.#ctx.drawImage(this.#background, 0, 0);
+    if (ghost) {
+      this.#ctx.globalAlpha = GHOST_OPACITY;
+      this.#ctx.drawImage(ghost.canvas, 0, 0);
+      this.#ctx.globalAlpha = 1;
+    }
     this.#ctx.drawImage(this.#layers.active.canvas, 0, 0);
     this.#texture.needsUpdate = true;
   }
+
+  /** Paints a layer on paper onto any 2D canvas. */
+  drawPage = (ctx, layer, width, height) => {
+    ctx.drawImage(this.#background, 0, 0, width, height);
+    ctx.drawImage(layer.canvas, 0, 0, width, height);
+  };
 
   /** Renders the active layer on paper to an image file. */
   async toBlob(type, scale) {
