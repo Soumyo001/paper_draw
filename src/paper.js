@@ -26,7 +26,7 @@ export const TILES = { columns: 8, rows: 6 };
 /** The point in the scene at a UV coordinate of the sheet. */
 export const uvToPoint = ({ x, y }) => new THREE.Vector3((x - 0.5) * WIDTH, 0, (0.5 - y) * HEIGHT);
 
-/** The sheet of paper, textured with the paper photo and the active layer on top. */
+/** The sheet of paper, textured with a picture of paper and the active layer on top. */
 export class Paper {
   #image;
   #layers;
@@ -54,7 +54,7 @@ export class Paper {
     this.#image = image;
     this.#layers = layers;
 
-    // The photo is large, so it is scaled down once instead of on every repaint.
+    // The picture is large, so it is scaled down once instead of on every repaint.
     const background = createSurface(RESOLUTION);
     this.#background = background.canvas;
     background.ctx.drawImage(image, 0, 0, RESOLUTION.width, RESOLUTION.height);

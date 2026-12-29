@@ -147,4 +147,5 @@ checked and what wasn't.
 - **`OrbitControls` rewrites the camera's rotation every frame.** Move `controls.target`, never
   `camera.rotation`.
 - **Not used by the app:** `pen_holder.glb`, `pen_holder.jpg` and the Optimer font in `public/`.
-- `fix_pen.py` is a one-off Blender script, not part of the build.
+- `fix_pen.py` is a one-off Blender script, and `make_paper.py` generates `public/paper.jpg`. Neither is part
+  of the build. Change the paper through the script, not by hand.
