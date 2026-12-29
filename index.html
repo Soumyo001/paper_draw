@@ -41,9 +41,14 @@
 
     <template id="layer-row">
       <li>
-        <button class="select" type="button"></button>
-        <input type="text" aria-label="Layer name" />
-        <button class="delete" type="button" title="Delete layer" aria-label="Delete layer">🗑</button>
+        <button class="select" type="button" title="Double-click to rename"></button>
+        <input type="text" aria-label="Layer name" hidden />
+        <button class="rename icon" type="button" title="Rename layer" aria-label="Rename layer">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM13.5 7.5l3 3" /></svg>
+        </button>
+        <button class="delete icon" type="button" title="Delete layer" aria-label="Delete layer">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" /></svg>
+        </button>
       </li>
     </template>
   </body>

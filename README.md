@@ -27,6 +27,7 @@ npm run dev
 | Wheel / pinch | Zoom |
 | ← / → | Tilt the floating title |
 
+| Double-click a layer | Rename it |
 ## Code
 
 | File | Purpose |

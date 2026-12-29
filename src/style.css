@@ -26,6 +26,10 @@ body {
 
 #stage {
   position: fixed;
+[hidden] {
+  display: none !important;
+}
+
   inset: 0;
   display: block;
 }
@@ -129,6 +133,8 @@ body {
     overflow-y: auto;
     list-style: none;
   }
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
 
   li {
     display: flex;
@@ -136,7 +142,11 @@ body {
   }
 
   .select {
-    width: 90px;
+  .select,
+  input {
+    width: 170px;
+  }
+
     overflow: hidden;
     text-align: left;
     text-overflow: ellipsis;
@@ -148,8 +158,20 @@ body {
     }
   }
 
-  input {
-    width: 100px;
+  .icon {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    padding: 0;
+  }
+
+  svg {
+    width: 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
 
   #add-layer {
@@ -181,8 +203,8 @@ body {
     width: 150px;
   }
 
-  .layers input {
-    display: none;
+  .layers :is(.select, input) {
+    width: 80px;
   }
 }
 
