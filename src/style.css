@@ -204,6 +204,22 @@ body {
   > button {
     width: 100%;
   }
+
+  .options {
+    display: flex;
+    justify-content: space-around;
+    margin-bottom: 10px;
+  }
+
+  label {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  [type='checkbox'] {
+    accent-color: var(--ink);
+  }
 }
 
 .panel {
@@ -229,7 +245,7 @@ body {
   overflow-y: auto;
   color: var(--ink);
   font-size: 17px;
-  background: linear-gradient(90deg, var(--backdrop) 20%, rgb(243 233 218 / 0) 58%);
+  background: linear-gradient(90deg, var(--backdrop) 20%, transparent 58%);
   animation: menu-in 0.6s both;
 
   h1 {
@@ -292,6 +308,16 @@ body {
 
   dd {
     margin: 0;
+  }
+}
+
+/* The menu lies on the backdrop, which is dark at night. */
+.dark #menu {
+  --ink: #f6eee2;
+  --red: #ff5a6e;
+
+  button {
+    color: #23252b;
   }
 }
 
@@ -418,7 +444,7 @@ body {
 
 @media (max-width: 560px) {
   #menu {
-    background: rgb(243 233 218 / 0.88);
+    background: color-mix(in srgb, var(--backdrop) 88%, transparent);
   }
 }
 

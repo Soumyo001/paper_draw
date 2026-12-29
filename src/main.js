@@ -4,9 +4,11 @@ import { createDesk } from './desk.js';
 import { enableDrawing } from './drawing.js';
 import { Flipbook } from './flipbook.js';
 import { LayerStack } from './layers.js';
+import { Light } from './light.js';
 import { Paper, RESOLUTION } from './paper.js';
 import { setupMenu } from './menu.js';
 import { Replay } from './replay.js';
+import { Sound } from './sound.js';
 import { createStage } from './stage.js';
 import { FloatingTitle } from './title.js';
 import { Toolbox } from './tools.js';
@@ -25,8 +27,10 @@ try {
   const toolbox = new Toolbox(assets);
   const replay = new Replay(layers, toolbox);
   const bin = new Bin(layers, paper);
+  const light = new Light(stage);
+  const sound = new Sound();
   const title = new FloatingTitle(assets.font);
-  stage.scene.add(createDesk(assets.desk), paper.group, toolbox.group, bin.group, title.mesh);
+  stage.scene.add(createDesk(assets.desk), paper.group, toolbox.group, bin.group, light.group, title.mesh);
 
   function updateScene() {
     paper.update({
@@ -44,12 +48,17 @@ try {
     stage.capture(ctx, width, height);
   }
 
-  setupUI({ canvas, layers, paper, toolbox, bin, flipbook, replay, drawReplayFrame });
-  enableDrawing({ canvas, camera: stage.camera, paper, layers, toolbox, bin, flipbook, replay });
+  setupUI({ canvas, layers, paper, toolbox, bin, flipbook, replay, light, sound, drawReplayFrame });
+  enableDrawing({ canvas, camera: stage.camera, paper, layers, toolbox, bin, light, flipbook, replay, sound });
+
+  toolbox.addEventListener('change', () => sound.click());
+  light.addEventListener('change', () => sound.click());
+  layers.addEventListener('remove', () => sound.crumple());
 
   stage.start((seconds) => {
     flipbook.update(seconds);
     replay.update(seconds);
+    if (replay.writing) sound.rub(replay.writing.tool, replay.writing.speed);
     updateScene();
     title.update(seconds);
   });

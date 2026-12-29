@@ -33,6 +33,8 @@ export class Replay extends EventTarget {
   #painted = [];
   #position = new THREE.Vector3();
 
+  /** The tool that is painting right now, as `{ tool, speed }`, or null. */
+  writing = null;
   /** 'playing', 'saving' (a video, which sets its own pace), or null. */
   mode = null;
 
@@ -85,11 +87,13 @@ export class Replay extends EventTarget {
   stop() {
     if (!this.mode) return;
     this.mode = null;
+    this.writing = null;
     this.#toolbox.rest();
     this.dispatchEvent(new Event('change'));
   }
 
   update(now) {
+    this.writing = null;
     if (this.mode !== 'playing') return;
     this.#startedAt ??= now;
     const seconds = now - this.#startedAt;
@@ -105,6 +109,7 @@ export class Replay extends EventTarget {
       const { name, mark } = this.#marks[this.#nextMark++];
       paintMark(this.#surface, name, mark);
       this.#painted.push(mark);
+      this.writing = { tool: name, speed: mark.speed };
     }
 
     this.#toolbox.rest();

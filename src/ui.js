@@ -236,7 +236,20 @@ function setupToolButtons(toolbox, replay) {
   }
 }
 
-export function setupUI({ canvas, layers, paper, toolbox, bin, flipbook, replay, drawReplayFrame }) {
+function setupDeskOptions(light, sound) {
+  const lamp = $('#desk-lamp');
+  const showLamp = () => (lamp.checked = light.on);
+  light.addEventListener('change', showLamp);
+  lamp.addEventListener('change', () => light.toggle());
+  showLamp();
+
+  const sounds = $('#sound');
+  sounds.checked = sound.enabled;
+  sounds.addEventListener('change', () => (sound.enabled = sounds.checked));
+}
+
+export function setupUI({ canvas, layers, paper, toolbox, bin, flipbook, replay, light, sound, drawReplayFrame }) {
+  setupDeskOptions(light, sound);
   setupTabs(canvas);
   setupToolButtons(toolbox, replay);
   setupLayerPanel(layers, bin);
