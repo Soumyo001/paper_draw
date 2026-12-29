@@ -76,11 +76,17 @@
       <p id="player-message" role="status"></p>
     </section>
 
-    <div id="tool-buttons" class="panel" role="toolbar" aria-label="Pens and eraser">
+    <div id="tool-buttons" class="panel" role="toolbar" aria-label="Tools">
       <button type="button" data-tool="red" aria-label="Red pen"></button>
       <button type="button" data-tool="green" aria-label="Green pen"></button>
       <button type="button" data-tool="blue" aria-label="Blue pen"></button>
       <button type="button" data-tool="black" aria-label="Black pen"></button>
+      <button type="button" data-tool="secret" aria-label="Secret ink pen"></button>
+      <button type="button" data-tool="lamp" aria-label="UV lamp">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 2h6v8l3 4H6l3-4zM12 17v4M7 17l-2 3M17 17l2 3" />
+        </svg>
+      </button>
       <button type="button" data-tool="eraser">Eraser</button>
     </div>
 
@@ -95,6 +101,7 @@
         <div><dt>Click a pen</dt><dd>Pick it up; click the holder to put it back</dd></div>
         <div><dt>Click the eraser</dt><dd>Pick it up or put it back</dd></div>
         <div><dt>Rub fresh ink</dt><dd>Smudge it, with no tool in hand</dd></div>
+        <div><dt>White pen</dt><dd>Secret ink, seen under the UV lamp</dd></div>
         <div><dt>Click the bin</dt><dd>Take back a deleted layer</dd></div>
         <div><dt>Left drag</dt><dd>Draw or erase (one finger on touch)</dd></div>
         <div><dt>Right drag</dt><dd>Look around</dd></div>

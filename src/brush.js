@@ -1,6 +1,9 @@
 import { Color, MathUtils } from 'three';
 
 // Brush sizes below are in pixels of a 1024px wide drawing.
+/** The colour secret ink glows in under the UV lamp. */
+const SECRET_INK = '#3dffa8';
+
 export const REFERENCE_WIDTH = 1024;
 const INK_SPACING = 0.5;
 export const ERASER_RADIUS = 20;
@@ -122,24 +125,26 @@ function smudgeLine({ canvas, ctx }, from, to, strength) {
  * Paints one mark, a short piece of a stroke, with UV coordinates `from` and `to`:
  *  - ink and eraser marks have a `speed` in world units per second
  *  - finger marks have the `strength` of the smudge, from 0 to 1
- * `tool` is 'eraser', 'finger' or the colour of a pen. Painting the same marks in the
- * same order always gives the same drawing.
+ * `tool` is 'eraser', 'finger', 'secret' or the colour of a pen. Secret ink goes on the
+ * layer's `secret` surface, and is left out if there is none. Painting the same marks in
+ * the same order always gives the same drawing.
  */
 export function paintMark(layer, tool, { from, to, speed, strength }) {
+  const surfaces = layer.secret ? [layer, layer.secret] : [layer];
+
   if (tool === 'finger') {
-    smudgeLine(layer, from, to, strength);
+    for (const surface of surfaces) smudgeLine(surface, from, to, strength);
   } else if (tool === 'eraser') {
     // The faster the eraser moves, the less it removes.
     const pressure = MathUtils.clamp(1.2 - speed / 50, 0.1, 1);
-    stampLine(layer, from, to, {
-      radius: ERASER_RADIUS,
-      core: 0.1,
-      spacing: ERASER_RADIUS / 2,
-      alpha: pressure,
-      erase: true,
-    });
+    const eraser = { radius: ERASER_RADIUS, core: 0.1, spacing: ERASER_RADIUS / 2, alpha: pressure, erase: true };
+    for (const surface of surfaces) stampLine(surface, from, to, eraser);
   } else {
+    const secret = tool === 'secret';
+    if (secret && !layer.secret) return;
     const radius = inkRadius(speed);
-    stampLine(layer, from, to, { radius, core: Math.max(1 / radius, 0.15), spacing: INK_SPACING, color: tool });
+    const core = Math.max(1 / radius, 0.15);
+    const color = secret ? SECRET_INK : tool;
+    stampLine(secret ? layer.secret : layer, from, to, { radius, core, spacing: INK_SPACING, color });
   }
 }

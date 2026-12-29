@@ -12,9 +12,10 @@ Modules don't reach for each other through globals; what they need is passed in.
 - **State** — `layers.js`: `LayerStack`, an `EventTarget` that owns the layers and the active one.
   It knows nothing about Three.js or the panels.
 - **Ink** — `brush.js`: stamps ink, erases or smudges on a layer's 2D canvas. No state, no scene access.
-  `wet.js`: which ink in `layer.wet` is still wet, its shine, and how strongly a finger smudges it.
+  `surface.js` creates those canvases, in main memory on purpose; `smooth.js` turns pointer positions
+  into curves. `wet.js`: which ink in `layer.wet` is still wet, its shine, and how strongly a finger smudges it.
 - **Scene** — `stage.js` (renderer, camera, light, orbit controls), `desk.js`, `paper.js`,
-  `tools.js` (pens, holder, eraser, tray), `bin.js` (deleted layers as crumpled sheets), `title.js`.
+  `tools.js` (pens, holder, eraser, trays), `lamp.js` (UV lamp), `bin.js` (deleted layers as crumpled sheets), `title.js`.
 - **Input** — `drawing.js`: turns pointer events into tool changes and strokes.
 - **Playback** — `flipbook.js` steps through the layers from the render loop. `replay.js` plans a
   timeline from a layer's strokes, moves the tools and paints on its own canvas. `video.js` encodes
@@ -23,7 +24,8 @@ Modules don't reach for each other through globals; what they need is passed in.
   `index.html` and styling in `style.css`; don't build static markup or inline styles in JS.
 
 **How a stroke flows:** pointer event → `drawing.js` raycasts the paper to a UV → the tool in hand
-(`Pen`, `Eraser`, or `Finger` with empty hands, same interface: `pickUp`, `putBack`, `press`, `move`, `release`), which
+(`Pen`, `Eraser`, `Lamp`, or `Finger` with empty hands, same interface: `pickUp`, `putBack`, `press`,
+`move`, `hover`, `release`), which
 returns its speed → a mark is recorded in `layer.strokes` and painted by `paintMark` in `brush.js` → `layers.markPainted()` → `Paper.update()` composites and uploads the
 texture on the next frame.
 
@@ -54,6 +56,7 @@ checked and what wasn't.
 - **Any change to a layer's canvas must be followed by `layers.markPainted()`**, or it won't show. Pass
   the mark while drawing, so only the tiles around it are redrawn.
 - **The tip of a tool in use is exactly under the pointer.** Smooth its lean if you like, never its position.
+  Over the paper it replaces the mouse cursor, which would always be a frame or more ahead of the scene.
 - **Shadows are only redrawn after `stage.castShadows()`.** Call it when something that casts one moves.
 - **Drawings are 2048×1434**, the sheet's 10:7 proportions (`RESOLUTION` in `paper.js`). A square
   canvas would stretch the ink. Brush sizes are given for a 1024px wide drawing and scaled.
@@ -75,6 +78,9 @@ checked and what wasn't.
   deterministic (no randomness, no clock). Otherwise a replay ends in a different drawing.
 - **Drying depends on the clock, painting must not.** `wet.js` turns wetness into a `strength` that is
   stored in the smudge's mark; the shine is drawn on the paper only, never on the layer.
+- **Secret ink stays secret.** It lives on `layer.secret`, a separate surface that is created on first use.
+  Never draw it into the layer, an export, a flipbook or a replay. The paper's shader shows it where the
+  lamp shines, and it's only uploaded while the lamp is on. Erasing and smudging affect both surfaces.
 - **Smudges are mixed in floating point** (`smudgeLine`). Repeated canvas drawing rounds every time and
   turns ink black.
 - **Deleted layers live on in the bin** with their canvas (12 MB each), so its `CAPACITY` is limited.

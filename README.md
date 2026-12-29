@@ -32,10 +32,13 @@ and wobbles as it moves, the light comes from a window on the left, and the pape
 
 ## Features
 
-- 🖊 **Real pens** — red, green, blue and black, taken from the holder and put back by hand.
-- ✒️ **Ink that follows your hand** — move slowly for a thick line and quickly for a thin one.
+- 🖊 **Real pens** — red, green, blue, black and one with secret ink, taken from the holder and put back by hand.
+- ✒️ **Ink that follows your hand** — the pen is your cursor, curves come out smooth, and lines are thick
+  when you move slowly and thin when you move quickly.
 - 💧 **Wet ink** — fresh ink shines and takes about 8 seconds to dry. Put the pen back and rub it with
   your finger or the mouse to smudge it.
+- 🔦 **Secret ink** — the white pen's ink disappears as it dries. Take the UV lamp from behind the paper
+  and move it over the sheet to find it again. It never shows up in exports, flipbooks or replays.
 - 🧽 **An eraser that fades** — rub slowly to clear the ink, or sweep quickly to soften it.
 - 📄 **Layers** — keep several separate drawings and switch between them; add, rename, clear or delete them.
 - 🎞 **Flipbook** — play your layers as pages, up to 24 a second. Onion skin shows the previous page
@@ -73,6 +76,10 @@ and wobbles as it moves, the light comes from a window on the left, and the pape
   <img src="docs/bin.jpg" alt="A sheet being crumpled up, and lying in the bin as a ball" width="720" />
 </p>
 
+<p align="center">
+  <img src="docs/secret-ink.jpg" alt="Seemingly empty paper, and secret ink glowing on it under the UV lamp" width="720" />
+</p>
+
 ## Controls
 
 The start page lists the main ones; reopen it with **Menu** in the tools panel.
@@ -81,7 +88,8 @@ The start page lists the main ones; reopen it with **Menu** in the tools panel.
 | --- | --- |
 | Click a pen | Pick it up |
 | Click the holder | Put the pen back |
-| Click the eraser | Pick it up or put it back |
+| Click the eraser or its tray | Pick it up or put it back |
+| Click the UV lamp or its tray | Pick it up or put it back |
 | Left drag / one finger | Draw or erase |
 | Rub fresh ink with no tool in hand | Smudge it |
 | Right drag | Orbit the camera |
@@ -100,7 +108,7 @@ Built one at a time:
 - [x] **Drawing replay** — the pen redraws your picture stroke by stroke, ready to share as a video
 - [x] **Wet ink** — fresh ink stays wet for a few seconds and smudges when rubbed
 - [x] **Crumple and throw** — a deleted layer is crumpled into a bin; take it back out to undo
-- [ ] **Secret ink** — an invisible pen that only shows under a UV lamp
+- [x] **Secret ink** — an invisible pen that only shows under a UV lamp
 - [ ] **Living desk** — light that follows the time of day, a lamp at night, and the scratch of the pen
 - [ ] **Paper plane** — fold a drawing into a plane and send it as a link that unfolds
 
@@ -137,7 +145,10 @@ src/
   paper.js      the sheets, the drawing texture and image export
   tiles.js      which parts of the drawing changed
   layers.js     layer state
+  surface.js    the canvases that are drawn on
+  smooth.js     turns pointer positions into curves
   tools.js      pens, holder, eraser and its tray
+  lamp.js       the UV lamp
   bin.js        the waste bin and its crumpled layers
   brush.js      ink and eraser strokes
   wet.js        which ink is still wet, its shine, and how it smudges
