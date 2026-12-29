@@ -124,7 +124,9 @@ checked and what wasn't.
 - Tween with `overwrite: true` (the `glide` helper in `tools.js`), so a new move replaces the old one.
 - Respect `prefers-reduced-motion` for camera flights and page animations.
 - Keep new assets small and record their source and licence in the README credits.
-- Features on the README roadmap are built one at a time, each in its own pull request.
+- New features are built one at a time, each in its own pull request.
+- The code is MIT licensed. Don't add anything under the GPL: GSAP's licence doesn't go together with it.
+  Models under CC BY must be credited in the README, with their author, source and licence.
 
 ## Commits and pull requests
 
@@ -144,5 +146,5 @@ checked and what wasn't.
   `Toolbox.handleClick` looks past it when no tool is in hand.
 - **`OrbitControls` rewrites the camera's rotation every frame.** Move `controls.target`, never
   `camera.rotation`.
-- **Not used by the app:** `pen_holder.glb`, `pen_holder.jpg` and the Optimer font in `public/`.
-- `fix_pen.py` is a one-off Blender script, not part of the build.
+- `fix_pen.py` is a one-off Blender script, and `make_paper.py` generates `public/paper.jpg`. Neither is part
+  of the build. Change the paper through the script, not by hand.

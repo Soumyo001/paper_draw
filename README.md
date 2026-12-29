@@ -1,141 +1,133 @@
 <div align="center">
 
-<img src="docs/banner.jpg" alt="Pen & Paper: a pen holder and a sheet of paper on a wooden desk" />
+<img src="docs/banner.jpg" alt="Pen & Paper: pens in a holder and a sheet of paper on a wooden desk, in the evening sun" />
 
-# Pen & Paper
+<br /><br />
 
 **A real desk in your browser. Pick up a pen and draw.**
 
-Pens in a holder, a sheet of paper, an eraser in its tray, all in 3D.
-Nothing to install, no account, and your drawings stay in your browser unless you send one.
+Ink that stays wet, a lamp that comes on at night, and drawings that fold into paper planes.<br />
+Nothing to install, no account, and nothing leaves your browser unless you send it.
 
-[**Start drawing →**](https://paper-draw.vercel.app)
+[![Start drawing](https://img.shields.io/badge/Start_drawing-paper--draw.vercel.app-c8102e?style=for-the-badge)](https://paper-draw.vercel.app)
 
-![Three.js](https://img.shields.io/badge/Three.js-r188-black?logo=threedotjs)
-![GSAP](https://img.shields.io/badge/GSAP-3.15-0ae448?logo=gsap&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-8-646cff?logo=vite&logoColor=white)
-![JavaScript](https://img.shields.io/badge/JavaScript-ES%20modules-f7df1e?logo=javascript&logoColor=black)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-23252b)](LICENSE)
+![Three.js](https://img.shields.io/badge/Three.js-r188-23252b?logo=threedotjs)
+![GSAP](https://img.shields.io/badge/GSAP-3.15-23252b?logo=gsap)
+![Vite](https://img.shields.io/badge/Vite-8-23252b?logo=vite)
+
+[Features](#features) · [Controls](#controls) · [Your drawings](#your-drawings) · [Development](#development) · [How it works](#how-it-works) · [Credits](#credits)
 
 </div>
 
 <p align="center">
-  <img src="docs/drawing.jpg" alt="A house, trees, a sun and waves drawn on the paper with four coloured pens" width="820" />
+  <img src="docs/drawing.jpg" alt="A house, trees, a sun and waves, drawn on the paper with four pens" width="880" />
 </p>
 
----
-
-## Why Pen & Paper
-
-Most drawing apps give you a flat canvas and a toolbar. This one gives you a desk. You take the red
-pen out of the holder, draw with it, and put it back before you reach for the blue one. The pen leans
-and wobbles as it moves, the light through the window changes with the time of day, and the paper has a grain.
+Most drawing apps give you a flat canvas and a toolbar. This one gives you a desk. You take the red pen
+out of the holder, draw with it, and swap it for the blue one. The light through the window changes with
+the time of day, and the paper you throw away stays in the bin until you want it back.
 
 ## Features
 
-- 🖊 **Real pens** — red, green, blue, black and one with secret ink, taken from the holder and put back by hand.
-- ✒️ **Ink that follows your hand** — the pen is your cursor, curves come out smooth, and lines are thick
-  when you move slowly and thin when you move quickly.
-- 💧 **Wet ink** — fresh ink shines and takes about 20 seconds to dry. Put the pen back, then drag over
-  the ink with your finger, or with the mouse button held down, to smudge it.
-- 🔦 **Secret ink** — the white pen's ink disappears as it dries. Take the UV lamp from behind the paper
-  and move it over the sheet to find it again. It never shows up in exports, flipbooks or replays.
-- 🧽 **An eraser that fades** — rub slowly to clear the ink, or sweep quickly to soften it.
-- 💾 **Autosave** — your layers are kept in this browser, so they're still there when you come back.
-- ↩️ **Undo and redo** — every stroke, cleared layer and deleted layer, as far back as you like.
-- 📄 **Layers** — keep several separate drawings and switch between them; add, rename, clear or delete them.
-- 🎞 **Flipbook** — play your layers as pages, up to 24 a second. Onion skin shows the previous page
-  faintly so you can trace it, and **Save flipbook** gives you a video to share.
-- ⏪ **Replay** — watch the pens draw your layer again, stroke by stroke, swapping colours at the
-  holder. Long drawings become a 15-second time-lapse, and **Save replay** films it as a video.
-- 🗑 **Crumple and throw** — a deleted layer is crumpled up and tossed into the bin. Click the bin or
-  **Undo delete** to take it out again; the last eight are kept.
-- ✈️ **Paper planes** — send a drawing as a link. Its sheet folds into a plane and flies off, and whoever
-  opens the link sees it land, unfold, and can replay how it was drawn. The drawing is inside the link,
-  so nothing is stored anywhere.
-- 🖼 **Export** — save a drawing on its paper as PNG or JPG, from 2048×1434 up to 8192×5736 pixels.
-- 🎥 **Look around** — orbit, pan and zoom around the desk.
-- 🌗 **A living desk** — the light follows your clock, from a pink morning to a golden evening. At night the
-  desk lamp comes on, and you can switch it yourself at any time.
-- 🔊 **Sounds** — the pen scratches, paper crumples, and the lamp clicks. All of it can be muted.
-- 🏷 **Labels** — point at anything on the desk to see what it is.
-- 📱 **Made for phones too** — the view fits your screen, pens are one tap away and panels tuck into
-  tabs. One finger draws on the paper and turns the view on the desk, two fingers
-  zoom and move around the sheet.
-- ♿ **Reduced motion** — camera flights are skipped if your system asks for less animation.
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/wet-ink.jpg" alt="A wet, shiny red line, smudged downwards in two places" />
+      <h3>💧 Wet ink</h3>
+      Fresh ink shines and takes about 20 seconds to dry. Put the pen back and rub it to smudge it.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/secret-ink.jpg" alt="Secret ink glowing on the paper under the UV lamp" />
+      <h3>🔦 Secret ink</h3>
+      The white pen's ink disappears as it dries. Only the UV lamp brings it back.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <img src="docs/paper-plane.jpg" alt="A drawing being folded into a paper plane" />
+      <h3>✈️ Paper planes</h3>
+      Send a drawing as a link. It lands on someone else's desk, unfolds, and can be replayed. The drawing
+      is inside the link, so no server is involved.
+    </td>
+    <td valign="top">
+      <img src="docs/living-desk.jpg" alt="The desk at noon, in the evening sun, and at night under the lamp" />
+      <h3>🌗 A living desk</h3>
+      Daylight follows your clock, from morning to a golden evening. At night, the desk lamp comes on.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <img src="docs/replay.jpg" alt="A replay in progress: the red pen drawing the sun by itself" />
+      <h3>⏪ Replay</h3>
+      Watch the pens draw your picture again, stroke by stroke, and save the performance as a video.
+    </td>
+    <td valign="top">
+      <img src="docs/flipbook.jpg" alt="The flipbook bar, with the previous page showing faintly under the current one" />
+      <h3>🎞 Flipbook</h3>
+      Play your layers as pages, up to 24 a second. Onion skin helps you trace, and the result can be
+      saved as a video.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <img src="docs/bin.jpg" alt="A sheet being crumpled up, next to the bin" />
+      <h3>🗑 Crumple and throw</h3>
+      Deleted layers are crumpled up and tossed into the bin. Click it to take the last one out again.
+    </td>
+    <td valign="top">
+      <img src="docs/phone.jpg" alt="The phone layout: the whole desk, drawing zoomed in, and the layers panel" />
+      <h3>📱 Made for phones too</h3>
+      The view fits your screen, every tool is one tap away, and the panels tuck into tabs.
+    </td>
+  </tr>
+</table>
 
-> Drawings are saved in this browser on this device only. Clearing its data deletes them, and some browsers
-> do that by themselves when you don't visit for a while. Export what matters.
+**And the everyday things:**
 
-<p align="center">
-  <img src="docs/flipbook.jpg" alt="The flipbook bar, with the previous page showing faintly under the current one" width="720" />
-</p>
-
-<p align="center">
-  <img src="docs/replay.jpg" alt="A replay in progress: the red pen starting its line by itself" width="720" />
-</p>
-
-<p align="center">
-  <img src="docs/phone.jpg" alt="The phone layout: the whole desk, drawing zoomed in, and the layers panel" width="720" />
-</p>
-
-<p align="center">
-  <img src="docs/wet-ink.jpg" alt="A wet, shiny red line, smudged downwards in two places" width="720" />
-</p>
-
-<p align="center">
-  <img src="docs/bin.jpg" alt="A sheet being crumpled up, and lying in the bin as a ball" width="720" />
-</p>
-
-<p align="center">
-  <img src="docs/secret-ink.jpg" alt="Seemingly empty paper, and secret ink glowing on it under the UV lamp" width="720" />
-</p>
-
-<p align="center">
-  <img src="docs/living-desk.jpg" alt="The desk at noon, in the evening sun, and at night under the lamp" width="720" />
-</p>
-
-<p align="center">
-  <img src="docs/paper-plane.jpg" alt="A drawing being folded, and flying off as a paper plane" width="720" />
-</p>
+- **A pen that follows your hand.** It is your cursor, curves come out smooth, and slow strokes are thicker than quick ones.
+- **Autosave**, so your drawings are still there when you come back.
+- **Undo and redo** for strokes, cleared layers and deleted layers.
+- **An eraser** that clears ink when you rub slowly and softens it when you sweep.
+- **Export** as PNG or JPG, from 2048×1434 up to 8192×5736 pixels.
+- **Sounds** of pen, paper and lamp, which can be muted.
+- **Labels** for everything on the desk: just point at it.
+- **Reduced motion** is respected if your system asks for it.
 
 ## Controls
 
-The start page lists the main ones; reopen it with **Menu** in the tools panel.
+| | Mouse | Touch |
+| --- | --- | --- |
+| Take or swap a tool | Click it | Tap its button at the bottom |
+| Put it back | Click the holder or its tray | Tap its button again |
+| Draw, erase or shine the lamp | Drag on the paper | Drag on the paper |
+| Smudge wet ink | Drag over it with no tool in hand | The same |
+| Turn the view | Right-drag | Drag the desk, or anywhere with no tool in hand |
+| Move around | Middle-drag | Drag with two fingers |
+| Zoom | Wheel | Pinch |
+| Switch the desk lamp, or take a layer out of the bin | Click it | Tap it |
 
-| Input | Action |
+| Key | Action |
 | --- | --- |
-| Click a pen | Pick it up |
-| Click the holder | Put the pen back |
-| Click the eraser or its tray | Pick it up or put it back |
-| Click the UV lamp or its tray | Pick it up or put it back |
-| Left drag / one finger | Draw or erase |
-| Rub fresh ink with no tool in hand | Smudge it |
-| Right drag / one finger on the desk, or anywhere with no tool in hand | Orbit the camera |
-| Middle drag / two fingers | Pan |
-| Wheel / pinch | Zoom |
-| Click the desk lamp | Switch it on or off |
-| Click the bin | Take back the layer you deleted last |
-| Ctrl+Z / ⌘Z | Undo |
-| Ctrl+Shift+Z / ⇧⌘Z, or Ctrl+Y | Redo |
-| Click a layer | Switch to it |
-| Double-click a layer, or its pencil | Rename it (Enter saves, Escape cancels) |
-| ← / → | Tilt the floating title |
+| <kbd>Ctrl</kbd> <kbd>Z</kbd> or <kbd>⌘</kbd> <kbd>Z</kbd> | Undo |
+| <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Z</kbd>, <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>Z</kbd> or <kbd>Ctrl</kbd> <kbd>Y</kbd> | Redo |
+| <kbd>←</kbd> <kbd>→</kbd> | Tilt the floating title |
 
-## Roadmap
+Double-click a layer, or click its pencil, to rename it.
 
-Everything on the first list has landed:
+## Your drawings
 
-- [x] **Flipbook** — turn layers into pages, play them as an animation and save it as a video
-- [x] **Drawing replay** — the pen redraws your picture stroke by stroke, ready to share as a video
-- [x] **Wet ink** — fresh ink stays wet for a few seconds and smudges when rubbed
-- [x] **Crumple and throw** — a deleted layer is crumpled into a bin; take it back out to undo
-- [x] **Secret ink** — an invisible pen that only shows under a UV lamp
-- [x] **Living desk** — light that follows the time of day, a lamp at night, and the scratch of the pen
-- [x] **Paper plane** — fold a drawing into a plane and send it as a link that unfolds
+- **They are saved in this browser, on this device only.** Clearing the browser's data deletes them, and
+  some browsers do that by themselves if you don't visit for a while. Export what matters.
+- **They are never uploaded.** A paper plane carries its drawing after the `#` of the link, a part that
+  browsers don't send to the server.
+- **A link can't be taken back.** Anyone who has it can open the drawing, including any secret ink.
+- **Long links can break.** A page of handwriting makes a link of about 11,000 characters, which some chat
+  apps cut off. The app warns you when a link gets long.
 
 ## Development
 
-Requires Node.js 20.19+ or 22.12+.
+You need [Node.js](https://nodejs.org) 20.19+ or 22.12+.
 
 ```bash
 git clone https://github.com/Soumyo001/paper_draw.git
@@ -146,57 +138,91 @@ npm run dev
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | Start the development server |
-| `npm run build` | Write the production site to `dist/` |
-| `npm run preview` | Serve that build locally |
+| `npm run dev` | Starts the development server |
+| `npm run build` | Writes the production site to `dist/` |
+| `npm run preview` | Serves that build locally |
 
 ## How it works
 
-Every layer is an ordinary 2D canvas. When you draw, the pointer is projected onto the sheet and the
-pen stamps soft dabs of ink along its path. Once per frame, the parts of the sheet that
-changed are combined with the paper photo and sent to the graphics card, instead of the whole drawing.
-That keeps the pen on your cursor, however large the sheet is.
+Plain JavaScript modules, without a framework or a backend.
+
+- **Drawing.** Every layer is a 2D canvas. The pointer is projected onto the sheet, its path is turned into
+  a smooth curve, and the pen stamps soft dabs of ink along it.
+- **Staying smooth.** Once per frame, only the parts of the sheet that changed are sent to the graphics
+  card: well under 1 MB for a stroke, instead of 12 MB for the whole drawing.
+- **Remembering.** Every stroke is recorded, and painting the same strokes always gives the same picture.
+  Replay, undo, autosave and paper planes are all built on that.
+
+<details>
+<summary><b>Project structure</b></summary>
 
 ```
 src/
   main.js       loads the assets and wires everything together
   assets.js     loads models, textures and the font
+
+  drawing.js    pointer input
+  smooth.js     turns pointer positions into curves
+  brush.js      ink, eraser and smudges
+  wet.js        which ink is still wet, its shine, and how it smudges
+
+  layers.js     layer state
+  surface.js    the canvases that are drawn on
+  repaint.js    paints a layer again from its strokes
+  history.js    undo and redo
+  storage.js    saves the layers in the browser
+
   stage.js      renderer, camera and orbit controls
   light.js      daylight by the clock, and the desk lamp
   desk.js       the wooden desk
   paper.js      the sheets, the drawing texture and image export
   tiles.js      which parts of the drawing changed
-  layers.js     layer state
-  history.js    undo and redo
-  storage.js    saves the layers in the browser
-  repaint.js    paints a layer again from its strokes
-  surface.js    the canvases that are drawn on
-  smooth.js     turns pointer positions into curves
-  tools.js      pens, holder, eraser and its tray
+  tools.js      pens, holder, eraser and trays
   lamp.js       the UV lamp
   bin.js        the waste bin and its crumpled layers
-  brush.js      ink and eraser strokes
-  wet.js        which ink is still wet, its shine, and how it smudges
-  drawing.js    pointer input
+  title.js      the floating title
+
   flipbook.js   plays the layers as pages
   replay.js     lets the pens draw a layer again
   video.js      encodes videos, loaded on demand
   share.js      packs drawings into links and unpacks them
   plane.js      folds, flies and unfolds paper planes
   receive.js    lands the plane in the page's address
-  menu.js       start page
-  title.js      floating title
-  ui.js         layers and tools panels
+
+  ui.js         the panels
+  menu.js       the start page
   hints.js      labels for the things on the desk
   sound.js      generated sounds
+
 public/         models, textures and fonts
 fix_pen.py      Blender script that normalises pen models
+make_paper.py   makes the picture of the paper
 ```
 
-[`CLAUDE.md`](CLAUDE.md) covers the architecture, invariants and conventions in more depth.
+</details>
+
+[`CLAUDE.md`](CLAUDE.md) covers the architecture, the rules that keep it working, and the conventions for
+commits and pull requests. Please read it before you contribute.
 
 ## Credits
 
-- Desk texture: [Oak Veneer 01](https://polyhaven.com/a/oak_veneer_01) from Poly Haven (CC0)
-- Title font: [Caveat](https://github.com/googlefonts/caveat) (SIL Open Font License)
-- Built with [Three.js](https://threejs.org), [GSAP](https://gsap.com), [Mediabunny](https://mediabunny.dev) and [Vite](https://vite.dev)
+**3D models**, used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). In the app they are resized,
+and the pen gets new colours and materials.
+
+- [Blue pen](https://sketchfab.com/3d-models/blue-pen-154d581896354a168182a4e353abe780) by [MarziaDiMassimo](https://sketchfab.com/MarziaDiMassimo)
+- [pen holder](https://sketchfab.com/3d-models/pen-holder-06d79ffd2e254fff89a591d7a28666d5) by [li_osh](https://sketchfab.com/li_osh)
+- [Eraser from Poly by Google](https://sketchfab.com/3d-models/eraser-from-poly-by-google-9af75e02408341be98f3c76bb0365cbe) by [IronEqual](https://sketchfab.com/ie-niels)
+
+**Textures and fonts**
+
+- The paper is generated by [`make_paper.py`](make_paper.py) and is part of this project
+- [Oak Veneer 01](https://polyhaven.com/a/oak_veneer_01) from Poly Haven (CC0)
+- [Caveat](https://github.com/googlefonts/caveat) (SIL Open Font License 1.1)
+- Helvetiker, made from MgOpen Moderna by Magenta Ltd. Its licence is in the font file
+
+**Built with** [Three.js](https://threejs.org), [GSAP](https://gsap.com), [Mediabunny](https://mediabunny.dev) and [Vite](https://vite.dev).
+
+## Licence
+
+The code is released under the [MIT Licence](LICENSE): use it, change it and share it, as long as you keep the
+copyright notice. The models, textures, fonts and libraries above keep their own licences.
