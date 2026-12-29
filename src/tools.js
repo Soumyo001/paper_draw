@@ -272,6 +272,19 @@ export class Toolbox extends EventTarget {
     return true;
   }
 
+  /** What `hints.js` should know about: where tools are kept, and what to say about them. */
+  get things() {
+    const takeOrPutBack = (tool) => (this.active === tool ? 'click to put it back' : 'click to pick it up');
+    return [
+      {
+        object: this.#holder,
+        text: () => (this.active instanceof Pen ? 'Pens: click to put yours back' : 'Pens: click one to pick it up'),
+      },
+      { object: this.#tray, text: () => `Eraser: ${takeOrPutBack(this.#eraser)}` },
+      { object: this.#lampTray, text: () => `UV lamp, shows secret ink: ${takeOrPutBack(this.lamp)}` },
+    ];
+  }
+
   /** Whether any tool has moved since the last call. */
   moved() {
     const poses = this.#tools

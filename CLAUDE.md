@@ -20,7 +20,8 @@ Modules don't reach for each other through globals; what they need is passed in.
 - **Playback** — `flipbook.js` steps through the layers from the render loop. `replay.js` plans a
   timeline from a layer's strokes, moves the tools and paints on its own canvas. `video.js` encodes
   frames with Mediabunny and is imported on demand, so keep it out of the main bundle.
-- **Interface** — `ui.js` (layers and tools panels), `menu.js` (start page), `sound.js` (generated sounds). Markup lives in
+- **Interface** — `ui.js` (layers and tools panels), `menu.js` (start page), `hints.js` (labels and
+  one-time messages), `sound.js` (generated sounds). Markup lives in
   `index.html` and styling in `style.css`; don't build static markup or inline styles in JS.
 
 **How a stroke flows:** pointer event → `drawing.js` raycasts the paper to a UV → the tool in hand
@@ -65,6 +66,7 @@ checked and what wasn't.
 - **The left button and a single finger belong to drawing.** The right button orbits, two
   fingers zoom and pan (`mouseButtons` and `touches` in `stage.js`). A finger's first moves are held
   back briefly in `drawing.js`, so a pinch leaves no ink; they must still be drawn if it was a flick.
+- **Everything clickable on the desk has a label**: add it to `things` for `hints.js`.
 - **Small screens** (the `max-width: 700px` / `max-height: 480px` query in `style.css`) hide panels behind
   `#tabs` and show `#tool-buttons`. Give every new panel a tab, and check 390×700 and 740×340.
 - **The opening view must show the whole sheet and the holder.** Narrow screens get a computed pose

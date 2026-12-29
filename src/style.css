@@ -321,6 +321,30 @@ body {
   }
 }
 
+/* Explanations next to the mouse, and messages above the playback bar. */
+.label {
+  position: fixed;
+  margin: 0;
+  padding: 6px 10px;
+  color: white;
+  background: rgb(35 37 43 / 0.92);
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+#hint {
+  top: 18px;
+  left: 14px;
+  max-width: 240px;
+}
+
+#message {
+  inset: auto 0 110px;
+  width: fit-content;
+  max-width: calc(100vw - 32px);
+  margin-inline: auto;
+}
+
 @keyframes menu-in {
   from {
     opacity: 0;

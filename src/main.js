@@ -3,6 +3,7 @@ import { Bin } from './bin.js';
 import { createDesk } from './desk.js';
 import { enableDrawing } from './drawing.js';
 import { Flipbook } from './flipbook.js';
+import { setupHints } from './hints.js';
 import { LayerStack } from './layers.js';
 import { Light } from './light.js';
 import { Paper, RESOLUTION } from './paper.js';
@@ -50,6 +51,20 @@ try {
 
   setupUI({ canvas, layers, paper, toolbox, bin, flipbook, replay, light, sound, drawReplayFrame });
   enableDrawing({ canvas, camera: stage.camera, paper, layers, toolbox, bin, light, flipbook, replay, sound });
+  setupHints({
+    canvas,
+    camera: stage.camera,
+    toolbox,
+    layers,
+    things: [
+      ...toolbox.things,
+      {
+        object: bin.group,
+        text: () => (bin.newest ? `Bin: click to take back “${bin.newest.name}”` : 'Bin: layers you delete land here'),
+      },
+      ...light.things,
+    ],
+  });
 
   toolbox.addEventListener('change', () => sound.click());
   light.addEventListener('change', () => sound.click());

@@ -52,6 +52,7 @@ and wobbles as it moves, the light through the window changes with the time of d
 - 🌗 **A living desk** — the light follows your clock, from a pink morning to a golden evening. At night the
   desk lamp comes on, and you can switch it yourself at any time.
 - 🔊 **Sounds** — the pen scratches, paper crumples, and the lamp clicks. All of it can be muted.
+- 🏷 **Labels** — point at anything on the desk to see what it is.
 - 📱 **Made for phones too** — the view fits your screen, pens are one tap away and panels tuck into
   tabs. One finger draws, two fingers zoom and move around the sheet.
 - ♿ **Reduced motion** — camera flights are skipped if your system asks for less animation.
@@ -167,6 +168,7 @@ src/
   menu.js       start page
   title.js      floating title
   ui.js         layers and tools panels
+  hints.js      labels for the things on the desk
   sound.js      generated sounds
 public/         models, textures and fonts
 fix_pen.py      Blender script that normalises pen models

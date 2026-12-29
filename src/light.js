@@ -99,7 +99,7 @@ function createLamp() {
 
   const group = new THREE.Group().add(foot, joint, rod(LAMP_FOOT, LAMP_JOINT), rod(LAMP_JOINT, LAMP_HEAD), head);
   foot.castShadow = foot.receiveShadow = true;
-  return { group, bulb };
+  return { group, bulb, parts: [foot, shade] };
 }
 
 /**
@@ -141,6 +141,12 @@ export class Light extends EventTarget {
     this.#state = this.#wanted();
     this.#apply();
     setInterval(() => this.#followClock(), MINUTE);
+  }
+
+  /** What `hints.js` should know about. The arm is left out: around it is mostly air. */
+  get things() {
+    const text = () => `Desk lamp: click to switch it ${this.on ? 'off' : 'on'}`;
+    return this.#lamp.parts.map((object) => ({ object, text }));
   }
 
   /** Switches the lamp. After this, it no longer switches by itself. */
