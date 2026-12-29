@@ -113,7 +113,10 @@ class CrumpledSheet {
 
 /**
  * The waste bin. Deleted layers are crumpled up and thrown in, and can be taken out again.
- * Dispatches `change` when its contents change.
+ *
+ * Events:
+ *  - `change`: its contents changed
+ *  - `discard`: `event.layer` was given up to make room, and is gone for good
  */
 export class Bin extends EventTarget {
   #layers;
@@ -151,10 +154,12 @@ export class Bin extends EventTarget {
     return true;
   }
 
-  /** Unfolds the sheet that was thrown away last and puts its layer back in its place. */
-  takeOut() {
-    const item = this.#contents.pop();
-    if (!item) return;
+  /** Unfolds a sheet, by default the last one, and puts its layer back in its place. */
+  takeOut(wanted = this.newest) {
+    const place = this.#contents.findIndex(({ layer }) => layer === wanted);
+    if (place === -1) return;
+    const [item] = this.#contents.splice(place, 1);
+    this.#settle();
     this.dispatchEvent(new Event('change'));
 
     const { layer, index, sheet } = item;
@@ -206,13 +211,19 @@ export class Bin extends EventTarget {
 
   /** Makes room for another sheet, and lets the ones above the oldest sink down. */
   #giveUpOldest() {
-    const { sheet: oldest } = this.#contents.shift();
+    const { sheet: oldest, layer } = this.#contents.shift();
     this.#moving.get(oldest)?.kill();
     this.#moving.delete(oldest);
     oldest.dispose();
+    this.dispatchEvent(Object.assign(new Event('discard'), { layer }));
+    this.#settle();
+  }
+
+  /** Lets sheets sink to their places after one was removed from under them. */
+  #settle() {
     for (const { sheet } of this.#contents) {
-      if (this.#moving.has(sheet)) continue;
       const place = this.#restingPlace(sheet);
+      if (this.#moving.has(sheet) || sheet.mesh.position.distanceTo(place) < 0.001) continue;
       this.#animate(
         sheet,
         () => sheet.mesh.position.copy(this.#restingPlace(sheet)),

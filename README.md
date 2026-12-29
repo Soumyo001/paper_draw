@@ -40,6 +40,7 @@ and wobbles as it moves, the light through the window changes with the time of d
 - 🔦 **Secret ink** — the white pen's ink disappears as it dries. Take the UV lamp from behind the paper
   and move it over the sheet to find it again. It never shows up in exports, flipbooks or replays.
 - 🧽 **An eraser that fades** — rub slowly to clear the ink, or sweep quickly to soften it.
+- ↩️ **Undo and redo** — every stroke, cleared layer and deleted layer, as far back as you like.
 - 📄 **Layers** — keep several separate drawings and switch between them; add, rename, clear or delete them.
 - 🎞 **Flipbook** — play your layers as pages, up to 24 a second. Onion skin shows the previous page
   faintly so you can trace it, and **Save flipbook** gives you a video to share.
@@ -112,6 +113,8 @@ The start page lists the main ones; reopen it with **Menu** in the tools panel.
 | Wheel / pinch | Zoom |
 | Click the desk lamp | Switch it on or off |
 | Click the bin | Take back the layer you deleted last |
+| Ctrl+Z / ⌘Z | Undo |
+| Ctrl+Shift+Z / ⇧⌘Z, or Ctrl+Y | Redo |
 | Click a layer | Switch to it |
 | Double-click a layer, or its pencil | Rename it (Enter saves, Escape cancels) |
 | ← / → | Tilt the floating title |
@@ -162,6 +165,8 @@ src/
   paper.js      the sheets, the drawing texture and image export
   tiles.js      which parts of the drawing changed
   layers.js     layer state
+  history.js    undo and redo
+  repaint.js    paints a layer again from its strokes
   surface.js    the canvases that are drawn on
   smooth.js     turns pointer positions into curves
   tools.js      pens, holder, eraser and its tray

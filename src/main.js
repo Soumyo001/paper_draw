@@ -4,6 +4,7 @@ import { createDesk } from './desk.js';
 import { enableDrawing } from './drawing.js';
 import { Flipbook } from './flipbook.js';
 import { setupHints } from './hints.js';
+import { History } from './history.js';
 import { LayerStack } from './layers.js';
 import { Light } from './light.js';
 import { Paper, RESOLUTION } from './paper.js';
@@ -30,6 +31,7 @@ try {
   const toolbox = new Toolbox(assets);
   const replay = new Replay(layers, toolbox);
   const bin = new Bin(layers, paper);
+  const history = new History(layers, bin);
   const plane = new PaperPlane(paper);
   const light = new Light(stage);
   const sound = new Sound();
@@ -52,8 +54,8 @@ try {
     stage.capture(ctx, width, height);
   }
 
-  setupUI({ canvas, layers, paper, toolbox, bin, flipbook, replay, light, sound, plane, drawReplayFrame });
-  enableDrawing({ canvas, camera: stage.camera, paper, layers, toolbox, bin, light, flipbook, replay, sound });
+  setupUI({ canvas, layers, paper, toolbox, bin, flipbook, replay, light, sound, plane, history, drawReplayFrame });
+  enableDrawing({ canvas, camera: stage.camera, paper, layers, toolbox, bin, light, flipbook, replay, sound, history });
   setupHints({
     canvas,
     camera: stage.camera,

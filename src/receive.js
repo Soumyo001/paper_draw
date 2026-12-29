@@ -1,22 +1,7 @@
-import { paintMark } from './brush.js';
+import { repaintGently } from './repaint.js';
 import { isPacked, unpack } from './share.js';
 
 const MESSAGE_SECONDS = 7;
-/** Painting is spread out, so that large drawings don't freeze the page. */
-const MARKS_PER_TURN = 1500;
-
-const nextTurn = () => new Promise((resolve) => setTimeout(resolve));
-
-async function paintLayer(layer) {
-  let count = 0;
-  for (const { tool, marks } of layer.strokes) {
-    for (const mark of marks) {
-      paintMark(layer, tool, mark);
-      if (++count % MARKS_PER_TURN === 0) await nextTurn();
-    }
-  }
-}
-
 /** Lands the paper plane in the page's address, if there is one: now, or whenever one is opened. */
 export function receivePlane({ menu, layers, plane, sound }) {
   const intro = document.querySelector('#menu > p');
@@ -37,7 +22,7 @@ export function receivePlane({ menu, layers, plane, sound }) {
       const layer = layers.create(name);
       layer.strokes = strokes;
       if (strokes.some(({ tool }) => tool === 'secret')) layers.addSecret(layer);
-      waiting = { layer, painted: paintLayer(layer) };
+      waiting = { layer, painted: repaintGently(layer) };
       menu.start.textContent = 'Let it land';
       intro.textContent = 'Someone sent you a drawing. It came as a paper plane.';
     } catch (error) {
