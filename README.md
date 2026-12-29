@@ -46,6 +46,10 @@ and wobbles as it moves, the light comes from a window on the left, and the pape
 
 > Drawings live in the open page only. Export what you want to keep before you close or refresh it.
 
+<p align="center">
+  <img src="docs/flipbook.jpg" alt="The flipbook bar, with the previous page showing faintly under the current one" width="720" />
+</p>
+
 ## Controls
 
 The start page lists the main ones; reopen it with **Menu** in the tools panel.
