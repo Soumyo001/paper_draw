@@ -1,0 +1,242 @@
+import { Vector2 } from 'three';
+import { eraserPressure, eraserSpeed, inkRadius, inkSpeed } from './brush.js';
+import { RESOLUTION } from './paper.js';
+
+/** Links start with this. The number is the version of the format. */
+const PREFIX = 'plane=1.';
+/** The position in this list is what links contain, so only ever add to its end. */
+const TOOLS = ['red', 'green', 'blue', 'black', 'secret', 'eraser', 'finger'];
+/** Thickness, pressure and strength are stored in this many steps. */
+const LEVELS = 31;
+
+/** How far a line may stray from the original, in pixels of the drawing. */
+const TOLERANCE = 0.8;
+/** Shared lines are cut into pieces about this long again, in pixels. */
+const PIECE_LENGTH = 12;
+/** Seconds a replay takes per pixel, as the real timing isn't shared. */
+const PACE = 1 / 1600;
+
+/** Links come from strangers, so nothing in them may take up endless memory or time. */
+const MAX_BYTES = 2_000_000;
+const MAX_MARKS = 150_000;
+const MAX_NAME_LENGTH = 60;
+
+const isInk = (tool) => tool !== 'eraser' && tool !== 'finger';
+
+/** The thickness, pressure or strength of a mark, as a level. */
+function toLevel(tool, { speed, strength }) {
+  if (tool === 'finger') return Math.round(strength * LEVELS);
+  if (tool === 'eraser') return Math.round(eraserPressure(speed) * LEVELS);
+  return Math.round(((inkRadius(speed) - 1.5) / 2.5) * LEVELS);
+}
+
+function fromLevel(tool, level) {
+  const amount = level / LEVELS;
+  if (tool === 'finger') return { strength: amount };
+  if (tool === 'eraser') return { speed: eraserSpeed(amount) };
+  return { speed: inkSpeed(1.5 + amount * 2.5) };
+}
+
+/** Joins marks into lines of `[x, y, level]`, in whole pixels. */
+function toLines(tool, marks) {
+  const lines = [];
+  let end = null;
+  for (const mark of marks) {
+    const point = ({ x, y }) => [Math.round(x * RESOLUTION.width), Math.round((1 - y) * RESOLUTION.height)];
+    const level = toLevel(tool, mark);
+    if (!end || !end.equals(mark.from)) lines.push([[...point(mark.from), level]]);
+    lines.at(-1).push([...point(mark.to), level]);
+    end = mark.to;
+  }
+  return lines;
+}
+
+/** Leaves out points that hardly change a line's course or thickness (Douglas-Peucker). */
+function simplify(points) {
+  const keep = new Set([0, points.length - 1]);
+  const spans = [[0, points.length - 1]];
+  while (spans.length > 0) {
+    const [first, last] = spans.pop();
+    const [x0, y0, l0] = points[first];
+    const [x1, y1, l1] = points[last];
+    const length = (x1 - x0) ** 2 + (y1 - y0) ** 2 || 1;
+    let farthest = 0;
+    let distance = TOLERANCE;
+    for (let i = first + 1; i < last; i++) {
+      const [x, y, l] = points[i];
+      const t = Math.min(Math.max(((x - x0) * (x1 - x0) + (y - y0) * (y1 - y0)) / length, 0), 1);
+      const away = Math.hypot(x - x0 - t * (x1 - x0), y - y0 - t * (y1 - y0), (l - l0 - t * (l1 - l0)) * 0.15);
+      if (away > distance) [farthest, distance] = [i, away];
+    }
+    if (farthest === 0) continue;
+    keep.add(farthest);
+    spans.push([first, farthest], [farthest, last]);
+  }
+  return points.filter((_, i) => keep.has(i));
+}
+
+/** Writes whole numbers as few bytes as possible. */
+class Writer {
+  bytes = [];
+
+  number(value) {
+    while (value > 127) {
+      this.bytes.push((value & 127) | 128);
+      value >>>= 7;
+    }
+    this.bytes.push(value);
+  }
+
+  /** A number that can be negative. */
+  signed(value) {
+    this.number(value < 0 ? -value * 2 - 1 : value * 2);
+  }
+
+  block(bytes) {
+    this.number(bytes.length);
+    for (const byte of bytes) this.bytes.push(byte);
+  }
+}
+
+class Reader {
+  #bytes;
+  #position = 0;
+
+  constructor(bytes) {
+    this.#bytes = bytes;
+  }
+
+  get done() {
+    return this.#position >= this.#bytes.length;
+  }
+
+  number() {
+    let value = 0;
+    for (let shift = 0; shift < 28; shift += 7) {
+      if (this.#position >= this.#bytes.length) throw new Error('Unexpected end');
+      const byte = this.#bytes[this.#position++];
+      value |= (byte & 127) << shift;
+      if (byte < 128) return value;
+    }
+    throw new Error('Number too large');
+  }
+
+  signed() {
+    const value = this.number();
+    return value & 1 ? -(value + 1) / 2 : value / 2;
+  }
+
+  block() {
+    const length = this.number();
+    const end = this.#position + length;
+    if (end > this.#bytes.length) throw new Error('Unexpected end');
+    const bytes = this.#bytes.subarray(this.#position, end);
+    this.#position = end;
+    return bytes;
+  }
+}
+
+async function pump(bytes, transform, limit = Infinity) {
+  const reader = new Blob([bytes]).stream().pipeThrough(transform).getReader();
+  const chunks = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > limit) {
+      reader.cancel();
+      throw new Error('Too large');
+    }
+    chunks.push(value);
+  }
+  return new Uint8Array(await new Blob(chunks).arrayBuffer());
+}
+
+function toText(bytes) {
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+}
+
+const fromText = (text) =>
+  Uint8Array.from(atob(text.replaceAll('-', '+').replaceAll('_', '/')), (character) => character.charCodeAt(0));
+
+/** Packs a layer into the part of a link after the `#`. Browsers don't send it to the server. */
+export async function pack({ name, strokes }) {
+  // Similar numbers are kept together, which compresses much better.
+  const shape = new Writer();
+  const [xs, ys, levels] = [new Writer(), new Writer(), new Writer()];
+
+  for (const { tool, marks } of strokes) {
+    if (marks.length === 0) continue;
+    shape.number(TOOLS.indexOf(tool));
+    const lines = toLines(tool, marks);
+    shape.number(lines.length);
+    for (const line of lines) {
+      // Every mark of an eraser or finger adds to its effect, so none can be left out.
+      const points = isInk(tool) ? simplify(line) : line;
+      shape.number(points.length);
+      let previous = [0, 0, 0];
+      for (const point of points) {
+        xs.signed(point[0] - previous[0]);
+        ys.signed(point[1] - previous[1]);
+        levels.signed(point[2] - previous[2]);
+        previous = point;
+      }
+    }
+  }
+
+  const all = new Writer();
+  all.block(new TextEncoder().encode([...name].slice(0, MAX_NAME_LENGTH).join('')));
+  for (const { bytes } of [shape, xs, ys, levels]) all.block(bytes);
+  // This format ends with a checksum, which tells when a link was cut off.
+  return PREFIX + toText(await pump(new Uint8Array(all.bytes), new CompressionStream('deflate')));
+}
+
+export const isPacked = (hash) => hash.startsWith(`#${PREFIX}`);
+
+/** Unpacks what `pack` made. Throws if anything about it is wrong. */
+export async function unpack(hash) {
+  const bytes = fromText(hash.slice(1 + PREFIX.length));
+  const all = new Reader(await pump(bytes, new DecompressionStream('deflate'), MAX_BYTES));
+  const name = [...new TextDecoder().decode(all.block())].slice(0, MAX_NAME_LENGTH).join('');
+  const [shape, xs, ys, levels] = Array.from({ length: 4 }, () => new Reader(all.block()));
+
+  const toUv = (x, y) => new Vector2(x / RESOLUTION.width, 1 - y / RESOLUTION.height);
+  const strokes = [];
+  let count = 0;
+  while (!shape.done) {
+    const tool = TOOLS[shape.number()];
+    if (!tool) throw new Error('Unknown tool');
+    const marks = [];
+    for (let lines = shape.number(); lines > 0; lines--) {
+      let [x, y, level] = [0, 0, 0];
+      let from = null;
+      for (let points = shape.number(); points > 0; points--) {
+        const [x1, y1, level1] = [x + xs.signed(), y + ys.signed(), level + levels.signed()];
+        if (x1 < 0 || y1 < 0 || x1 > RESOLUTION.width || y1 > RESOLUTION.height) throw new Error('Off the paper');
+        if (level1 < 0 || level1 > LEVELS) throw new Error('Unknown level');
+        if (from) {
+          const length = Math.hypot(x1 - x, y1 - y);
+          const pieces = isInk(tool) ? Math.max(Math.ceil(length / PIECE_LENGTH), 1) : 1;
+          count += pieces;
+          if (count > MAX_MARKS) throw new Error('Too many marks');
+          for (let i = 1; i <= pieces; i++) {
+            const t = i / pieces;
+            const to = toUv(x + (x1 - x) * t, y + (y1 - y) * t);
+            const seconds = Math.max((length / pieces) * PACE, 0.001);
+            marks.push({ from, to, seconds, ...fromLevel(tool, level + (level1 - level) * t) });
+            from = to;
+          }
+        } else {
+          from = toUv(x1, y1);
+        }
+        [x, y, level] = [x1, y1, level1];
+      }
+    }
+    strokes.push({ tool, marks });
+  }
+  if (count === 0) throw new Error('Empty');
+  return { name, strokes };
+}

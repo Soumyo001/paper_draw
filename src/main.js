@@ -10,6 +10,8 @@ import { Paper, RESOLUTION } from './paper.js';
 import { setupMenu } from './menu.js';
 import { Replay } from './replay.js';
 import { Sound } from './sound.js';
+import { PaperPlane } from './plane.js';
+import { receivePlane } from './receive.js';
 import { createStage } from './stage.js';
 import { FloatingTitle } from './title.js';
 import { Toolbox } from './tools.js';
@@ -28,10 +30,11 @@ try {
   const toolbox = new Toolbox(assets);
   const replay = new Replay(layers, toolbox);
   const bin = new Bin(layers, paper);
+  const plane = new PaperPlane(paper);
   const light = new Light(stage);
   const sound = new Sound();
   const title = new FloatingTitle(assets.font);
-  stage.scene.add(createDesk(assets.desk), paper.group, toolbox.group, bin.group, light.group, title.mesh);
+  stage.scene.add(createDesk(assets.desk), paper.group, toolbox.group, bin.group, light.group, plane.group, title.mesh);
 
   function updateScene() {
     paper.update({
@@ -40,7 +43,7 @@ try {
       replayed: replay.takePainted(),
       lamp: toolbox.lamp,
     });
-    if (toolbox.moved() || bin.busy) stage.castShadows();
+    if (toolbox.moved() || bin.busy || plane.busy) stage.castShadows();
   }
 
   function drawReplayFrame(ctx, seconds, width, height) {
@@ -49,7 +52,7 @@ try {
     stage.capture(ctx, width, height);
   }
 
-  setupUI({ canvas, layers, paper, toolbox, bin, flipbook, replay, light, sound, drawReplayFrame });
+  setupUI({ canvas, layers, paper, toolbox, bin, flipbook, replay, light, sound, plane, drawReplayFrame });
   enableDrawing({ canvas, camera: stage.camera, paper, layers, toolbox, bin, light, flipbook, replay, sound });
   setupHints({
     canvas,
@@ -68,7 +71,7 @@ try {
 
   toolbox.addEventListener('change', () => sound.click());
   light.addEventListener('change', () => sound.click());
-  layers.addEventListener('remove', () => sound.crumple());
+  layers.addEventListener('remove', () => sound.rustle());
 
   stage.start((seconds) => {
     flipbook.update(seconds);
@@ -77,7 +80,8 @@ try {
     updateScene();
     title.update(seconds);
   });
-  setupMenu(stage);
+  const menu = setupMenu(stage);
+  receivePlane({ menu, layers, plane, sound });
   curtain.classList.add('open');
 } catch (error) {
   console.error(error);

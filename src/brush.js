@@ -12,6 +12,12 @@ const SMUDGE_SPACING = 2;
 
 /** The faster the pen moves, the thinner the line. */
 export const inkRadius = (speed) => MathUtils.clamp(6 / (speed + 1), 1.5, 4);
+/** The speed that gives a line of this radius. */
+export const inkSpeed = (radius) => 6 / radius - 1;
+
+/** The faster the eraser moves, the less it removes. */
+export const eraserPressure = (speed) => MathUtils.clamp(1.2 - speed / 50, 0.1, 1);
+export const eraserSpeed = (pressure) => (1.2 - pressure) * 50;
 
 /** Stamps a soft round dab at regular intervals between two UV coordinates. */
 function stampLine({ canvas, ctx }, from, to, { radius, core, spacing, color = 'black', alpha = 1, erase = false }) {
@@ -135,9 +141,8 @@ export function paintMark(layer, tool, { from, to, speed, strength }) {
   if (tool === 'finger') {
     for (const surface of surfaces) smudgeLine(surface, from, to, strength);
   } else if (tool === 'eraser') {
-    // The faster the eraser moves, the less it removes.
-    const pressure = MathUtils.clamp(1.2 - speed / 50, 0.1, 1);
-    const eraser = { radius: ERASER_RADIUS, core: 0.1, spacing: ERASER_RADIUS / 2, alpha: pressure, erase: true };
+    const alpha = eraserPressure(speed);
+    const eraser = { radius: ERASER_RADIUS, core: 0.1, spacing: ERASER_RADIUS / 2, alpha, erase: true };
     for (const surface of surfaces) stampLine(surface, from, to, eraser);
   } else {
     const secret = tool === 'secret';

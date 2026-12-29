@@ -17,12 +17,15 @@ export function setupMenu(stage) {
     start.focus({ focusVisible: false });
   }
 
-  start.addEventListener('click', () => {
+  function closeMenu() {
     setOpen(false);
     stage.showDesk();
     start.textContent = 'Continue drawing';
-  });
+  }
+
+  start.addEventListener('click', closeMenu);
   openButton.addEventListener('click', openMenu);
 
   openMenu();
+  return { close: closeMenu, start };
 }

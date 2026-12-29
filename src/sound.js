@@ -71,10 +71,10 @@ export class Sound {
     this.#burst({ frequency: 1700, volume: 0.12, length: 0.03 });
   }
 
-  /** A sheet of paper being crumpled up. */
-  crumple() {
-    for (let i = 0; i < 16; i++) {
-      const delay = i * 0.045 + Math.random() * 0.03;
+  /** A sheet of paper being crumpled up, or folded, which takes longer and is less wild. */
+  rustle({ bursts = 16, seconds = 0.72 } = {}) {
+    for (let i = 0; i < bursts; i++) {
+      const delay = ((i + Math.random() * 0.7) * seconds) / bursts;
       const volume = 0.05 + Math.random() * 0.12;
       this.#burst({ delay, frequency: 1500 + Math.random() * 3500, volume, length: 0.03 + Math.random() * 0.05 });
     }

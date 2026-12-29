@@ -17,6 +17,8 @@ Modules don't reach for each other through globals; what they need is passed in.
 - **Scene** — `stage.js` (renderer, camera, orbit controls), `light.js` (daylight and desk lamp), `desk.js`, `paper.js`,
   `tools.js` (pens, holder, eraser, trays), `lamp.js` (UV lamp), `bin.js` (deleted layers as crumpled sheets), `title.js`.
 - **Input** — `drawing.js`: turns pointer events into tool changes and strokes.
+- **Sharing** — `share.js` packs a layer's strokes into a link and back, `plane.js` animates the plane, and
+  `receive.js` lands one from the page's address.
 - **Playback** — `flipbook.js` steps through the layers from the render loop. `replay.js` plans a
   timeline from a layer's strokes, moves the tools and paints on its own canvas. `video.js` encodes
   frames with Mediabunny and is imported on demand, so keep it out of the main bundle.
@@ -73,6 +75,11 @@ checked and what wasn't.
   (`narrowPose` in `stage.js`).
 - **Heights:** the page lies at y = 0, the desk at `DESK_Y`. The eraser model's origin is not at its
   underside; use `ERASER_BASE`.
+- **Links people have shared must keep working.** Never change what version 1 of the format in `share.js`
+  means: only add to the end of `TOOLS`, and use a new version number for anything else. A new tool that
+  paints must be added to `TOOLS`.
+- **Links are untrusted.** `unpack` checks and limits everything; show the name in them as text only.
+- **The drawing stays behind the `#`** of a link, so it is never sent to a server.
 - **There is one light source.** The sun and the desk lamp are the same spotlight, moved. A second one
   costs every pixel more and needs its own shadow map.
 - **The backdrop can be dark.** Text on it must follow `.dark` in `style.css`; panels stay light.
