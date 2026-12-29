@@ -45,12 +45,28 @@ needs well under 1 MB. Never create textures, materials or geometries while draw
 - `npm run dev` — dev server
 - `npm run build` — production build into `dist/`
 - `npm run preview` — serve that build
+- `npm test` — run all tests once; `npm run test:watch` reruns them while you work
+- `npm run coverage` — the same with a coverage report, which fails below 100%
 
 ## Testing
 
-There is no automated test suite. Verify changes by building and driving the real app in a browser:
-pick up a pen, draw, put it back, erase, switch layers, export. Say in the pull request what was
-checked and what wasn't.
+Vitest runs the tests in a real Chromium, as canvas, WebGL, sound and storage can't be faked in a useful way.
+`npx playwright install chromium` downloads it once.
+GitHub builds the app and runs `npm run coverage` on every pull request (`.github/workflows/tests.yml`).
+
+- `tests/unit/` tests modules on their own; `helpers.js` draws strokes and compares pixels.
+- `tests/app/` starts the whole app through `startApp` in `start.js`, once per file, and sends it pointer
+  and keyboard events. `app` holds the objects that `main.js` creates, by the name of their class.
+- **Coverage stays at 100%**, but it only shows that code ran. Test what the user would notice, and check
+  that the test fails without the change. Don't exclude code from coverage to get there.
+- **Every bug fix comes with a test** that fails without it.
+- `OLD_LINK` in `share.test.js` is a link that someone could have. Never replace it, only add others.
+- Give `vi.waitFor` a generous timeout: without a graphics card, a frame can take a while. Wait for something
+  that stays, not for a state between two frames, which may never be seen.
+- The tests can't tell whether something looks good. For visual changes, look at the real app too, and say
+  in the pull request what was checked and what wasn't.
+
+To drive the app from a script of your own:
 
 - Headless Chromium needs `--use-gl=swiftshader --enable-unsafe-swiftshader`. Software rendering is
   slow: use a small viewport, and `reducedMotion: 'reduce'` to skip the camera flights.

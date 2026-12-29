@@ -171,6 +171,8 @@ function setupPlayer({ flipbook, replay, paper, drawReplayFrame }) {
       console.error(error);
       result = error.message;
     }
+    // Before the result is shown, as the message is cleared when a replay stops.
+    replay.stop();
     saving = false;
     render();
     if (result) message.textContent = result;
@@ -182,11 +184,11 @@ function setupPlayer({ flipbook, replay, paper, drawReplayFrame }) {
     save('flipbook', { frameRate, frameCount, drawFrame });
   });
 
-  saveReplay.addEventListener('click', async () => {
+  saveReplay.addEventListener('click', () => {
     flipbook.pause();
     replay.stop();
     replay.start('saving');
-    await save(
+    save(
       'replay',
       {
         frameRate: VIDEO_FRAME_RATE,
@@ -198,7 +200,6 @@ function setupPlayer({ flipbook, replay, paper, drawReplayFrame }) {
       },
       ' Click the desk to cancel.',
     );
-    replay.stop();
   });
 }
 

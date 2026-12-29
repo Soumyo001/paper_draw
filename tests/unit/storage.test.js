@@ -1,0 +1,208 @@
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { Storage } from '../../src/storage.js';
+import { createLayers, drawStroke, fingerprint, wait } from './helpers.js';
+
+const DATABASE = 'paper-draw';
+const connections = [];
+let locks;
+
+beforeEach(async () => {
+  await done(indexedDB.deleteDatabase(DATABASE));
+  const open = indexedDB.open.bind(indexedDB);
+  vi.spyOn(indexedDB, 'open').mockImplementation((...args) => {
+    const request = open(...args);
+    request.addEventListener('success', () => connections.push(request.result));
+    return request;
+  });
+  // A page keeps its lock until it is closed, so only one test can use the real ones.
+  locks = vi.spyOn(navigator, 'locks', 'get').mockReturnValue(undefined);
+});
+
+afterEach(async () => {
+  for (const connection of connections.splice(0)) connection.close();
+  await done(indexedDB.deleteDatabase(DATABASE));
+});
+
+const done = (request) =>
+  new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+
+async function start(layers = createLayers()) {
+  const storage = new Storage();
+  await storage.start(layers);
+  return { storage, layers };
+}
+
+/** What a page that is opened now would show. */
+const reload = async () => (await start()).layers;
+
+async function editDatabase(change) {
+  const transaction = connections.at(-1).transaction(['desk', 'layers'], 'readwrite');
+  const result = change(transaction.objectStore('layers'), transaction.objectStore('desk'));
+  await new Promise((resolve) => (transaction.oncomplete = resolve));
+  return result;
+}
+
+const pause = () => wait(400);
+
+function hidePage() {
+  vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+  document.dispatchEvent(new Event('visibilitychange'));
+}
+
+describe('saved layers', () => {
+  test('come back the way they were', async () => {
+    const { layers } = await start();
+    layers.addSecret();
+    drawStroke(layers.active, 'red', [0.1, 0.1], [0.9, 0.9]);
+    drawStroke(layers.active, 'secret', [0.1, 0.5], [0.9, 0.5]);
+    drawStroke(layers.active, 'finger', [0.5, 0.4], [0.5, 0.6], { strength: 0.7 });
+    layers.active.strokes.push({ tool: 'red', marks: [] });
+    layers.rename(layers.active, 'Sky');
+    layers.add();
+    await pause();
+
+    const copy = await reload();
+    expect(copy.layers.map(({ name }) => name)).toEqual(['Sky', 'Layer 2', 'Layer 3', 'Layer 4']);
+    expect(copy.active).toBe(copy.layers[3]);
+    expect(fingerprint(copy.layers[0])).toBe(fingerprint(layers.layers[0]));
+    expect(fingerprint(copy.layers[0].secret)).toBe(fingerprint(layers.layers[0].secret));
+    expect(copy.layers[0].strokes).toHaveLength(3);
+    copy.add();
+    expect(copy.active.name).toBe('Layer 5');
+  });
+
+  test('are only written if they changed', async () => {
+    const { layers } = await start();
+    drawStroke(layers.active, 'red', [0.1, 0.1], [0.9, 0.9]);
+    layers.markPainted();
+    await pause();
+    const put = vi.spyOn(IDBObjectStore.prototype, 'put');
+    drawStroke(layers.active, 'blue', [0.1, 0.1], [0.9, 0.9]);
+    layers.markPainted();
+    await pause();
+    const written = put.mock.calls.filter(([value]) => value.strokes);
+    expect(written).toHaveLength(1);
+    expect(written[0][0].strokes.map(({ tool }) => tool)).toEqual(['red', 'blue']);
+  });
+
+  test('grow with a stroke that was saved halfway', async () => {
+    const { layers } = await start();
+    const stroke = drawStroke(layers.active, 'red', [0.1, 0.1], [0.2, 0.2]);
+    layers.markPainted();
+    await pause();
+    stroke.marks.push(...stroke.marks);
+    layers.markPainted();
+    await pause();
+    expect((await reload()).active.strokes[0].marks).toHaveLength(40);
+  });
+
+  test('are deleted with the layer, and saved again when it returns', async () => {
+    const { layers } = await start();
+    const [first] = layers.layers;
+    layers.markPainted();
+    await pause();
+    layers.remove(first);
+    await pause();
+    expect((await reload()).layers).toHaveLength(2);
+    layers.restore(first, 0);
+    await pause();
+    expect((await reload()).layers.map(({ name }) => name)).toEqual(['Layer 1', 'Layer 2', 'Layer 3']);
+  });
+
+  test('that are missing are skipped', async () => {
+    const { layers } = await start();
+    layers.select(layers.layers[2]);
+    await pause();
+    await editDatabase((store) => store.delete(1));
+    const copy = await reload();
+    expect(copy.layers.map(({ name }) => name)).toEqual(['Layer 2', 'Layer 3']);
+    expect(copy.active).toBe(copy.layers[0]);
+  });
+
+  test('that are all missing leave a fresh desk', async () => {
+    const { layers } = await start();
+    layers.markPainted();
+    await pause();
+    await editDatabase((store) => store.clear());
+    expect((await reload()).layers).toHaveLength(3);
+  });
+});
+
+describe('saving', () => {
+  test('does not wait forever while someone keeps drawing', async () => {
+    const { layers } = await start();
+    const put = vi.spyOn(IDBObjectStore.prototype, 'put');
+    let now = Date.now();
+    vi.spyOn(Date, 'now').mockImplementation(() => now);
+    layers.markPainted();
+    now += 6000;
+    layers.markPainted();
+    await wait(50);
+    expect(put).toHaveBeenCalled();
+  });
+
+  test.each([
+    ['is hidden', hidePage],
+    ['is closed', () => window.dispatchEvent(new Event('pagehide'))],
+  ])('happens at once when the page %s', async (_, leave) => {
+    const { layers } = await start();
+    const put = vi.spyOn(IDBObjectStore.prototype, 'put');
+    leave();
+    expect(put).not.toHaveBeenCalled();
+    layers.markPainted();
+    leave();
+    expect(put).toHaveBeenCalled();
+    await wait(50);
+  });
+
+  test('does not hurry when the page is shown again', async () => {
+    const { layers } = await start();
+    const put = vi.spyOn(IDBObjectStore.prototype, 'put');
+    layers.markPainted();
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(put).not.toHaveBeenCalled();
+  });
+
+  test('that failed is reported, and made up for later', async () => {
+    const { layers, storage } = await start();
+    const report = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const commit = vi.spyOn(IDBTransaction.prototype, 'commit').mockImplementation(function () {
+      this.abort();
+    });
+    drawStroke(layers.active, 'red', [0.1, 0.1], [0.9, 0.9]);
+    layers.markPainted();
+    await pause();
+    expect(storage.state).toBe('failed');
+    expect(report).toHaveBeenCalled();
+
+    commit.mockRestore();
+    layers.markPainted();
+    await pause();
+    expect(storage.state).toBe('saved');
+    expect((await reload()).active.strokes).toHaveLength(1);
+  });
+});
+
+describe('the database', () => {
+  test('may be refused by the browser', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    indexedDB.open.mockImplementation(() => {
+      const request = { error: new Error('Not allowed') };
+      setTimeout(() => request.onerror());
+      return request;
+    });
+    const { storage } = await start();
+    expect(storage.state).toBe('failed');
+  });
+
+  test('is only used by the first tab', async () => {
+    locks.mockRestore();
+    const first = await start();
+    const second = await start();
+    expect(first.storage.state).toBe('saved');
+    expect(second.storage.state).toBe('elsewhere');
+  });
+});
