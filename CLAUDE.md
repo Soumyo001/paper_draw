@@ -67,8 +67,9 @@ checked and what wasn't.
   canvas would stretch the ink. Brush sizes are given for a 1024px wide drawing and scaled.
 - **Fade ink to the transparent version of its own colour**, never to transparent black, which turns
   slow strokes nearly black.
-- **The left button and a single finger belong to drawing.** The right button orbits, two
-  fingers zoom and pan (`mouseButtons` and `touches` in `stage.js`). A finger's first moves are held
+- **The left button and a finger on the paper belong to drawing.** The right button orbits, two
+  fingers zoom and pan (`mouseButtons` and `touches` in `stage.js`). A finger orbits when it starts beside
+  the paper, or when there is no tool in hand and no wet ink to smudge (`turnWithOneFinger`). A finger's first moves are held
   back briefly in `drawing.js`, so a pinch leaves no ink; they must still be drawn if it was a flick.
 - **Everything clickable on the desk has a label**: add it to `things` for `hints.js`.
 - **Small screens** (the `max-width: 700px` / `max-height: 480px` query in `style.css`) hide panels behind

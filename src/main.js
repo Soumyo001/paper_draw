@@ -58,7 +58,20 @@ try {
   }
 
   setupUI({ canvas, layers, paper, toolbox, bin, flipbook, replay, light, sound, plane, history, storage, drawReplayFrame });
-  enableDrawing({ canvas, camera: stage.camera, paper, layers, toolbox, bin, light, flipbook, replay, sound, history });
+  enableDrawing({
+    canvas,
+    camera: stage.camera,
+    paper,
+    layers,
+    toolbox,
+    bin,
+    light,
+    flipbook,
+    replay,
+    sound,
+    history,
+    turnWithOneFinger: stage.turnWithOneFinger,
+  });
   setupHints({
     canvas,
     camera: stage.camera,
