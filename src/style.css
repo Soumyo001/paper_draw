@@ -469,25 +469,25 @@ body {
       }
     }
 
-    button:not([data-ink='']) {
+    button:not([data-tool='eraser']) {
       width: 44px;
       border: 0;
       border-radius: 50%;
     }
 
-    [data-ink='red'] {
+    [data-tool='red'] {
       background: red;
     }
 
-    [data-ink='green'] {
+    [data-tool='green'] {
       background: green;
     }
 
-    [data-ink='blue'] {
+    [data-tool='blue'] {
       background: blue;
     }
 
-    [data-ink='black'] {
+    [data-tool='black'] {
       background: black;
     }
   }

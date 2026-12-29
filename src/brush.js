@@ -1,9 +1,14 @@
 import { Color, MathUtils } from 'three';
 
 // Brush sizes below are in pixels of a 1024px wide drawing.
-const REFERENCE_WIDTH = 1024;
+export const REFERENCE_WIDTH = 1024;
 const INK_SPACING = 0.5;
-const ERASER_RADIUS = 20;
+export const ERASER_RADIUS = 20;
+export const FINGER_RADIUS = 16;
+const SMUDGE_SPACING = 2;
+
+/** The faster the pen moves, the thinner the line. */
+export const inkRadius = (speed) => MathUtils.clamp(6 / (speed + 1), 1.5, 4);
 
 /** Stamps a soft round dab at regular intervals between two UV coordinates. */
 function stampLine({ canvas, ctx }, from, to, { radius, core, spacing, color = 'black', alpha = 1, erase = false }) {
@@ -36,17 +41,94 @@ function stampLine({ canvas, ctx }, from, to, { radius, core, spacing, color = '
   ctx.restore();
 }
 
+/** How firmly each pixel under a fingertip is rubbed, from 1 in the middle to 0 at the edge. */
+function fingertip(radius) {
+  const size = radius * 2;
+  return Float32Array.from({ length: size * size }, (_, i) => {
+    const distance = Math.hypot((i % size) + 0.5 - radius, Math.floor(i / size) + 0.5 - radius);
+    return 1 - MathUtils.smoothstep(distance, radius * 0.3, radius);
+  });
+}
+const fingertips = new Map();
+
 /**
- * Paints one mark, a short piece of a stroke: `{ from, to, speed }` with UV coordinates
- * and the speed in world units per second. Painting the same marks in the same order
- * always gives the same drawing.
+ * Drags what lies under a finger along with it, taking a little of it away.
+ *
+ * This is calculated by hand because a finger passes over the same spot hundreds of
+ * times. Canvas drawing rounds on every pass, which would slowly turn ink black.
  */
-export function paintMark(layer, ink, { from, to, speed }) {
-  if (ink) {
-    // The faster the pen moves, the thinner the line.
-    const radius = MathUtils.clamp(6 / (speed + 1), 1.5, 4);
-    stampLine(layer, from, to, { radius, core: Math.max(1 / radius, 0.15), spacing: INK_SPACING, color: ink });
-  } else {
+function smudgeLine({ canvas, ctx }, from, to, strength) {
+  const scale = canvas.width / REFERENCE_WIDTH;
+  const r = Math.round(FINGER_RADIUS * scale);
+  const size = r * 2;
+  if (!fingertips.has(r)) fingertips.set(r, fingertip(r));
+  const mask = fingertips.get(r);
+
+  const x0 = from.x * canvas.width;
+  const y0 = (1 - from.y) * canvas.height;
+  const dx = to.x * canvas.width - x0;
+  const dy = (1 - to.y) * canvas.height - y0;
+
+  const left = Math.floor(Math.min(x0, x0 + dx)) - r - 1;
+  const top = Math.floor(Math.min(y0, y0 + dy)) - r - 1;
+  const width = Math.ceil(Math.abs(dx)) + size + 3;
+  const height = Math.ceil(Math.abs(dy)) + size + 3;
+  const image = ctx.getImageData(left, top, width, height);
+
+  // Colours are multiplied by their opacity while mixing, so clear pixels have no say.
+  const pixels = Float32Array.from(image.data);
+  for (let i = 0; i < pixels.length; i += 4) {
+    const opacity = pixels[i + 3] / 255;
+    for (let c = 0; c < 3; c++) pixels[i + c] *= opacity;
+  }
+
+  const lifted = new Float32Array(size * size * 4);
+  const corner = (t) => {
+    const x = Math.round(x0 + dx * t) - r - left;
+    const y = Math.round(y0 + dy * t) - r - top;
+    return (y * width + x) * 4;
+  };
+
+  const steps = Math.max(1, Math.round(Math.hypot(dx, dy) / (SMUDGE_SPACING * scale)));
+  for (let step = 0; step < steps; step++) {
+    const here = corner(step / steps);
+    const next = corner((step + 1) / steps);
+
+    for (let k = 0; k < mask.length; k++) {
+      const i = here + (Math.floor(k / size) * width + (k % size)) * 4;
+      for (let c = 0; c < 4; c++) {
+        const amount = pixels[i + c] * mask[k] * strength;
+        lifted[k * 4 + c] = amount * 0.88;
+        pixels[i + c] -= amount * 0.3;
+      }
+    }
+    for (let k = 0; k < mask.length; k++) {
+      const i = next + (Math.floor(k / size) * width + (k % size)) * 4;
+      const uncovered = 1 - lifted[k * 4 + 3] / 255;
+      for (let c = 0; c < 4; c++) pixels[i + c] = lifted[k * 4 + c] + pixels[i + c] * uncovered;
+    }
+  }
+
+  // `image.data` rounds to the nearest whole number by itself.
+  for (let i = 0; i < pixels.length; i += 4) {
+    const opacity = pixels[i + 3] / 255;
+    for (let c = 0; c < 3; c++) image.data[i + c] = opacity && pixels[i + c] / opacity;
+    image.data[i + 3] = pixels[i + 3];
+  }
+  ctx.putImageData(image, left, top);
+}
+
+/**
+ * Paints one mark, a short piece of a stroke, with UV coordinates `from` and `to`:
+ *  - ink and eraser marks have a `speed` in world units per second
+ *  - finger marks have the `strength` of the smudge, from 0 to 1
+ * `tool` is 'eraser', 'finger' or the colour of a pen. Painting the same marks in the
+ * same order always gives the same drawing.
+ */
+export function paintMark(layer, tool, { from, to, speed, strength }) {
+  if (tool === 'finger') {
+    smudgeLine(layer, from, to, strength);
+  } else if (tool === 'eraser') {
     // The faster the eraser moves, the less it removes.
     const pressure = MathUtils.clamp(1.2 - speed / 50, 0.1, 1);
     stampLine(layer, from, to, {
@@ -56,5 +138,8 @@ export function paintMark(layer, ink, { from, to, speed }) {
       alpha: pressure,
       erase: true,
     });
+  } else {
+    const radius = inkRadius(speed);
+    stampLine(layer, from, to, { radius, core: Math.max(1 / radius, 0.15), spacing: INK_SPACING, color: tool });
   }
 }

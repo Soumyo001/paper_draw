@@ -25,10 +25,12 @@ export class LayerStack extends EventTarget {
       name: `Layer ${++this.#created}`,
       canvas,
       ctx: canvas.getContext('2d'),
-      /** Everything drawn since the layer was last cleared; `ink` is null for the eraser. */
+      /** Everything done since the layer was last cleared, as `{ tool, marks }`; see `paintMark`. */
       strokes: [],
+      /** Ink that hasn't dried yet; see `wet.js`. */
+      wet: [],
       get hasInk() {
-        return this.strokes.some(({ ink, marks }) => ink && marks.length > 0);
+        return this.strokes.some(({ tool, marks }) => tool !== 'eraser' && tool !== 'finger' && marks.length > 0);
       },
     };
     this.layers.push(layer);
@@ -57,6 +59,7 @@ export class LayerStack extends EventTarget {
     const { canvas, ctx } = this.active;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     this.active.strokes = [];
+    this.active.wet = [];
     this.markPainted();
   }
 

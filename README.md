@@ -34,6 +34,8 @@ and wobbles as it moves, the light comes from a window on the left, and the pape
 
 - 🖊 **Real pens** — red, green, blue and black, taken from the holder and put back by hand.
 - ✒️ **Ink that follows your hand** — move slowly for a thick line and quickly for a thin one.
+- 💧 **Wet ink** — fresh ink shines and takes about 8 seconds to dry. Put the pen back and rub it with
+  your finger or the mouse to smudge it.
 - 🧽 **An eraser that fades** — rub slowly to clear the ink, or sweep quickly to soften it.
 - 📄 **Layers** — keep several separate drawings and switch between them; add, rename, clear or delete them.
 - 🎞 **Flipbook** — play your layers as pages, up to 24 a second. Onion skin shows the previous page
@@ -61,6 +63,10 @@ and wobbles as it moves, the light comes from a window on the left, and the pape
   <img src="docs/phone.jpg" alt="The phone layout: the whole desk, drawing zoomed in, and the layers panel" width="720" />
 </p>
 
+<p align="center">
+  <img src="docs/wet-ink.jpg" alt="A wet, shiny red line, smudged downwards in two places" width="720" />
+</p>
+
 ## Controls
 
 The start page lists the main ones; reopen it with **Menu** in the tools panel.
@@ -71,6 +77,7 @@ The start page lists the main ones; reopen it with **Menu** in the tools panel.
 | Click the holder | Put the pen back |
 | Click the eraser | Pick it up or put it back |
 | Left drag / one finger | Draw or erase |
+| Rub fresh ink with no tool in hand | Smudge it |
 | Right drag | Orbit the camera |
 | Middle drag / two fingers | Pan |
 | Wheel / pinch | Zoom |
@@ -84,7 +91,7 @@ Built one at a time:
 
 - [x] **Flipbook** — turn layers into pages, play them as an animation and save it as a video
 - [x] **Drawing replay** — the pen redraws your picture stroke by stroke, ready to share as a video
-- [ ] **Wet ink** — fresh ink stays wet for a few seconds and smudges when rubbed
+- [x] **Wet ink** — fresh ink stays wet for a few seconds and smudges when rubbed
 - [ ] **Crumple and throw** — a deleted layer is crumpled into a bin; take it back out to undo
 - [ ] **Secret ink** — an invisible pen that only shows under a UV lamp
 - [ ] **Living desk** — light that follows the time of day, a lamp at night, and the scratch of the pen
@@ -124,6 +131,7 @@ src/
   layers.js     layer state
   tools.js      pens, holder, eraser and its tray
   brush.js      ink and eraser strokes
+  wet.js        which ink is still wet, its shine, and how it smudges
   drawing.js    pointer input
   flipbook.js   plays the layers as pages
   replay.js     lets the pens draw a layer again
