@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { inkRadius } from '../../src/brush.js';
+import { inkRadius } from '../../src/pressure.js';
 import { isPacked, pack, unpack } from '../../src/share.js';
 import { repaint } from '../../src/repaint.js';
 import { createLayers, drawStroke, lineMarks, pixel } from './helpers.js';
