@@ -91,23 +91,46 @@ function setupToolsPanel(layers, paper) {
   });
 }
 
-function setupFlipbookPanel(flipbook, paper) {
+const VIDEO_FRAME_RATE = 30;
+
+function setupPlayer({ flipbook, replay, paper, drawReplayFrame }) {
   const play = $('#play');
-  const save = $('#save-video');
-  const message = $('#flipbook-message');
+  const saveFlipbook = $('#save-flipbook');
+  const replayButton = $('#replay');
+  const saveReplay = $('#save-replay');
+  const message = $('#player-message');
   let saving = false;
 
   function render() {
-    play.disabled = !flipbook.ready;
+    play.disabled = !flipbook.ready || saving;
     play.classList.toggle('playing', flipbook.playing);
     $('span', play).textContent = flipbook.playing ? 'Pause' : 'Play';
-    save.disabled = saving || !flipbook.ready;
-    if (!saving) message.textContent = flipbook.ready ? '' : 'Draw on two layers to bring them to life.';
+    saveFlipbook.disabled = !flipbook.ready || saving;
+
+    replayButton.disabled = !replay.ready || saving;
+    replayButton.classList.toggle('playing', replay.mode === 'playing');
+    $('span', replayButton).textContent = replay.mode === 'playing' ? 'Stop' : 'Replay';
+    saveReplay.disabled = !replay.ready || saving;
+
+    if (saving) return;
+    const idle = !replay.ready && !flipbook.ready;
+    message.textContent = idle ? 'Draw something to replay it. Draw on two layers for a flipbook.' : '';
   }
   flipbook.addEventListener('change', render);
+  replay.addEventListener('change', render);
   render();
 
-  play.addEventListener('click', () => (flipbook.playing ? flipbook.pause() : flipbook.play()));
+  play.addEventListener('click', () => {
+    if (flipbook.playing) return flipbook.pause();
+    replay.stop();
+    flipbook.play();
+  });
+
+  replayButton.addEventListener('click', () => {
+    if (replay.mode) return replay.stop();
+    flipbook.pause();
+    replay.start();
+  });
 
   const speed = $('#speed');
   speed.value = flipbook.speed;
@@ -120,32 +143,56 @@ function setupFlipbookPanel(flipbook, paper) {
 
   $('#onion-skin').addEventListener('change', ({ target }) => (flipbook.onionSkin = target.checked));
 
-  save.addEventListener('click', async () => {
+  async function save(name, film, hint = '') {
     saving = true;
     render();
-    let failure = '';
+    let result = '';
     try {
       // The encoder is large and rarely needed, so it's loaded on demand.
       const { createVideo } = await import('./video.js');
-      const { blob, extension } = await createVideo({
-        pages: flipbook.pages,
-        speed: flipbook.speed,
-        drawPage: paper.drawPage,
-        onProgress: (fraction) => (message.textContent = `Saving video… ${Math.round(fraction * 100)}%`),
+      const video = await createVideo({
+        ...film,
+        onProgress: (fraction) => (message.textContent = `Saving video… ${Math.round(fraction * 100)}%${hint}`),
       });
-      download(blob, `flipbook.${extension}`);
+      if (video) download(video.blob, `${name}.${video.extension}`);
+      else result = 'Saving was cancelled.';
     } catch (error) {
       console.error(error);
-      failure = error.message;
+      result = error.message;
     }
     saving = false;
     render();
-    if (failure) message.textContent = failure;
+    if (result) message.textContent = result;
+  }
+
+  saveFlipbook.addEventListener('click', () => {
+    const { frameRate, frameCount, pageAt } = flipbook.film;
+    const drawFrame = (ctx, i, width, height) => paper.drawPage(ctx, pageAt(i), width, height);
+    save('flipbook', { frameRate, frameCount, drawFrame });
+  });
+
+  saveReplay.addEventListener('click', async () => {
+    flipbook.pause();
+    replay.stop();
+    replay.start('saving');
+    await save(
+      'replay',
+      {
+        frameRate: VIDEO_FRAME_RATE,
+        frameCount: Math.ceil(replay.videoSeconds * VIDEO_FRAME_RATE),
+        drawFrame(ctx, i, width, height) {
+          if (replay.mode !== 'saving') return false;
+          drawReplayFrame(ctx, i / VIDEO_FRAME_RATE, width, height);
+        },
+      },
+      ' Click the desk to cancel.',
+    );
+    replay.stop();
   });
 }
 
-export function setupUI({ layers, paper, flipbook }) {
+export function setupUI({ layers, paper, flipbook, replay, drawReplayFrame }) {
   setupLayerPanel(layers);
   setupToolsPanel(layers, paper);
-  setupFlipbookPanel(flipbook, paper);
+  setupPlayer({ flipbook, replay, paper, drawReplayFrame });
 }

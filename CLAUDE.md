@@ -15,14 +15,15 @@ Modules don't reach for each other through globals; what they need is passed in.
 - **Scene** — `stage.js` (renderer, camera, light, orbit controls), `desk.js`, `paper.js`,
   `tools.js` (pens, holder, eraser, tray), `title.js`.
 - **Input** — `drawing.js`: turns pointer events into tool changes and strokes.
-- **Flipbook** — `flipbook.js` steps through the layers from the render loop; `video.js` encodes them
-  with Mediabunny and is imported on demand, so keep it out of the main bundle.
+- **Playback** — `flipbook.js` steps through the layers from the render loop. `replay.js` plans a
+  timeline from a layer's strokes, moves the tools and paints on its own canvas. `video.js` encodes
+  frames with Mediabunny and is imported on demand, so keep it out of the main bundle.
 - **Interface** — `ui.js` (layers and tools panels), `menu.js` (start page). Markup lives in
   `index.html` and styling in `style.css`; don't build static markup or inline styles in JS.
 
 **How a stroke flows:** pointer event → `drawing.js` raycasts the paper to a UV → the tool in hand
-(`Pen` or `Eraser`, same interface: `pickUp`, `putBack`, `press`, `move`, `release`) → `brush.js`
-paints the layer's canvas → `layers.markPainted()` → `Paper.update()` composites and uploads the
+(`Pen` or `Eraser`, same interface: `pickUp`, `putBack`, `press`, `move`, `release`), which
+returns its speed → a mark is recorded in `layer.strokes` and painted by `paintMark` in `brush.js` → `layers.markPainted()` → `Paper.update()` composites and uploads the
 texture on the next frame.
 
 **The one rule for speed:** pointer events may fire far more often than frames. They paint small
@@ -60,7 +61,10 @@ checked and what wasn't.
 - **Colour:** textures holding colours need `colorSpace = SRGBColorSpace`; normal and roughness maps
   must not have it.
 - **At least one layer always exists**, and `layers.active` is always one of them.
-- **`layer.hasInk`** decides which layers count as flipbook pages. `brush.js` sets it, clearing resets it.
+- **Everything painted on a layer must also be recorded in `layer.strokes`**, and `paintMark` must stay
+  deterministic (no randomness, no clock). Otherwise a replay ends in a different drawing.
+- **A replay never touches the layer.** Any change to the layers stops it.
+- **`layer.hasInk`** follows from the strokes and decides which layers count as flipbook pages.
 - **The layers panel must not cover the pen holder** in the opening view. That's why it is compact
   and scrolls after five rows.
 - **Load files from `public/` through `import.meta.env.BASE_URL`** (see `assets.js`), so the app also

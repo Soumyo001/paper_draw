@@ -36,21 +36,25 @@ function stampLine({ canvas, ctx }, from, to, { radius, core, spacing, color = '
   ctx.restore();
 }
 
-/** Draws ink; the faster the pen moves (in world units/s), the thinner the line. */
-export function drawInk(layer, from, to, { color, speed }) {
-  layer.hasInk = true;
-  const radius = MathUtils.clamp(6 / (speed + 1), 1.5, 4);
-  stampLine(layer, from, to, { radius, core: Math.max(1 / radius, 0.15), spacing: INK_SPACING, color });
-}
-
-/** Fades ink out; the faster the eraser moves, the less it removes. */
-export function eraseInk(layer, from, to, { speed }) {
-  const pressure = MathUtils.clamp(1.2 - speed / 50, 0.1, 1);
-  stampLine(layer, from, to, {
-    radius: ERASER_RADIUS,
-    core: 0.1,
-    spacing: ERASER_RADIUS / 2,
-    alpha: pressure,
-    erase: true,
-  });
+/**
+ * Paints one mark, a short piece of a stroke: `{ from, to, speed }` with UV coordinates
+ * and the speed in world units per second. Painting the same marks in the same order
+ * always gives the same drawing.
+ */
+export function paintMark(layer, ink, { from, to, speed }) {
+  if (ink) {
+    // The faster the pen moves, the thinner the line.
+    const radius = MathUtils.clamp(6 / (speed + 1), 1.5, 4);
+    stampLine(layer, from, to, { radius, core: Math.max(1 / radius, 0.15), spacing: INK_SPACING, color: ink });
+  } else {
+    // The faster the eraser moves, the less it removes.
+    const pressure = MathUtils.clamp(1.2 - speed / 50, 0.1, 1);
+    stampLine(layer, from, to, {
+      radius: ERASER_RADIUS,
+      core: 0.1,
+      spacing: ERASER_RADIUS / 2,
+      alpha: pressure,
+      erase: true,
+    });
+  }
 }

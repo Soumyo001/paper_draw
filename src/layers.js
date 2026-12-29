@@ -21,7 +21,16 @@ export class LayerStack extends EventTarget {
 
   #create() {
     const canvas = Object.assign(document.createElement('canvas'), this.#size);
-    const layer = { name: `Layer ${++this.#created}`, canvas, ctx: canvas.getContext('2d'), hasInk: false };
+    const layer = {
+      name: `Layer ${++this.#created}`,
+      canvas,
+      ctx: canvas.getContext('2d'),
+      /** Everything drawn since the layer was last cleared; `ink` is null for the eraser. */
+      strokes: [],
+      get hasInk() {
+        return this.strokes.some(({ ink, marks }) => ink && marks.length > 0);
+      },
+    };
     this.layers.push(layer);
     return layer;
   }
@@ -47,7 +56,7 @@ export class LayerStack extends EventTarget {
   clearActive() {
     const { canvas, ctx } = this.active;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    this.active.hasInk = false;
+    this.active.strokes = [];
     this.markPainted();
   }
 

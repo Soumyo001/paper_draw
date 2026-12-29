@@ -37,7 +37,9 @@ and wobbles as it moves, the light comes from a window on the left, and the pape
 - 🧽 **An eraser that fades** — rub slowly to clear the ink, or sweep quickly to soften it.
 - 📄 **Layers** — keep several separate drawings and switch between them; add, rename, clear or delete them.
 - 🎞 **Flipbook** — play your layers as pages, up to 24 a second. Onion skin shows the previous page
-  faintly so you can trace it, and **Save video** gives you a file to share.
+  faintly so you can trace it, and **Save flipbook** gives you a video to share.
+- ⏪ **Replay** — watch the pens draw your layer again, stroke by stroke, swapping colours at the
+  holder. Long drawings become a 15-second time-lapse, and **Save replay** films it as a video.
 - 🖼 **Export** — save a drawing on its paper as PNG or JPG, from 2048×1434 up to 8192×5736 pixels.
 - 🎥 **Look around** — orbit, pan and zoom around the desk.
 - 🪵 **A warm desk** — oak, soft shadows, and pens that catch the light.
@@ -48,6 +50,10 @@ and wobbles as it moves, the light comes from a window on the left, and the pape
 
 <p align="center">
   <img src="docs/flipbook.jpg" alt="The flipbook bar, with the previous page showing faintly under the current one" width="720" />
+</p>
+
+<p align="center">
+  <img src="docs/replay.jpg" alt="A replay in progress: the red pen starting its line by itself" width="720" />
 </p>
 
 ## Controls
@@ -72,7 +78,7 @@ The start page lists the main ones; reopen it with **Menu** in the tools panel.
 Built one at a time:
 
 - [x] **Flipbook** — turn layers into pages, play them as an animation and save it as a video
-- [ ] **Drawing replay** — the pen redraws your picture stroke by stroke, ready to share as a video
+- [x] **Drawing replay** — the pen redraws your picture stroke by stroke, ready to share as a video
 - [ ] **Wet ink** — fresh ink stays wet for a few seconds and smudges when rubbed
 - [ ] **Crumple and throw** — a deleted layer is crumpled into a bin; take it back out to undo
 - [ ] **Secret ink** — an invisible pen that only shows under a UV lamp
@@ -115,7 +121,8 @@ src/
   brush.js      ink and eraser strokes
   drawing.js    pointer input
   flipbook.js   plays the layers as pages
-  video.js      encodes a flipbook as a video, loaded on demand
+  replay.js     lets the pens draw a layer again
+  video.js      encodes videos, loaded on demand
   menu.js       start page
   title.js      floating title
   ui.js         layers and tools panels

@@ -39,20 +39,32 @@
       <button id="open-menu" type="button">Menu</button>
     </aside>
 
-    <section class="panel flipbook" aria-label="Flipbook">
-      <button id="play" class="primary" type="button">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path class="play-icon" d="M7 4l13 8-13 8z" />
-          <path class="pause-icon" d="M6 4h4v16H6zM14 4h4v16h-4z" />
-        </svg>
-        <span>Play</span>
-      </button>
-      <label>Speed <input id="speed" type="range" min="1" max="24" /> <output id="speed-value" for="speed"></output></label>
-      <label title="Show the previous layer faintly, to trace from">
-        <input id="onion-skin" type="checkbox" /> Onion skin
-      </label>
-      <button id="save-video" type="button">Save video</button>
-      <p id="flipbook-message" role="status"></p>
+    <section class="panel player" aria-label="Playback">
+      <div role="group" aria-label="Flipbook">
+        <button id="play" class="primary" type="button" title="Play the layers as pages">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path class="play-icon" d="M7 4l13 8-13 8z" />
+            <path class="pause-icon" d="M6 4h4v16H6zM14 4h4v16h-4z" />
+          </svg>
+          <span>Play</span>
+        </button>
+        <label>Speed <input id="speed" type="range" min="1" max="24" /> <output id="speed-value" for="speed"></output></label>
+        <label title="Show the previous layer faintly, to trace from">
+          <input id="onion-skin" type="checkbox" /> Onion skin
+        </label>
+        <button id="save-flipbook" type="button">Save flipbook</button>
+      </div>
+      <div role="group" aria-label="Replay">
+        <button id="replay" class="primary" type="button" title="Watch this layer being drawn again">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path class="play-icon" d="M7 4l13 8-13 8z" />
+            <path class="pause-icon" d="M6 6h12v12H6z" />
+          </svg>
+          <span>Replay</span>
+        </button>
+        <button id="save-replay" type="button">Save replay</button>
+      </div>
+      <p id="player-message" role="status"></p>
     </section>
 
     <main id="menu" hidden>

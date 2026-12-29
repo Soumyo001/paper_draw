@@ -13,10 +13,14 @@ const SPARE_SHEETS = [
 /** Pixel size of a drawing. It has the sheet's proportions, so ink isn't stretched. */
 export const RESOLUTION = { width: 2048, height: Math.round((2048 * HEIGHT) / WIDTH) };
 
+/** The point in the scene at a UV coordinate of the sheet. */
+export const uvToPoint = ({ x, y }) => new THREE.Vector3((x - 0.5) * WIDTH, 0, (0.5 - y) * HEIGHT);
+
 /** The sheet of paper, textured with the paper photo and the active layer on top. */
 export class Paper {
   #image;
   #layers;
+  #shown = null;
   #background;
   #ctx;
   #texture;
@@ -61,19 +65,22 @@ export class Paper {
 
   /**
    * Uploads the drawing to the GPU, at most once per frame and only if it changed.
-   * The `ghost` layer, if any, shows through faintly.
+   * The `ghost` layer, if any, shows through faintly. A `replay` canvas is shown
+   * instead of the layers and is taken to change every frame.
    */
-  update(ghost) {
-    if (!this.#dirty && ghost === this.#ghost) return;
+  update({ ghost, replay }) {
+    const shown = replay ?? this.#layers.active.canvas;
+    if (!this.#dirty && !replay && ghost === this.#ghost && shown === this.#shown) return;
     this.#dirty = false;
     this.#ghost = ghost;
+    this.#shown = shown;
     this.#ctx.drawImage(this.#background, 0, 0);
-    if (ghost) {
+    if (ghost && !replay) {
       this.#ctx.globalAlpha = GHOST_OPACITY;
       this.#ctx.drawImage(ghost.canvas, 0, 0);
       this.#ctx.globalAlpha = 1;
     }
-    this.#ctx.drawImage(this.#layers.active.canvas, 0, 0);
+    this.#ctx.drawImage(shown, 0, 0);
     this.#texture.needsUpdate = true;
   }
 

@@ -5,6 +5,7 @@ import { Flipbook } from './flipbook.js';
 import { LayerStack } from './layers.js';
 import { Paper, RESOLUTION } from './paper.js';
 import { setupMenu } from './menu.js';
+import { Replay } from './replay.js';
 import { createStage } from './stage.js';
 import { FloatingTitle } from './title.js';
 import { Toolbox } from './tools.js';
@@ -21,15 +22,25 @@ try {
   const paper = new Paper(assets.paperImage, layers);
   const flipbook = new Flipbook(layers);
   const toolbox = new Toolbox(assets);
+  const replay = new Replay(layers, toolbox);
   const title = new FloatingTitle(assets.font);
   stage.scene.add(createDesk(assets.desk), paper.group, toolbox.group, title.mesh);
 
-  setupUI({ layers, paper, flipbook });
-  enableDrawing({ canvas, camera: stage.camera, paper, layers, toolbox, flipbook });
+  const updatePaper = () => paper.update({ ghost: flipbook.ghost, replay: replay.canvas });
+
+  function drawReplayFrame(ctx, seconds, width, height) {
+    replay.seek(seconds);
+    updatePaper();
+    stage.capture(ctx, width, height);
+  }
+
+  setupUI({ layers, paper, flipbook, replay, drawReplayFrame });
+  enableDrawing({ canvas, camera: stage.camera, paper, layers, toolbox, flipbook, replay });
 
   stage.start((seconds) => {
     flipbook.update(seconds);
-    paper.update(flipbook.ghost);
+    replay.update(seconds);
+    updatePaper();
     title.update(seconds);
   });
   setupMenu(stage);
