@@ -16,6 +16,8 @@ npm run dev
 
 ## Controls
 
+The start page lists these too; reopen it with **Menu** in the tools panel.
+
 | Input | Action |
 | --- | --- |
 | Click a pen | Pick it up |
@@ -25,9 +27,9 @@ npm run dev
 | Right drag / two fingers | Orbit the camera |
 | Middle drag | Pan |
 | Wheel / pinch | Zoom |
+| Double-click a layer | Rename it |
 | ← / → | Tilt the floating title |
 
-| Double-click a layer | Rename it |
 ## Code
 
 | File | Purpose |
@@ -39,6 +41,7 @@ npm run dev
 | `src/tools.js` | Pens, holder and eraser |
 | `src/brush.js` | Ink and eraser strokes |
 | `src/drawing.js` | Pointer input |
+| `src/menu.js` | Start page |
 | `src/title.js` | Floating title |
 | `src/ui.js` | Layer and tools panels |
 | `fix_pen.py` | Blender script that normalises pen models |

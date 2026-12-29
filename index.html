@@ -35,7 +35,25 @@
         <button class="primary">Export Layer</button>
         <p id="export-error" role="alert" hidden></p>
       </form>
+      <hr />
+      <button id="open-menu" type="button">Menu</button>
     </aside>
+
+    <main id="menu" hidden>
+      <h1>Pen &amp; Paper</h1>
+      <svg class="stroke" viewBox="0 0 400 24" aria-hidden="true">
+        <path pathLength="1" d="M4 15C70 5 130 6 190 12s120 8 206-5" />
+      </svg>
+      <p>Take a pen from the holder and start drawing on the sheet.</p>
+      <button id="start" type="button">Start drawing</button>
+      <dl>
+        <div><dt>Click a pen</dt><dd>Pick it up; click the holder to put it back</dd></div>
+        <div><dt>Click the eraser</dt><dd>Pick it up or put it back</dd></div>
+        <div><dt>Left drag</dt><dd>Draw or erase (one finger on touch)</dd></div>
+        <div><dt>Right drag</dt><dd>Look around (two fingers on touch)</dd></div>
+        <div><dt>Scroll</dt><dd>Zoom</dd></div>
+      </dl>
+    </main>
 
     <div id="curtain" role="status">Loading…</div>
 

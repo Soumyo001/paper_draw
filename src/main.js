@@ -2,6 +2,7 @@ import { loadAssets } from './assets.js';
 import { enableDrawing } from './drawing.js';
 import { LayerStack } from './layers.js';
 import { Paper, RESOLUTION } from './paper.js';
+import { setupMenu } from './menu.js';
 import { createStage } from './stage.js';
 import { FloatingTitle } from './title.js';
 import { Toolbox } from './tools.js';
@@ -27,7 +28,7 @@ try {
     paper.update();
     title.update(seconds);
   });
-  stage.playIntro();
+  setupMenu(stage);
   curtain.classList.add('open');
 } catch (error) {
   console.error(error);
