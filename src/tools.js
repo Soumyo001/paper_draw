@@ -145,15 +145,20 @@ export class Toolbox {
    * Returns whether it did, so the caller knows not to draw.
    */
   handleClick(raycaster) {
-    const [hit] = raycaster.intersectObject(this.group);
-    if (!hit) return false;
+    const targets = raycaster.intersectObject(this.group).map(({ object }) => {
+      while (object.parent !== this.group) object = object.parent;
+      return object;
+    });
+    let [target] = targets;
+    if (!target) return false;
 
-    let target = hit.object;
-    while (target.parent !== this.group) target = target.parent;
+    // Pens can be picked through the wires of the holder.
+    if (target === this.#holder && !this.active) target = targets.find((object) => object !== this.#holder);
 
     if (target === this.#eraser.mesh || target === this.#mat) return this.#toggle(this.#eraser);
     if (target === this.#holder) return this.active instanceof Pen && this.#toggle(this.active);
-    return !this.active && this.#toggle(this.#pens.find(({ mesh }) => mesh === target));
+    const pen = this.#pens.find(({ mesh }) => mesh === target);
+    return !this.active && pen !== undefined && this.#toggle(pen);
   }
 
   #toggle(tool) {
