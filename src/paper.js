@@ -1,8 +1,11 @@
 import * as THREE from 'three';
+import { dry, paintShine } from './wet.js';
 
 const WIDTH = 10;
 const HEIGHT = 7;
 const GHOST_OPACITY = 0.2;
+/** How often the shine of drying ink is updated, per second. */
+const SHINE_RATE = 15;
 
 /** Blank sheets underneath, each turned a little so their corners peek out. */
 const SPARE_SHEETS = [
@@ -26,6 +29,7 @@ export class Paper {
   #texture;
   #dirty = true;
   #ghost = null;
+  #shine = null;
 
   constructor(image, layers) {
     this.#image = image;
@@ -69,8 +73,12 @@ export class Paper {
    * instead of the layers and is taken to change every frame.
    */
   update({ ghost, replay }) {
-    const shown = replay ?? this.#layers.active.canvas;
-    if (!this.#dirty && !replay && ghost === this.#ghost && shown === this.#shown) return;
+    const { active } = this.#layers;
+    const shown = replay ?? active.canvas;
+    const now = performance.now() / 1000;
+    const shine = !replay && dry(active, now) ? Math.floor(now * SHINE_RATE) : null;
+    if (!this.#dirty && !replay && ghost === this.#ghost && shown === this.#shown && shine === this.#shine) return;
+    this.#shine = shine;
     this.#dirty = false;
     this.#ghost = ghost;
     this.#shown = shown;
@@ -81,6 +89,7 @@ export class Paper {
       this.#ctx.globalAlpha = 1;
     }
     this.#ctx.drawImage(shown, 0, 0);
+    if (shine !== null) paintShine(this.#ctx, active, now);
     this.#texture.needsUpdate = true;
   }
 

@@ -58,7 +58,7 @@ class Pen {
   #delta = new THREE.Vector3();
 
   constructor(model, color, slot) {
-    this.ink = color;
+    this.name = color;
     this.home = slot;
     this.mesh = model.clone(true);
     const material = new THREE.MeshPhysicalMaterial({ color, roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.15 });
@@ -122,7 +122,7 @@ class Pen {
 }
 
 class Eraser {
-  ink = null;
+  name = 'eraser';
   home = TRAY_POSITION.clone().add({ x: 0, y: TRAY.floor + ERASER_BASE, z: -0.17 });
   #previous = new THREE.Vector3();
 
@@ -166,6 +166,22 @@ class Eraser {
   release() {}
 }
 
+/** The user's own finger: there is nothing to see, but it can rub wet ink. */
+class Finger {
+  name = 'finger';
+  home = HOLDER_POSITION;
+
+  press() {}
+  move() {
+    return 0;
+  }
+  release() {}
+  onPaper(point) {
+    return point.clone();
+  }
+  place() {}
+}
+
 /**
  * The pens, their holder and the eraser, plus which of them is in hand.
  * Dispatches `change` when a tool is picked up or put back.
@@ -179,6 +195,8 @@ export class Toolbox extends EventTarget {
   group = new THREE.Group();
   /** The pen or eraser in hand, if any. */
   active = null;
+  /** What touches the paper when no tool is in hand. */
+  finger = new Finger();
 
   constructor({ holder, pen, eraser }) {
     super();
@@ -222,8 +240,8 @@ export class Toolbox extends EventTarget {
     return !this.active && pen !== undefined && this.#toggle(pen);
   }
 
-  toolFor(ink) {
-    return ink ? this.#pens.find((pen) => pen.ink === ink) : this.#eraser;
+  toolNamed(name) {
+    return [...this.#pens, this.#eraser, this.finger].find((tool) => tool.name === name);
   }
 
   /** Swaps the tool in hand for another one, or puts it back if it's the same. */

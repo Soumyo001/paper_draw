@@ -11,7 +11,8 @@ Modules don't reach for each other through globals; what they need is passed in.
 
 - **State** — `layers.js`: `LayerStack`, an `EventTarget` that owns the layers and the active one.
   It knows nothing about Three.js or the panels.
-- **Ink** — `brush.js`: stamps ink or erases on a layer's 2D canvas. No state, no scene access.
+- **Ink** — `brush.js`: stamps ink, erases or smudges on a layer's 2D canvas. No state, no scene access.
+  `wet.js`: which ink in `layer.wet` is still wet, its shine, and how strongly a finger smudges it.
 - **Scene** — `stage.js` (renderer, camera, light, orbit controls), `desk.js`, `paper.js`,
   `tools.js` (pens, holder, eraser, tray), `title.js`.
 - **Input** — `drawing.js`: turns pointer events into tool changes and strokes.
@@ -22,7 +23,7 @@ Modules don't reach for each other through globals; what they need is passed in.
   `index.html` and styling in `style.css`; don't build static markup or inline styles in JS.
 
 **How a stroke flows:** pointer event → `drawing.js` raycasts the paper to a UV → the tool in hand
-(`Pen` or `Eraser`, same interface: `pickUp`, `putBack`, `press`, `move`, `release`), which
+(`Pen`, `Eraser`, or `Finger` with empty hands, same interface: `pickUp`, `putBack`, `press`, `move`, `release`), which
 returns its speed → a mark is recorded in `layer.strokes` and painted by `paintMark` in `brush.js` → `layers.markPainted()` → `Paper.update()` composites and uploads the
 texture on the next frame.
 
@@ -68,6 +69,10 @@ checked and what wasn't.
 - **At least one layer always exists**, and `layers.active` is always one of them.
 - **Everything painted on a layer must also be recorded in `layer.strokes`**, and `paintMark` must stay
   deterministic (no randomness, no clock). Otherwise a replay ends in a different drawing.
+- **Drying depends on the clock, painting must not.** `wet.js` turns wetness into a `strength` that is
+  stored in the smudge's mark; the shine is drawn on the paper only, never on the layer.
+- **Smudges are mixed in floating point** (`smudgeLine`). Repeated canvas drawing rounds every time and
+  turns ink black.
 - **A replay never touches the layer.** Any change to the layers stops it.
 - **`layer.hasInk`** follows from the strokes and decides which layers count as flipbook pages.
 - **The layers panel must not cover the pen holder** in the opening view. That's why it is compact

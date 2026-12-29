@@ -211,7 +211,7 @@ function setupTabs(canvas) {
 /** Buttons for the tools, for screens where the pens in the holder are too small to tap. */
 function setupToolButtons(toolbox, replay) {
   const buttons = [...document.querySelectorAll('#tool-buttons button')];
-  const toolOf = (button) => toolbox.toolFor(button.dataset.ink);
+  const toolOf = (button) => toolbox.toolNamed(button.dataset.tool);
 
   function render() {
     for (const button of buttons) button.ariaPressed = String(toolbox.active === toolOf(button));

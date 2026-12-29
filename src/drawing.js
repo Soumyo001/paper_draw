@@ -1,5 +1,6 @@
 import { Raycaster, Vector2 } from 'three';
 import { paintMark } from './brush.js';
+import { addWetInk, dry, rub, wipeWetInk } from './wet.js';
 
 // Bounds on the time between two pointer events, to keep the speed sensible:
 // a pause before moving on shouldn't count as moving slowly.
@@ -7,6 +8,8 @@ const MIN_SECONDS = 0.004;
 const MAX_SECONDS = 0.032;
 /** How long a finger's first moves wait, in ms, in case a second finger follows to move the camera. */
 const TOUCH_DELAY = 90;
+/** Smudges weaker than this can't be seen. */
+const MIN_SMUDGE = 0.03;
 
 /** Turns pointer input on the canvas into tool changes and strokes on the paper. */
 export function enableDrawing({ canvas, camera, paper, layers, toolbox, flipbook, replay }) {
@@ -27,19 +30,29 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, flipbook
 
   /** Draws through a list of UVs, ending at a point in the scene. */
   function draw(path, point, seconds) {
-    const speed = toolbox.active.move(point, seconds);
+    const { layer, tool, marks } = stroke;
+    const now = performance.now() / 1000;
+    const speed = tool.move(point, seconds);
     for (let i = 1; i < path.length; i++) {
       const mark = { from: path[i - 1], to: path[i], speed, seconds: seconds / (path.length - 1) };
-      stroke.marks.push(mark);
-      paintMark(stroke.layer, stroke.ink, mark);
+      if (tool === toolbox.finger) {
+        mark.strength = stroke.smudge = rub(layer, mark.from, mark.to, stroke.smudge, now);
+        if (mark.strength < MIN_SMUDGE) continue;
+      } else if (tool.name === 'eraser') {
+        wipeWetInk(layer, mark.to);
+      } else {
+        addWetInk(layer, mark, now);
+      }
+      marks.push(mark);
+      paintMark(layer, tool.name, mark);
     }
     layers.markPainted();
   }
 
   function endStroke() {
     if (!stroke) return;
+    stroke.tool.release();
     stroke = null;
-    toolbox.active?.release();
   }
 
   canvas.addEventListener('pointerdown', (event) => {
@@ -50,19 +63,22 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, flipbook
     if (replay.mode) return replay.stop();
 
     aim(event);
-    if (toolbox.handleClick(raycaster) || !toolbox.active) return;
+    if (toolbox.handleClick(raycaster)) return;
+
+    const layer = layers.active;
+    const tool = toolbox.active ?? toolbox.finger;
+    // A finger does nothing to dry ink.
+    if (tool === toolbox.finger && !dry(layer, performance.now() / 1000)) return;
 
     const hit = hitPaper(event);
     if (!hit) return;
     flipbook.pause();
     canvas.setPointerCapture(event.pointerId);
-    toolbox.active.press(hit.point);
+    tool.press(hit.point);
 
-    const layer = layers.active;
-    const { ink } = toolbox.active;
     const marks = [];
-    layer.strokes.push({ ink, marks });
-    stroke = { pointerId: event.pointerId, uv: hit.uv, time: event.timeStamp, layer, ink, marks };
+    layer.strokes.push({ tool: tool.name, marks });
+    stroke = { pointerId: event.pointerId, uv: hit.uv, time: event.timeStamp, layer, tool, marks, smudge: 0 };
     stroke.held = event.pointerType === 'touch' ? { until: event.timeStamp + TOUCH_DELAY, path: [] } : null;
   });
 
@@ -93,7 +109,7 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, flipbook
       draw(path, hit.point, seconds);
     } else {
       // Back on the paper: continue from here instead of joining the two ends.
-      toolbox.active.press(hit.point);
+      stroke.tool.press(hit.point);
     }
     stroke.held = null;
     stroke.uv = hit.uv;

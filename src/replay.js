@@ -97,8 +97,8 @@ export class Replay extends EventTarget {
 
     const layer = { canvas: this.#canvas, ctx: this.#ctx };
     while (this.#marks[this.#nextMark]?.end <= time) {
-      const { ink, mark } = this.#marks[this.#nextMark++];
-      paintMark(layer, ink, mark);
+      const { name, mark } = this.#marks[this.#nextMark++];
+      paintMark(layer, name, mark);
     }
 
     this.#toolbox.rest();
@@ -138,8 +138,8 @@ export class Replay extends EventTarget {
     };
     const goHome = ({ tool, end }) => ({ tool, from: end, to: tool.home, lean: [1, 0] });
 
-    for (const { ink, marks } of this.#strokes) {
-      const tool = this.#toolbox.toolFor(ink);
+    for (const { tool: name, marks } of this.#strokes) {
+      const tool = this.#toolbox.toolNamed(name);
       const start = tool.onPaper(uvToPoint(marks[0].from));
       if (previous?.tool === tool) {
         travel(HOP, [{ tool, from: previous.end, to: start, lean: [1, 1] }]);
@@ -150,7 +150,7 @@ export class Replay extends EventTarget {
 
       const clip = { start: time, tool };
       for (const mark of marks) {
-        this.#marks.push({ ink, mark, start: time, end: time + mark.seconds });
+        this.#marks.push({ name, mark, start: time, end: time + mark.seconds });
         time += mark.seconds;
       }
       this.#clips.push({ ...clip, end: time });
