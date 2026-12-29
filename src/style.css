@@ -405,21 +405,118 @@ body {
   }
 }
 
+#tabs,
+#tool-buttons {
+  display: none;
+}
+
 @media (max-width: 560px) {
   #menu {
     background: rgb(243 233 218 / 0.88);
   }
+}
 
-  .tools {
-    width: 150px;
+/* Small screens: panels open from tabs at the top, tools are buttons at the bottom. */
+@media (max-width: 700px), (max-height: 480px) {
+  .panel:not(#tabs, #tool-buttons, .open) {
+    display: none;
+  }
+
+  .panel button,
+  .panel select {
+    min-height: 40px;
+  }
+
+  #tabs {
+    inset: 8px 8px auto;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    max-width: 440px;
+    margin-inline: auto;
+    padding: 6px;
+
+    [aria-expanded='true'] {
+      color: white;
+      background: var(--ink);
+    }
+  }
+
+  .panel.open {
+    inset: 68px 8px auto;
+    width: auto;
+    max-width: 440px;
+    max-height: calc(100dvh - 144px);
+    margin-inline: auto;
+  }
+
+  #tool-buttons {
+    inset: auto 8px 8px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    justify-content: center;
+    width: fit-content;
+    margin-inline: auto;
+    padding: 8px 12px;
+
+    button {
+      height: 44px;
+
+      &[aria-pressed='true'] {
+        outline: 3px solid var(--ink);
+        outline-offset: 2px;
+      }
+    }
+
+    button:not([data-ink='']) {
+      width: 44px;
+      border: 0;
+      border-radius: 50%;
+    }
+
+    [data-ink='red'] {
+      background: red;
+    }
+
+    [data-ink='green'] {
+      background: green;
+    }
+
+    [data-ink='blue'] {
+      background: blue;
+    }
+
+    [data-ink='black'] {
+      background: black;
+    }
+  }
+
+  .layers {
+    .select,
+    input {
+      flex: 1;
+      width: auto;
+      min-width: 0;
+      height: 40px;
+    }
+
+    /* Smaller text makes iOS zoom in on the field. */
+    input {
+      font-size: 16px;
+    }
+
+    .icon {
+      width: 44px;
+    }
+
+    ul {
+      max-height: calc(100dvh - 210px);
+    }
   }
 
   .player [role='group'] + [role='group'] {
     padding: 0;
     border: 0;
-  }
-
-  .layers :is(.select, input) {
-    width: 80px;
   }
 }

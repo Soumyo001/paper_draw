@@ -9,14 +9,41 @@ const BACKGROUND = 0xf3e9da;
 const MENU_POSE = { position: { x: -4.5, y: 3.2, z: 6 }, target: { x: -8.4, y: 1.5, z: 0 } };
 const DESK_POSE = { position: { x: 0, y: 5, z: 10 }, target: { x: 0, y: 0, z: 0 } };
 
+/** Below this width-to-height ratio, `DESK_POSE` would leave the pens out of view. */
+const NARROW_ASPECT = 1.2;
+/** What narrow screens must show: the corners of the sheet and the pen holder. */
+const MUST_FIT = [
+  [-5.2, 0, -3.6],
+  [5.2, 0, -3.6],
+  [-5.2, 0, 3.7],
+  [5.2, 0, 3.7],
+  [-6.8, 1.9, 0],
+  [-6.8, 0, 0.7],
+].map((point) => new THREE.Vector3(...point));
+
 /** The view in videos: the whole sheet from above, tilted enough to see the pens. */
 const VIDEO_POSE = { position: { x: -0.8, y: 11, z: 6.3 }, target: { x: -0.8, y: 0, z: 0.1 } };
+
+/** A steeper view for narrow screens, just far enough away to fit everything. */
+function narrowPose(aspect) {
+  const camera = new THREE.PerspectiveCamera(60, aspect, 0.1, 1000);
+  const target = new THREE.Vector3(-0.7, 0, 0);
+  const direction = new THREE.Vector3(0, 0.85, 0.53).normalize();
+  for (let distance = 8; distance < 40; distance += 0.25) {
+    camera.position.copy(target).addScaledVector(direction, distance);
+    camera.lookAt(target);
+    camera.updateMatrixWorld();
+    const fits = ({ x, y }) => Math.abs(x) < 0.96 && Math.abs(y) < 0.96;
+    if (MUST_FIT.every((point) => fits(point.clone().project(camera)))) break;
+  }
+  return { position: camera.position, target };
+}
 
 /** Creates the renderer, camera, lights and orbit controls. */
 export function createStage(canvas) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(BACKGROUND);
-  scene.fog = new THREE.Fog(BACKGROUND, 16, 38);
+  scene.fog = new THREE.Fog(BACKGROUND);
 
   const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 1000);
   camera.position.copy(MENU_POSE.position);
@@ -36,12 +63,15 @@ export function createStage(canvas) {
   // Keep the camera above the desk and within sight of the paper.
   controls.maxPolarAngle = Math.PI * 0.48;
   controls.minDistance = 2;
-  controls.maxDistance = 25;
+  controls.maxDistance = 32;
   controls.enabled = false;
   controls.target.copy(MENU_POSE.target);
   // The left button and a single finger are reserved for drawing.
   controls.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.ROTATE };
-  controls.touches = { ONE: null, TWO: THREE.TOUCH.DOLLY_ROTATE };
+  controls.touches = { ONE: null, TWO: THREE.TOUCH.DOLLY_PAN };
+  // Slide along the desk, and don't stray too far from the paper.
+  controls.screenSpacePanning = false;
+  controls.maxTargetRadius = 10;
 
   // Low, warm light, as if from a window on the left.
   const sun = new THREE.DirectionalLight(0xffecd2, 1.55);
@@ -60,18 +90,33 @@ export function createStage(canvas) {
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.setSize(width, height);
   }
-  window.addEventListener('resize', resize);
   resize();
 
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   /** Where the user left the camera, to return to after visiting the menu. */
-  let deskPose = DESK_POSE;
+  let deskPose;
+  let narrow;
+
+  /** Reframes the desk when a phone is turned, but not for every small resize. */
+  function frameDesk() {
+    const isNarrow = camera.aspect < NARROW_ASPECT;
+    if (isNarrow === narrow) return;
+    narrow = isNarrow;
+    deskPose = narrow ? narrowPose(camera.aspect) : DESK_POSE;
+    if (controls.enabled) flyTo(deskPose);
+  }
 
   function flyTo({ position, target }, onComplete) {
     const tween = { duration: reducedMotion.matches ? 0 : 2.5, ease: 'power2.inOut', overwrite: true };
     gsap.to(controls.target, { ...target, ...tween });
     gsap.to(camera.position, { ...position, ...tween, onComplete });
   }
+
+  window.addEventListener('resize', () => {
+    resize();
+    frameDesk();
+  });
+  frameDesk();
 
   function drift() {
     if (reducedMotion.matches) return;
@@ -90,6 +135,9 @@ export function createStage(canvas) {
       renderer.setAnimationLoop((time) => {
         onFrame(time / 1000);
         controls.update();
+        // The desk fades out behind the paper, however far away the camera is.
+        scene.fog.near = Math.max(controls.getDistance(), 11) + 5;
+        scene.fog.far = scene.fog.near + 22;
         if (!rendered) renderer.render(scene, camera);
         rendered = false;
       });

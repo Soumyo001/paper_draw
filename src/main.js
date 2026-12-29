@@ -34,7 +34,7 @@ try {
     stage.capture(ctx, width, height);
   }
 
-  setupUI({ layers, paper, flipbook, replay, drawReplayFrame });
+  setupUI({ canvas, layers, paper, toolbox, flipbook, replay, drawReplayFrame });
   enableDrawing({ canvas, camera: stage.camera, paper, layers, toolbox, flipbook, replay });
 
   stage.start((seconds) => {

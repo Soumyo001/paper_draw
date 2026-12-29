@@ -43,7 +43,8 @@ and wobbles as it moves, the light comes from a window on the left, and the pape
 - 🖼 **Export** — save a drawing on its paper as PNG or JPG, from 2048×1434 up to 8192×5736 pixels.
 - 🎥 **Look around** — orbit, pan and zoom around the desk.
 - 🪵 **A warm desk** — oak, soft shadows, and pens that catch the light.
-- 👆 **Mouse, pen or touch** — one finger draws, two move the camera.
+- 📱 **Made for phones too** — the view fits your screen, pens are one tap away and panels tuck into
+  tabs. One finger draws, two fingers zoom and move around the sheet.
 - ♿ **Reduced motion** — camera flights are skipped if your system asks for less animation.
 
 > Drawings live in the open page only. Export what you want to keep before you close or refresh it.
@@ -56,6 +57,10 @@ and wobbles as it moves, the light comes from a window on the left, and the pape
   <img src="docs/replay.jpg" alt="A replay in progress: the red pen starting its line by itself" width="720" />
 </p>
 
+<p align="center">
+  <img src="docs/phone.jpg" alt="The phone layout: the whole desk, drawing zoomed in, and the layers panel" width="720" />
+</p>
+
 ## Controls
 
 The start page lists the main ones; reopen it with **Menu** in the tools panel.
@@ -66,8 +71,8 @@ The start page lists the main ones; reopen it with **Menu** in the tools panel.
 | Click the holder | Put the pen back |
 | Click the eraser | Pick it up or put it back |
 | Left drag / one finger | Draw or erase |
-| Right drag / two fingers | Orbit the camera |
-| Middle drag | Pan |
+| Right drag | Orbit the camera |
+| Middle drag / two fingers | Pan |
 | Wheel / pinch | Zoom |
 | Click a layer | Switch to it |
 | Double-click a layer, or its pencil | Rename it (Enter saves, Escape cancels) |

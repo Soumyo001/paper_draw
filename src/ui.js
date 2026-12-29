@@ -191,7 +191,45 @@ function setupPlayer({ flipbook, replay, paper, drawReplayFrame }) {
   });
 }
 
-export function setupUI({ layers, paper, flipbook, replay, drawReplayFrame }) {
+/** On small screens the panels are closed until their tab is tapped, one at a time. */
+function setupTabs(canvas) {
+  const tabs = [...document.querySelectorAll('#tabs button')];
+
+  function open(tab) {
+    for (const other of tabs) {
+      other.ariaExpanded = String(other === tab);
+      $(`#${other.getAttribute('aria-controls')}`).classList.toggle('open', other === tab);
+    }
+  }
+
+  for (const tab of tabs) {
+    tab.addEventListener('click', () => open(tab.ariaExpanded === 'true' ? null : tab));
+  }
+  canvas.addEventListener('pointerdown', () => open(null));
+}
+
+/** Buttons for the tools, for screens where the pens in the holder are too small to tap. */
+function setupToolButtons(toolbox, replay) {
+  const buttons = [...document.querySelectorAll('#tool-buttons button')];
+  const toolOf = (button) => toolbox.toolFor(button.dataset.ink);
+
+  function render() {
+    for (const button of buttons) button.ariaPressed = String(toolbox.active === toolOf(button));
+  }
+  toolbox.addEventListener('change', render);
+  render();
+
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      replay.stop();
+      toolbox.take(toolOf(button));
+    });
+  }
+}
+
+export function setupUI({ canvas, layers, paper, toolbox, flipbook, replay, drawReplayFrame }) {
+  setupTabs(canvas);
+  setupToolButtons(toolbox, replay);
   setupLayerPanel(layers);
   setupToolsPanel(layers, paper);
   setupPlayer({ flipbook, replay, paper, drawReplayFrame });
