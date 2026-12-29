@@ -15,7 +15,11 @@ export function setupHints({ canvas, camera, paper, things, toolbox, layers }) {
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   // Testing boxes is much cheaper than testing the thousands of wires of the pen holder.
-  const targets = things.map(({ object, text }) => ({ box: new THREE.Box3().setFromObject(object), text }));
+  const targets = things.map(({ object, text }) => {
+    // Nothing has been rendered yet, so objects don't know where the groups they are in stand.
+    object.updateWorldMatrix(true, true);
+    return { box: new THREE.Box3().setFromObject(object), text };
+  });
   const spot = new THREE.Vector3();
 
   function findThing({ clientX, clientY }) {
