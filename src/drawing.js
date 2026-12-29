@@ -12,6 +12,20 @@ const MAX_SECONDS = 0.032;
 const TOUCH_DELAY = 90;
 /** Smudges weaker than this can't be seen. */
 const MIN_SMUDGE = 0.03;
+/** A finger feels for wet ink at least this often, in pixels of the drawing. */
+const FINGER_STEP = 12;
+
+/** Adds points to a path, so that none are further apart than a finger's step. */
+function splitPath(path) {
+  const points = [path[0]];
+  for (let i = 1; i < path.length; i++) {
+    const [from, to] = [path[i - 1], path[i]];
+    const length = Math.hypot((to.x - from.x) * RESOLUTION.width, (to.y - from.y) * RESOLUTION.height);
+    const steps = Math.max(Math.ceil(length / FINGER_STEP), 1);
+    for (let step = 1; step <= steps; step++) points.push(from.clone().lerp(to, step / steps));
+  }
+  return points;
+}
 
 /** Turns pointer input on the canvas into tool changes and strokes on the paper. */
 export function enableDrawing({ canvas, camera, paper, layers, toolbox, bin, light, flipbook, replay, sound }) {
@@ -36,7 +50,8 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, bin, lig
     sound.rub(stroke.tool.name, stroke.point.distanceTo(point) / seconds);
     stroke.point.copy(point);
     if (stroke.tool === toolbox.lamp) return;
-    paint(stroke.smoother ? stroke.smoother.add(path.slice(1)) : path, speed, seconds);
+    if (stroke.smoother) paint(stroke.smoother.add(path.slice(1)), speed, seconds);
+    else paint(stroke.tool === toolbox.finger ? splitPath(path) : path, speed, seconds);
   }
 
   function paint(path, speed, seconds) {

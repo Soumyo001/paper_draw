@@ -57,6 +57,7 @@ try {
   setupHints({
     canvas,
     camera: stage.camera,
+    paper,
     toolbox,
     layers,
     things: [

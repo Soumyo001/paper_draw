@@ -35,8 +35,8 @@ and wobbles as it moves, the light through the window changes with the time of d
 - 🖊 **Real pens** — red, green, blue, black and one with secret ink, taken from the holder and put back by hand.
 - ✒️ **Ink that follows your hand** — the pen is your cursor, curves come out smooth, and lines are thick
   when you move slowly and thin when you move quickly.
-- 💧 **Wet ink** — fresh ink shines and takes about 8 seconds to dry. Put the pen back and rub it with
-  your finger or the mouse to smudge it.
+- 💧 **Wet ink** — fresh ink shines and takes about 20 seconds to dry. Put the pen back, then drag over
+  the ink with your finger, or with the mouse button held down, to smudge it.
 - 🔦 **Secret ink** — the white pen's ink disappears as it dries. Take the UV lamp from behind the paper
   and move it over the sheet to find it again. It never shows up in exports, flipbooks or replays.
 - 🧽 **An eraser that fades** — rub slowly to clear the ink, or sweep quickly to soften it.

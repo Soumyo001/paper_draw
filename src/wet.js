@@ -1,7 +1,7 @@
 import { inkRadius, ERASER_RADIUS, FINGER_RADIUS, REFERENCE_WIDTH } from './brush.js';
 
-/** Fresh ink stays fully wet for half of this time, then dries. */
-const DRYING_SECONDS = 8;
+/** Fresh ink stays fully wet for half of this time, then dries. Secret ink disappears sooner. */
+const DRYING_SECONDS = { normal: 20, secret: 8 };
 /** How far a finger carries ink before most of it has rubbed off, in brush pixels. */
 const CARRY_DISTANCE = 45;
 /** The shine fades in steps, so only a few pieces change at a time. */
@@ -14,7 +14,10 @@ const REACH = FINGER_RADIUS * 0.8;
  * so painting never depends on the clock.
  */
 
-const wetness = ({ time }, now) => Math.min(1, 2 * (1 - (now - time) / DRYING_SECONDS));
+const dryingSeconds = ({ secret }) => (secret ? DRYING_SECONDS.secret : DRYING_SECONDS.normal);
+
+/** From 1, fresh, to 0, dry. */
+const wetness = (line, now) => Math.max(Math.min(1, 2 * (1 - (now - line.time) / dryingSeconds(line))), 0);
 
 const toBrushPixels = ({ canvas }, { x, y }) => [
   x * REFERENCE_WIDTH,
@@ -28,6 +31,10 @@ function distanceToLine([x, y], { from: [x0, y0], to: [x1, y1] }) {
   const t = Math.min(Math.max(along, 0), 1);
   return Math.hypot(x - x0 - dx * t, y - y0 - dy * t);
 }
+
+/** A quick test that spares most lines the exact one. */
+const isFar = ([x, y], { from: [x0, y0], to: [x1, y1] }) =>
+  Math.min(x0, x1) > x + REACH || Math.max(x0, x1) < x - REACH || Math.min(y0, y1) > y + REACH || Math.max(y0, y1) < y - REACH;
 
 export function addWetInk(layer, mark, now, secret) {
   layer.wet.push({
@@ -54,15 +61,15 @@ export function fadeShine(layer, now) {
   const changed = [];
   for (const line of layer.wet) {
     const lost = line.erased || line.rubbed;
-    const shine = lost ? 0 : Math.round(Math.max(wetness(line, now), 0) * SHINE_STEPS) / SHINE_STEPS;
+    const shine = lost ? 0 : Math.round(wetness(line, now) * SHINE_STEPS) / SHINE_STEPS;
     if (shine === line.shine) continue;
     line.shine = shine;
     changed.push(line);
   }
 
-  const firstWet = layer.wet.findIndex(({ time }) => now - time < DRYING_SECONDS);
-  if (firstWet === -1) layer.wet = [];
-  else if (firstWet > 0) layer.wet.splice(0, firstWet);
+  if (layer.wet.some((line) => wetness(line, now) === 0)) {
+    layer.wet = layer.wet.filter((line) => wetness(line, now) > 0);
+  }
   return changed;
 }
 
@@ -74,8 +81,17 @@ export function wipeWetInk(layer, uv) {
   }
 }
 
+/** Whether a finger at this UV would touch wet ink that can be seen. */
+export function isWet(layer, uv, now) {
+  const point = toBrushPixels(layer, uv);
+  return layer.wet.some(
+    (line) => !line.erased && !line.secret && wetness(line, now) > 0.1 && distanceToLine(point, line) <= REACH,
+  );
+}
+
 /**
- * Rubs a finger from one UV to another. `carried` is the strength of its previous smudge.
+ * Rubs a finger from one UV to another. These must be close together, or it could jump
+ * over a line without noticing. `carried` is the strength of its previous smudge.
  * Returns the strength of this one, from 0, all dry, to 1.
  */
 export function rub(layer, from, to, carried, now) {
@@ -86,8 +102,7 @@ export function rub(layer, from, to, carried, now) {
   let strength = carried * Math.exp(-travelled / CARRY_DISTANCE);
   for (const line of layer.wet) {
     if (line.erased) continue;
-    // Check the start too: a fast finger may already be past the line.
-    if (Math.min(distanceToLine(start, line), distanceToLine(end, line)) > REACH) continue;
+    if (isFar(end, line) || distanceToLine(end, line) > REACH) continue;
     strength = Math.max(strength, wetness(line, now));
     line.rubbed = true;
   }

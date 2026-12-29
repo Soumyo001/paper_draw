@@ -93,6 +93,8 @@ checked and what wasn't.
 - **Secret ink stays secret.** It lives on `layer.secret`, a separate surface that is created on first use.
   Never draw it into the layer, an export, a flipbook or a replay. The paper's shader shows it where the
   lamp shines, and it's only uploaded while the lamp is on. Erasing and smudging affect both surfaces.
+- **A finger must feel its whole path.** Fast mice report points far apart, so `drawing.js` splits a
+  finger's path into short steps before asking `wet.js`. Otherwise quick sweeps jump over lines.
 - **Smudges are mixed in floating point** (`smudgeLine`). Repeated canvas drawing rounds every time and
   turns ink black.
 - **Deleted layers live on in the bin** with their canvas (12 MB each), so its `CAPACITY` is limited.
