@@ -22,6 +22,8 @@
         <a class="name" href="#top">Pen &amp; Paper</a>
         <div class="links">
           <a href="#pens">Pens</a>
+          <a href="#mixing">Ink</a>
+          <a href="#rubbing">Rubbings</a>
           <a href="#secret">Secret ink</a>
           <a href="#flipbook">Flipbook</a>
           <a href="https://github.com/Soumyo001/paper_draw">GitHub</a>
@@ -32,7 +34,7 @@
         <img data-photo="night" src="/landing/desk-night.webp" alt="" />
         <img data-photo="morning" src="/landing/desk-morning.webp" alt="" />
         <img data-photo="evening" src="/landing/desk-evening.webp" alt="" />
-        <img data-photo="noon" src="/landing/desk-noon.webp" alt="An oak desk in window light, with pens in a wire holder, a pink eraser, a UV lamp, a green desk lamp and a sheet of paper" />
+        <img data-photo="noon" src="/landing/desk-noon.webp" alt="An oak desk in window light, with pens in a wire holder, a pink eraser, a UV lamp, bottles of ink, a green desk lamp, a small chest with an open drawer and a sheet of paper" />
         <canvas id="ink" class="flat" width="2000" height="1400" role="img" aria-label="Live sheet of paper you can draw on, showing a sailing boat in four pen colours"></canvas>
         <canvas id="fresh" class="flat" width="1000" height="700" aria-hidden="true"></canvas>
         <div id="glow" class="flat" aria-hidden="true"><canvas width="1000" height="700"></canvas></div>
@@ -117,6 +119,49 @@
         </ul>
       </section>
 
+      <section id="mixing">
+        <div class="text">
+          <h2>Four pens aren't enough? Mix a fifth.</h2>
+          <p>Let drops fall from the bottles into the inkwell. They mix as real ink does, so yellow and blue make green.</p>
+          <p>Go ahead. Whatever you mix here is waiting in the inkwell on your desk.</p>
+        </div>
+        <div class="bench">
+          <div class="bottles" role="group" aria-label="Add a drop">
+            <button type="button" data-ink="red"><img src="/landing/bottle-red.webp" alt="" loading="lazy" /><i class="drop" aria-hidden="true"></i>Red</button>
+            <button type="button" data-ink="yellow"><img src="/landing/bottle-yellow.webp" alt="" loading="lazy" /><i class="drop" aria-hidden="true"></i>Yellow</button>
+            <button type="button" data-ink="blue"><img src="/landing/bottle-blue.webp" alt="" loading="lazy" /><i class="drop" aria-hidden="true"></i>Blue</button>
+            <button type="button" data-ink="black"><img src="/landing/bottle-black.webp" alt="" loading="lazy" /><i class="drop" aria-hidden="true"></i>Black</button>
+            <button type="button" data-ink="water"><img src="/landing/bottle-water.webp" alt="" loading="lazy" /><i class="drop" aria-hidden="true"></i>Water</button>
+          </div>
+          <div class="inkwell">
+            <div class="inside" aria-hidden="true"><i class="surface"></i></div>
+            <img src="/landing/inkwell.webp" alt="" loading="lazy" />
+          </div>
+          <div class="mixture"><output id="amounts"></output> <button id="rinse" type="button">Empty it</button></div>
+          <div class="sheet"><canvas id="sample" width="800" height="960" role="img" aria-label="A fish, drawn with the ink you mixed"></canvas></div>
+        </div>
+      </section>
+
+      <section id="rubbing">
+        <div class="text">
+          <h2>There's something under this sheet.</h2>
+          <p>Hold the pencil down and shade over it. The pattern comes through, as when you rub a pencil over a coin.</p>
+          <div class="things" role="group" aria-label="What lies under the sheet">
+            <button type="button" data-thing="butterfly" style="--i: 0" aria-pressed="false" aria-label="Butterfly"></button>
+            <button type="button" data-thing="coin" style="--i: 1" aria-pressed="false" aria-label="Coin"></button>
+            <button type="button" data-thing="shell" style="--i: 2" aria-pressed="false" aria-label="Shell"></button>
+            <button type="button" data-thing="sun" style="--i: 3" aria-pressed="false" aria-label="Sun"></button>
+            <button type="button" data-thing="leaf" style="--i: 4" aria-pressed="false" aria-label="Leaf"></button>
+          </div>
+          <p>The drawer on your desk holds 16 things, and room for pictures of your own.</p>
+        </div>
+        <div class="table">
+          <div class="sheet" role="img" aria-label="A sheet of paper that can be shaded with a pencil, which shows what lies underneath">
+            <img class="pencil" src="/landing/pencil.webp" alt="" />
+          </div>
+        </div>
+      </section>
+
       <section id="secret">
         <div class="text">
           <h2>This sheet isn't empty.</h2>
@@ -166,11 +211,13 @@
         <div class="text">
           <h2>Send it as a paper plane.</h2>
           <p>The sheet folds itself up and flies off as a link. Whoever opens it sees it land, unfold, and can replay how it was drawn.</p>
-          <p>The drawing is stored encrypted, and only the link can open it.</p>
+          <p><strong>And it can fly back.</strong> They draw on the same sheet and send it off again, and it lands on your desk by itself.</p>
+          <p>Drawings are stored encrypted, and only the link can open them.</p>
         </div>
         <div class="flight">
           <svg viewBox="0 0 800 520" aria-hidden="true"><path d="M-30 500C120 500 210 440 190 370C172 312 96 340 130 404C160 456 250 430 330 340" /></svg>
           <img src="/landing/plane.webp" alt="A paper plane folded from a drawing" loading="lazy" />
+          <img class="reply" src="/landing/plane.webp" alt="" loading="lazy" />
         </div>
       </section>
 

@@ -20,6 +20,8 @@ There are two pages: the landing page at `/` (`index.html`, `src/landing/`) and 
 **The landing page** in `src/landing/`: `main.js` wires it up, `ink.js` draws strokes, `pictures.js` holds the
 drawings, `sheet.js` is the live sheet on the photo of the desk (`perspective.js` lays it there), `hours.js`
 fades the photos through the day, `torch.js` is the UV lamp and `book.js` the flipbook.
+`mixing.js` and `rubbing.js` let visitors try these with the app's own code: `mixture.js`, `pencil.js` and `relief.js`
+must work without Three.js for that. The inkwell is the same as the app's, kept in `localStorage`.
 
 **The app:** `src/main.js` loads the assets, creates one object per concern and wires them together.
 Modules don't reach for each other through globals; what they need is passed in.
@@ -214,5 +216,8 @@ To drive the app from a script of your own:
   `dampingFactor` from the time between frames, and to 0 in between, so the camera is as fast on every screen.
 - **`OrbitControls` rewrites the camera's rotation every frame.** Move `controls.target`, never
   `camera.rotation`.
+- **The photos in `public/landing/` all have one camera**, which `CORNERS` in `sheet.js` depends on. To add things to
+  them, render these with it on a transparent background: focal length 1806.8 px, looking down by 0.526, at
+  (-1.2, 9.607, 14.611), with the middle of the view at (1164, 647.3) of 2000 by 1250 pixels.
 - `fix_pen.py` is a one-off Blender script, and `make_paper.py` generates `public/paper.jpg`. Neither is part
   of the build. Change the paper through the script, not by hand.

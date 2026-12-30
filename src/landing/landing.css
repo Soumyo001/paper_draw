@@ -256,7 +256,14 @@ header {
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  background: radial-gradient(ellipse 50% 86% at 0% 34%, var(--backdrop) 52%, transparent);
+  background: radial-gradient(ellipse 50% 68% at 0% 26%, var(--backdrop) 52%, transparent);
+}
+
+/* The text reaches further down here, over the chest. */
+@media (max-width: 1180px) {
+  .wash {
+    background: radial-gradient(ellipse 50% 86% at 0% 34%, var(--backdrop) 52%, transparent);
+  }
 }
 
 .copy {
@@ -439,6 +446,245 @@ header {
 
   li:hover img {
     transform: translate(4%, -6%) rotate(2deg);
+  }
+}
+
+#mixing {
+  background: #f3e9da;
+
+  /* The sheet lies behind the inkwell. */
+  .bench {
+    position: relative;
+    display: grid;
+    flex: 1.5 1 480px;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 20px 24px;
+    align-items: center;
+    justify-items: center;
+    min-width: min(100%, 300px);
+  }
+
+  .bottles {
+    display: flex;
+    grid-column: 1 / -1;
+    justify-content: space-between;
+    width: 100%;
+    max-width: 620px;
+  }
+
+  .bottles button {
+    position: relative;
+    flex: 1;
+    max-width: 104px;
+    padding: 8px 0;
+    font-size: 15px;
+    font-weight: 500;
+    background: none;
+    border-radius: 10px;
+
+    &:hover:enabled {
+      background: rgb(35 37 43 / 0.06);
+    }
+
+    &:hover:enabled img {
+      transform: translateY(-6px);
+    }
+
+    &:active:enabled img {
+      transform: translateY(-8px) rotate(24deg);
+    }
+
+    &:active .drop {
+      opacity: 1;
+      transform: none;
+      transition: none;
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.45;
+    }
+  }
+
+  .bottles img {
+    width: 100%;
+    filter: drop-shadow(-4px 8px 5px var(--shadow));
+    transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+  }
+
+  /* It falls when the bottle is let go. */
+  .drop {
+    position: absolute;
+    bottom: 26px;
+    left: calc(50% - 6px);
+    width: 12px;
+    height: 12px;
+    background: var(--ink);
+    border-radius: 0 50% 50%;
+    opacity: 0;
+    rotate: 45deg;
+    transform: translate(70px, 70px);
+    transition:
+      transform 0.4s ease-in,
+      opacity 0.1s 0.35s;
+  }
+
+  .inkwell {
+    position: relative;
+    width: 100%;
+    max-width: 330px;
+    filter: drop-shadow(-12px 20px 12px var(--shadow));
+  }
+
+  .inkwell img {
+    width: 100%;
+  }
+
+  /* What can be seen inside its rim. */
+  .inside {
+    position: absolute;
+    top: 5.6%;
+    left: 17.3%;
+    z-index: 1;
+    width: 65.4%;
+    height: 44.9%;
+    overflow: hidden;
+    border-radius: 50%;
+  }
+
+  /* The ink, which rises with every drop. */
+  .surface {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 38% 26%, rgb(255 255 255 / 0.4), transparent 34%), var(--mixed);
+    border-radius: 50%;
+    box-shadow: inset 0 5px 10px rgb(0 0 0 / 0.28);
+    transform: translateY(calc(40% - 32% * var(--level)));
+    transition:
+      background-color 0.4s 0.3s,
+      transform 0.4s 0.3s;
+  }
+
+  .mixture {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    text-align: center;
+  }
+
+  #rinse {
+    height: 40px;
+    padding: 0 14px;
+    font-size: 15px;
+    font-weight: 500;
+    background: rgb(35 37 43 / 0.08);
+    border-radius: 7px;
+
+    &:hover {
+      background: rgb(35 37 43 / 0.15);
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.45;
+    }
+  }
+
+  .sheet {
+    grid-row: 2 / 4;
+    grid-column: 2;
+    width: 88%;
+    aspect-ratio: 400 / 480;
+    background: #fdfbf7 url('/landing/paper.webp') center / cover;
+    box-shadow:
+      -3px 3px 0 #e9e4da,
+      -6px 6px 0 #d5cec1,
+      -26px 34px 34px rgb(66 38 10 / 0.3);
+    transform: perspective(1100px) rotateX(14deg) rotateY(-14deg) rotateZ(2deg);
+  }
+
+  canvas {
+    width: 100%;
+    height: 100%;
+    mix-blend-mode: multiply;
+  }
+}
+
+#rubbing {
+  background:
+    linear-gradient(105deg, rgb(255 240 216 / 0.5) 0 46%, rgb(255 240 216 / 0.2) 49% 53%, rgb(255 240 216 / 0.5) 56%),
+    #c49a68 url('/landing/oak.webp') 0 0 / 1100px;
+
+  .table {
+    flex: 1.7 1 520px;
+    min-width: min(100%, 300px);
+  }
+
+  .sheet {
+    position: relative;
+    aspect-ratio: 10 / 7;
+    cursor: grab;
+    background: #fdfbf7 url('/landing/paper.webp') center / cover;
+    box-shadow:
+      -3px 3px 0 #e9e4da,
+      -6px 6px 0 #d5cec1,
+      -30px 40px 36px rgb(66 38 10 / 0.42);
+    rotate: -1.5deg;
+    /* Fingers shade sideways, and still scroll the page. */
+    touch-action: pan-y;
+    user-select: none;
+  }
+
+  canvas {
+    width: 100%;
+    height: 100%;
+    mix-blend-mode: multiply;
+  }
+
+  .pencil {
+    position: absolute;
+    width: 34%;
+    pointer-events: none;
+    filter: drop-shadow(-9px 15px 7px rgb(48 28 8 / 0.36));
+    /* Its tip is where the pointer is. */
+    transform: translate(-0.9%, -99%);
+  }
+
+  .things {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .things button {
+    width: 60px;
+    height: 60px;
+    padding: 0;
+    background: #54392a;
+    border-radius: 9px;
+    box-shadow: 0 2px 5px var(--shadow);
+
+    /* All of them are in one picture. */
+    &::before {
+      display: block;
+      width: 48px;
+      height: 48px;
+      margin: auto;
+      background: url('/landing/things.webp') calc(-48px * var(--i)) 0 / auto 48px;
+      content: '';
+    }
+
+    &:hover {
+      background: #6d4c39;
+    }
+
+    &[aria-pressed='true'] {
+      outline: 3px solid var(--ink);
+      outline-offset: 2px;
+    }
   }
 }
 
@@ -679,6 +925,16 @@ header {
   }
 }
 
+/* The reply, further away and on its way back. */
+#plane .reply {
+  top: 80%;
+  left: 6%;
+  width: 28%;
+  scale: -1 1;
+  filter: drop-shadow(-12px 30px 12px rgb(74 48 20 / 0.2));
+  animation-duration: 5s;
+}
+
 @keyframes glide {
   from {
     transform: translate(-1.5%, 3%) rotate(-1.5deg);
@@ -860,11 +1116,15 @@ footer {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #plane img {
+  #plane img,
+  #plane .reply {
     animation: none;
   }
 
   #pens img,
+  #mixing .bottles img,
+  #mixing .drop,
+  #mixing .surface,
   #tray-tools img,
   #drawings .sheet,
   #book .page {

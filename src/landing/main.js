@@ -1,7 +1,9 @@
 import { setupBook } from './book.js';
 import { setupHours } from './hours.js';
 import { contextOf, drawStrokes } from './ink.js';
+import { setupMixing } from './mixing.js';
 import { MARKS, PICTURES } from './pictures.js';
+import { setupRubbing } from './rubbing.js';
 import { LiveSheet } from './sheet.js';
 import { setupTorch } from './torch.js';
 
@@ -27,5 +29,7 @@ for (const canvas of document.querySelectorAll('[data-mark]')) MARKS[canvas.data
 for (const canvas of document.querySelectorAll('[data-picture]')) {
   drawStrokes(contextOf(canvas, 400), PICTURES[canvas.dataset.picture]());
 }
+setupMixing($('#mixing'));
+setupRubbing($('#rubbing'), { animate });
 setupTorch($('#dark'), { animate });
 setupBook($('#flipbook'), { animate });

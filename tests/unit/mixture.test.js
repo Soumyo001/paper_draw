@@ -97,3 +97,16 @@ describe('the inkwell', () => {
     expect(next.recent).toEqual(mixture.recent);
   });
 });
+
+test('colours are those of Three.js, which mixed them at first', () => {
+  const INKS = { red: [0.75, 0.012, 0.1], yellow: [0.98, 0.75, 0.01], blue: [0.02, 0.22, 0.65], black: [0.012, 0.012, 0.016], water: [1, 1, 1] };
+  const names = Object.keys(INKS);
+  for (let i = 1; i < 1024; i++) {
+    // Up to 3 drops of each.
+    const drops = Object.fromEntries(names.map((name, k) => [name, (i >> (k * 2)) & 3]));
+    const total = Object.values(drops).reduce((sum, count) => sum + count, 0);
+    if (total === drops.water) continue;
+    const light = [0, 1, 2].map((c) => names.reduce((left, name) => left * INKS[name][c] ** (drops[name] / total), 1));
+    expect(colorOf(drops)).toBe(`#${new Color().setRGB(...light).getHexString()}`);
+  }
+});
