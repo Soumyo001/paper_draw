@@ -1,4 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { findReply } from '../../src/post.js';
 import { Sound } from '../../src/sound.js';
 import { createSurface } from '../../src/surface.js';
 import { addPlate } from '../../src/plates.js';
@@ -370,6 +371,9 @@ describe('sharing', () => {
     await waitFor(() => expect($('#share').open).toBe(true));
     expect(link().value).toMatch(/#plane=2\.[\w-]{12}\.[\w-]{22}$/);
     expect($('#share-privacy').hidden).toBe(false);
+    expect($('#share-return').hidden).toBe(false);
+    expect($('#share-reply').hidden).toBe(true);
+    expect($('#send-reply').hidden).toBe(true);
     expect($('#share-unstored').hidden).toBe(true);
     expect($('#share-secret').hidden).toBe(true);
     expect($('#send-plane').disabled).toBe(false);
@@ -392,6 +396,24 @@ describe('sharing', () => {
     expect(link().value).toContain('#plane=1.');
     expect($('#share-privacy').hidden).toBe(true);
     expect($('#share-unstored').hidden).toBe(false);
+    expect($('#share-return').hidden).toBe(true);
+    $('#close-share').click();
+  });
+
+  test('sends a layer back to where it came from', async () => {
+    const key = 'AAAAAAAAAAAAAAAAAAAAAA';
+    app.LayerStack.active.origin = key;
+    app.LayerStack.select(app.LayerStack.active);
+    expect($('#send-reply').hidden).toBe(false);
+    expect($('#send-reply').disabled).toBe(true);
+    draw(0.5);
+    $('#send-reply').click();
+    await waitFor(() => expect($('#share').open).toBe(true));
+    expect(link().value).toContain('#plane=3.');
+    expect($('#share-reply').hidden).toBe(false);
+    expect($('#share-return').hidden).toBe(true);
+    expect($('#share-privacy').hidden).toBe(true);
+    expect((await findReply(key, 1)).name).toBe(app.LayerStack.active.name);
     $('#close-share').click();
   });
 

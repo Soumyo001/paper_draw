@@ -118,6 +118,7 @@ describe('saved layers', () => {
     drawStroke(layers.active, 'finger', [0.5, 0.4], [0.5, 0.6], { strength: 0.7 });
     layers.active.strokes.push({ tool: 'red', marks: [] });
     layers.rename(layers.active, 'Sky');
+    layers.active.origin = 'key-of-a-plane';
     layers.add();
     await pause();
 
@@ -127,6 +128,7 @@ describe('saved layers', () => {
     expect(fingerprint(copy.layers[0])).toBe(fingerprint(layers.layers[0]));
     expect(fingerprint(copy.layers[0].secret)).toBe(fingerprint(layers.layers[0].secret));
     expect(copy.layers[0].strokes).toHaveLength(3);
+    expect(copy.layers.map(({ origin }) => origin)).toEqual(['key-of-a-plane', null, null, null]);
     copy.add();
     expect(copy.active.name).toBe('Layer 5');
     await pause();

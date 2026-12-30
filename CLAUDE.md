@@ -42,7 +42,8 @@ Modules don't reach for each other through globals; what they need is passed in.
   `tools.js` (pens, holder, eraser, trays), `lamp.js` (UV lamp), `bin.js` (deleted layers as crumpled sheets), `title.js`.
 - **Input** — `drawing.js`: turns pointer events into tool changes and strokes.
 - **Sharing** — `share.js` packs a layer's strokes into bytes and back, `post.js` encrypts and stores them and
-  makes the link, `plane.js` animates the plane, and `receive.js` lands one from the page's address.
+  makes the link, `plane.js` animates the plane, and `receive.js` lands one from the page's address. `mailbox.js`
+  remembers in `localStorage` which planes were sent, and finds replies to them.
 - **Server** — `api/planes.js`, a Vercel Function, keeps encrypted drawings in a private Vercel Blob store.
   Vercel provides its credentials. The development server has no `api/`, so links are long there.
 - **Playback** — `flipbook.js` steps through the layers from the render loop. `replay.js` plans a
@@ -143,6 +144,10 @@ To drive the app from a script of your own:
   drawing) stays behind the `#`, which browsers don't send. Never put it into a request or a log.
 - **Stored drawings are never deleted or changed.** They're cached forever, and links must keep working. Anyone
   can store anything, so `api/planes.js` must limit the size and never let a browser show it as a page.
+- **Replies are found through the key of the plane they answer** (`addressOfReply` in `post.js`). Never change how, or
+  replies that are on their way get lost. They are version 3, which starts with a random `iv`, as several people can
+  reply with the same key. `layer.origin` is the key a reply needs. The store refuses to replace anything.
+- **Asking for replies costs requests to the store**, so `mailbox.js` asks less often the older a plane is. Don't poll.
 - **Sharing works without the store**, with long version 1 links.
 - **There is one light source.** The sun and the desk lamp are the same spotlight, moved. A second one
   costs every pixel more and needs its own shadow map.

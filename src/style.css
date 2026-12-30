@@ -373,7 +373,8 @@ body {
     width: 100%;
   }
 
-  #send-plane {
+  #send-plane,
+  #send-reply {
     margin-top: 8px;
   }
 

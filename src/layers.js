@@ -37,6 +37,8 @@ export class LayerStack extends EventTarget {
       secret: null,
       /** Ink that hasn't dried yet; see `wet.js`. */
       wet: [],
+      /** The key of the paper plane it came with, which a reply needs, or null. */
+      origin: null,
       get hasInk() {
         return this.strokes.some(({ tool, marks }) => !UNSEEN.includes(tool) && marks.length > 0);
       },

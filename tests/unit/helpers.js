@@ -66,7 +66,8 @@ export function fakeStore(trouble = {}) {
     if (trouble.status === 'offline') throw new TypeError('Failed to fetch');
     if (trouble.status) return new Response('', { status: trouble.status });
     if (options.method === 'POST') {
-      const id = `drawing${String(drawings.size).padStart(5, '0')}`;
+      const id = new URL(url, window.location.href).searchParams.get('id') ?? `drawing${String(drawings.size).padStart(5, '0')}`;
+      if (drawings.has(id)) return new Response('', { status: 409 });
       drawings.set(id, options.body);
       return Response.json({ id }, { status: 201 });
     }

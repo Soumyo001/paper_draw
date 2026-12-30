@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { isPlane, openPlane, sendPlane, Unreachable } from '../../src/post.js';
+import { findReply, isPlane, openPlane, sendPlane, Unreachable } from '../../src/post.js';
 import { pack } from '../../src/share.js';
 import { fakeStore, lineMarks } from './helpers.js';
 
@@ -26,9 +26,9 @@ beforeEach(() => {
 
 describe('a paper plane', () => {
   test('arrives with the same drawing', async () => {
-    const { link, stored } = await sendPlane(drawing(3));
-    expect(stored).toBe(true);
-    const { name, strokes } = await openPlane(`#${link}`);
+    const { link, key } = await sendPlane(drawing(3));
+    const { name, strokes, key: received } = await openPlane(`#${link}`);
+    expect(received).toBe(key);
     expect(name).toBe('For you');
     expect(strokes).toHaveLength(3);
     expect(strokes[0].marks.at(-1).to.x).toBeCloseTo(0.9, 2);
@@ -66,14 +66,71 @@ describe('a paper plane', () => {
   });
 });
 
+describe('a reply', () => {
+  test('can be found by whoever has the key of the plane', async () => {
+    const { key } = await sendPlane(drawing());
+    expect(await findReply(key, 1)).toBeNull();
+    await sendPlane({ ...drawing(), name: 'Back to you' }, key);
+    await sendPlane({ ...drawing(), name: 'Me too' }, key);
+    expect((await findReply(key, 1)).name).toBe('Back to you');
+    expect((await findReply(key, 2)).name).toBe('Me too');
+    expect(await findReply(key, 3)).toBeNull();
+    expect(await findReply('AAAAAAAAAAAAAAAAAAAAAA', 1)).toBeNull();
+  });
+
+  test('is a plane like any other, which can be answered again', async () => {
+    const { key } = await sendPlane(drawing());
+    const { link, key: replyKey } = await sendPlane({ ...drawing(), name: 'Back to you' }, key);
+    expect(link).toMatch(/^plane=3\.[\w-]{12}\.[\w-]{22}$/);
+    expect(isPlane(`#${link}`)).toBe(true);
+    const opened = await openPlane(`#${link}`);
+    expect(opened.name).toBe('Back to you');
+    expect(opened.key).toBe(replyKey);
+    await sendPlane({ ...drawing(), name: 'And back' }, opened.key);
+    expect((await findReply(replyKey, 1)).name).toBe('And back');
+  });
+
+  test('is encrypted differently every time, even with the same key', async () => {
+    const { key } = await sendPlane(drawing());
+    window.fetch.mockClear();
+    // Two people answer at the same moment.
+    await Promise.all([sendPlane(drawing(), key), sendPlane(drawing(), key)]);
+    const [one, other] = window.fetch.mock.calls;
+    expect(one[0]).toBe(other[0]);
+    const [first, second] = await Promise.all([one, other].map(([, { body }]) => new Response(body).bytes()));
+    expect(first.length).toBe(second.length);
+    const alike = first.filter((byte, i) => byte === second[i]).length;
+    expect(alike).toBeLessThan(first.length / 5);
+  });
+
+  test('gives neither key away', async () => {
+    const { key } = await sendPlane(drawing());
+    const { key: replyKey } = await sendPlane(drawing(), key);
+    await findReply(key, 1);
+    const urls = window.fetch.mock.calls.map(([url]) => String(url)).join();
+    expect(urls).not.toContain(key);
+    expect(urls).not.toContain(replyKey);
+  });
+
+  test('that has no place left travels in its link', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { key } = await sendPlane(drawing());
+    for (let i = 0; i < 20; i++) expect((await sendPlane(drawing(), key)).key).not.toBeNull();
+    expect((await sendPlane(drawing(), key)).link).toContain('plane=1.');
+    expect(await findReply(key, 21)).toBeNull();
+  });
+});
+
 describe('without the store', () => {
   beforeEach(() => vi.spyOn(console, 'error').mockImplementation(() => {}));
 
   test.each(['offline', 404, 500])('the drawing travels in the link (%s)', async (status) => {
     trouble.status = status;
-    const { link, stored } = await sendPlane(drawing(2));
-    expect(stored).toBe(false);
-    expect((await openPlane(`#${link}`)).strokes).toHaveLength(2);
+    const { link, key } = await sendPlane(drawing(2));
+    expect(key).toBeNull();
+    const opened = await openPlane(`#${link}`);
+    expect(opened.strokes).toHaveLength(2);
+    expect(opened.key).toBeNull();
   });
 
   test('a large drawing has to wait', async () => {

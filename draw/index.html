@@ -90,6 +90,7 @@
         <button class="primary">Export Layer</button>
         <p id="export-error" role="alert" hidden></p>
       </form>
+      <button id="send-reply" class="primary" type="button" title="Let this layer fly back to who sent it to you" hidden>Send it back</button>
       <button id="send-plane" type="button" title="Fold this layer into a plane and share it as a link">Send as paper plane</button>
       <p id="plane-error" role="alert" hidden></p>
       <hr />
@@ -152,6 +153,8 @@
       <h2>Your plane is on its way</h2>
       <p>Anyone who opens this link sees it land and unfold.</p>
       <input id="share-link" type="text" readonly aria-label="Link to your drawing" />
+      <p id="share-return">If they draw on it and send it back within 30 days, it lands on this desk by itself.</p>
+      <p id="share-reply" hidden>It lands on their desk by itself the next time they open it in the same browser. To let them know, send them this link too. It is stored encrypted, but everyone who got the plane you answer can open it.</p>
       <p id="share-secret" hidden>Your secret ink travels along.</p>
       <p id="share-privacy">The drawing is stored encrypted. Only this link can open it.</p>
       <p id="share-unstored" hidden>Our store can't be reached, so the whole drawing is in the link. Some chat apps cut long links off. Email works best.</p>
