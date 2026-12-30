@@ -48,7 +48,7 @@ the time of day, and the paper you throw away stays in the bin until you want it
       <img src="docs/paper-plane.jpg" alt="A drawing being folded into a paper plane" />
       <h3>✈️ Paper planes</h3>
       Send a drawing as a link. It lands on someone else's desk, unfolds, and can be replayed. The drawing
-      is inside the link, so no server is involved.
+      is stored encrypted, and only the link can open it.
     </td>
     <td valign="top">
       <img src="docs/living-desk.jpg" alt="The desk at noon, in the evening sun, and at night under the lamp" />
@@ -119,15 +119,15 @@ Double-click a layer, or click its pencil, to rename it.
 
 - **They are saved in this browser, on this device only.** Clearing the browser's data deletes them, and
   some browsers do that by themselves if you don't visit for a while. Export what matters.
-- **They are never uploaded.** A paper plane carries its drawing after the `#` of the link, a part that
-  browsers don't send to the server.
+- **They are only uploaded when you send a paper plane.** Your browser encrypts the drawing first. The key is
+  after the `#` of the link, a part that browsers don't send to the server, so nobody else can look at it.
 - **A link can't be taken back.** Anyone who has it can open the drawing, including any secret ink.
-- **Long links can break.** A page of handwriting makes a link of about 11,000 characters, which some chat
-  apps cut off. The app warns you when a link gets long.
+- **Planes that were sent are kept for good**, so their links keep working. If the store can't be reached, the
+  whole drawing goes into the link instead. That makes it long, and the app tells you so.
 
 ## Development
 
-You need [Node.js](https://nodejs.org) 20.19+ or 22.12+.
+You need [Node.js](https://nodejs.org) 22.12 or newer.
 
 ```bash
 git clone https://github.com/Soumyo001/paper_draw.git
@@ -146,9 +146,13 @@ npm run dev
 
 The tests run in a real browser. Before the first time, download it with `npx playwright install chromium`.
 
+**Paper planes need a store.** Without one, as on the development server, their links contain the whole
+drawing. On Vercel, create a **private** Blob store and connect it to the project; nothing else has to be set.
+
 ## How it works
 
-Plain JavaScript modules, without a framework or a backend.
+Plain JavaScript modules, without a framework. The only thing on a server is a small function that stores
+encrypted paper planes.
 
 - **Drawing.** Every layer is a 2D canvas. The pointer is projected onto the sheet, its path is turned into
   a smooth curve, and the pen stamps soft dabs of ink along it.
@@ -198,7 +202,8 @@ src/
   flipbook.js   plays the layers as pages
   replay.js     lets the pens draw a layer again
   video.js      encodes videos, loaded on demand
-  share.js      packs drawings into links and unpacks them
+  share.js      packs drawings into a few bytes and unpacks them
+  post.js       sends paper planes off: encrypts, stores and fetches them
   plane.js      folds, flies and unfolds paper planes
   receive.js    lands the plane in the page's address
 
@@ -208,6 +213,7 @@ src/
   sound.js      generated sounds
 
 public/         models, textures and fonts
+api/planes.js   stores encrypted paper planes, as a Vercel Function
 tests/          tests of single modules and of the whole app
 fix_pen.py      Blender script that normalises pen models
 make_paper.py   makes the picture of the paper

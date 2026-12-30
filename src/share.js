@@ -153,17 +153,18 @@ async function pump(bytes, transform, limit = Infinity) {
   return new Uint8Array(await new Blob(chunks).arrayBuffer());
 }
 
-function toText(bytes) {
+/** Bytes as characters that may be part of a link. */
+export function toText(bytes) {
   let binary = '';
   for (const byte of bytes) binary += String.fromCharCode(byte);
   return btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
 }
 
-const fromText = (text) =>
+export const fromText = (text) =>
   Uint8Array.from(atob(text.replaceAll('-', '+').replaceAll('_', '/')), (character) => character.charCodeAt(0));
 
-/** Packs a layer into the part of a link after the `#`. Browsers don't send it to the server. */
-export async function pack({ name, strokes }) {
+/** Packs a layer into a few bytes. */
+export async function packBytes({ name, strokes }) {
   // Similar numbers are kept together, which compresses much better.
   const shape = new Writer();
   const [xs, ys, levels] = [new Writer(), new Writer(), new Writer()];
@@ -191,14 +192,19 @@ export async function pack({ name, strokes }) {
   all.block(new TextEncoder().encode([...name].slice(0, MAX_NAME_LENGTH).join('')));
   for (const { bytes } of [shape, xs, ys, levels]) all.block(bytes);
   // This format ends with a checksum, which tells when a link was cut off.
-  return PREFIX + toText(await pump(new Uint8Array(all.bytes), new CompressionStream('deflate')));
+  return pump(new Uint8Array(all.bytes), new CompressionStream('deflate'));
 }
+
+/** Packs a layer into the part of a link after the `#`. Browsers don't send it to the server. */
+export const pack = async (layer) => PREFIX + toText(await packBytes(layer));
 
 export const isPacked = (hash) => hash.startsWith(`#${PREFIX}`);
 
 /** Unpacks what `pack` made. Throws if anything about it is wrong. */
-export async function unpack(hash) {
-  const bytes = fromText(hash.slice(1 + PREFIX.length));
+export const unpack = async (hash) => unpackBytes(fromText(hash.slice(1 + PREFIX.length)));
+
+/** Unpacks what `packBytes` made. Throws if anything about it is wrong. */
+export async function unpackBytes(bytes) {
   const all = new Reader(await pump(bytes, new DecompressionStream('deflate'), MAX_BYTES));
   const name = [...new TextDecoder().decode(all.block())].slice(0, MAX_NAME_LENGTH).join('');
   const [shape, xs, ys, levels] = Array.from({ length: 4 }, () => new Reader(all.block()));
