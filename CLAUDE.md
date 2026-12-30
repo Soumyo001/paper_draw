@@ -1,7 +1,7 @@
 # Pen & Paper — AI working guide
 
 A 3D desk in the browser: pick up a pen, draw on a sheet of paper, export the result.
-Vanilla JavaScript + Three.js + GSAP, built with Vite. No framework, no backend.
+Vanilla JavaScript + Three.js + GSAP, built with Vite. No framework. The only backend is `api/planes.js`.
 User docs: `README.md`. Live at https://paper-draw.vercel.app (Vercel deploys `main`).
 
 There are two pages: the landing page at `/` (`index.html`, `src/landing/`) and the app at `/draw/`
@@ -34,8 +34,10 @@ Modules don't reach for each other through globals; what they need is passed in.
 - **Scene** — `stage.js` (renderer, camera, orbit controls), `light.js` (daylight and desk lamp), `desk.js`, `paper.js`,
   `tools.js` (pens, holder, eraser, trays), `lamp.js` (UV lamp), `bin.js` (deleted layers as crumpled sheets), `title.js`.
 - **Input** — `drawing.js`: turns pointer events into tool changes and strokes.
-- **Sharing** — `share.js` packs a layer's strokes into a link and back, `plane.js` animates the plane, and
-  `receive.js` lands one from the page's address.
+- **Sharing** — `share.js` packs a layer's strokes into bytes and back, `post.js` encrypts and stores them and
+  makes the link, `plane.js` animates the plane, and `receive.js` lands one from the page's address.
+- **Server** — `api/planes.js`, a Vercel Function, keeps encrypted drawings in a private Vercel Blob store.
+  Vercel provides its credentials. The development server has no `api/`, so links are long there.
 - **Playback** — `flipbook.js` steps through the layers from the render loop. `replay.js` plans a
   timeline from a layer's strokes, moves the tools and paints on its own canvas. `video.js` encodes
   frames with Mediabunny and is imported on demand, so keep it out of the main bundle.
@@ -56,7 +58,7 @@ needs well under 1 MB. Never create textures, materials or geometries while draw
 
 ## Commands
 
-- `npm install` — needs Node.js 20.19+ or 22.12+
+- `npm install` — needs Node.js 22.12+
 - `npm run dev` — dev server
 - `npm run build` — production build into `dist/`
 - `npm run preview` — serve that build
@@ -70,13 +72,15 @@ Vitest runs the tests in a real Chromium, as canvas, WebGL, sound and storage ca
 GitHub builds the app and runs `npm run coverage` on every pull request (`.github/workflows/tests.yml`).
 
 - `tests/unit/` tests modules on their own; `helpers.js` draws strokes and compares pixels.
+- `tests/api/` tests the server's part in Node.js. In the browser, `fakeStore` from `helpers.js` stands in for it.
 - `tests/landing/` does the same for the landing page, through `openPage`.
 - `tests/app/` starts the whole app through `startApp` in `start.js`, once per file, and sends it pointer
   and keyboard events. `app` holds the objects that `main.js` creates, by the name of their class.
 - **Coverage stays at 100%**, but it only shows that code ran. Test what the user would notice, and check
   that the test fails without the change. Don't exclude code from coverage to get there.
 - **Every bug fix comes with a test** that fails without it.
-- `OLD_LINK` in `share.test.js` is a link that someone could have. Never replace it, only add others.
+- `OLD_LINK` in `share.test.js` and `OLD_DRAWING` in `post.test.js` are what someone could have or what could be
+  stored. Never replace them, only add others.
 - Wait with `waitFor` from `helpers.js`, which is patient: without a graphics card, a frame can take a second,
   and GitHub's machines are slow. Wait for something that stays, not for a state between two frames, which may never be seen.
 - The tests can't tell whether something looks good. For visual changes, look at the real app too, and say
@@ -111,14 +115,19 @@ To drive the app from a script of your own:
 - **Heights:** the page lies at y = 0, the desk at `DESK_Y`. The eraser model's origin is not at its
   underside; use `ERASER_BASE`.
 - **Links people have shared must keep working.** Never change what version 1 of the format in `share.js`
-  means: only add to the end of `TOOLS`, and use a new version number for anything else. A new tool that
+  means, nor version 2 in `post.js`, which is the same, encrypted: only add to the end of `TOOLS`, and use a
+  new version number for anything else. A new tool that
   paints must be added to `TOOLS`.
 - **Links from before the app moved to `/draw/`** point to `/#plane=…`. The script in the head of the landing page
   passes them on; never remove it, nor use `#plane=` there for anything else.
 - **`/draw/#desk` opens the desk without the menu.** The landing page links there, as it is the menu already.
 - **The landing page must stay light.** Never import Three.js there, not even through a module of the app.
 - **Links are untrusted.** `unpack` checks and limits everything; show the name in them as text only.
-- **The drawing stays behind the `#`** of a link, so it is never sent to a server.
+- **The server never sees a drawing.** It gets encrypted bytes; the key (or in version 1 links, the whole
+  drawing) stays behind the `#`, which browsers don't send. Never put it into a request or a log.
+- **Stored drawings are never deleted or changed.** They're cached forever, and links must keep working. Anyone
+  can store anything, so `api/planes.js` must limit the size and never let a browser show it as a page.
+- **Sharing works without the store**, with long version 1 links.
 - **There is one light source.** The sun and the desk lamp are the same spotlight, moved. A second one
   costs every pixel more and needs its own shadow map.
 - **The backdrop can be dark.** Text on it must follow `.dark` in `shared.css`; panels stay light. The page

@@ -1,0 +1,73 @@
+import { get, put } from '@vercel/blob';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { GET, POST } from '../../api/planes.js';
+
+vi.mock('@vercel/blob', () => ({ get: vi.fn(), put: vi.fn() }));
+
+const URL_OF_STORE = 'https://example.com/api/planes';
+let files;
+beforeEach(() => {
+  files = new Map();
+  vi.mocked(put).mockImplementation(async (path, body, options) => files.set(path, { body, options }));
+  vi.mocked(get).mockImplementation(async (path) => files.has(path) ? { stream: new Blob([files.get(path).body]).stream() } : null);
+});
+
+const send = (body, headers = {}) =>
+  POST(new Request(URL_OF_STORE, { method: 'POST', body, headers: { 'sec-fetch-site': 'same-origin', ...headers } }));
+const receive = (id) => GET(new Request(`${URL_OF_STORE}?id=${id}`));
+
+describe('storing a drawing', () => {
+  test('gives it an id that returns exactly the same', async () => {
+    const drawing = new Uint8Array([1, 0, 255, 7]);
+    const response = await send(drawing);
+    expect(response.status).toBe(201);
+    const { id } = await response.json();
+    expect(id).toMatch(/^[\w-]{12}$/);
+    const answer = await receive(id);
+    expect(answer.status).toBe(200);
+    expect(new Uint8Array(await answer.arrayBuffer())).toEqual(drawing);
+  });
+
+  test('gives every drawing an id of its own', async () => {
+    const ids = await Promise.all(Array.from({ length: 50 }, async () => (await (await send('x')).json()).id));
+    expect(new Set(ids).size).toBe(50);
+  });
+
+  test('keeps it where only the server can read it', async () => {
+    await send('x');
+    expect([...files.values()][0].options.access).toBe('private');
+  });
+
+  test.each([
+    ['comes from another website', 403, () => send('x', { 'sec-fetch-site': 'cross-site' })],
+    ['is empty', 400, () => send('')],
+    ['is too large', 413, () => send(new Uint8Array(1_000_001))],
+    ['says that it is too large', 413, () => send('x', { 'content-length': '1000001' })],
+  ])('is refused if it %s', async (_, status, attempt) => {
+    expect((await attempt()).status).toBe(status);
+    expect(files.size).toBe(0);
+  });
+});
+
+describe('fetching a drawing', () => {
+  test('is kept by caches, but never shown as a page', async () => {
+    const { id } = await (await send('<script>alert(1)</script>')).json();
+    const { headers } = await receive(id);
+    expect(headers.get('cache-control')).toContain('immutable');
+    expect(headers.get('content-type')).toBe('application/octet-stream');
+    expect(headers.get('content-disposition')).toBe('attachment');
+    expect(headers.get('x-content-type-options')).toBe('nosniff');
+  });
+
+  test('fails for ids that do not exist, and is tried again later', async () => {
+    const response = await receive('AAAAAAAAAAAA');
+    expect(response.status).toBe(404);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+  });
+
+  test.each(['', '../secrets', 'short', 'AAAAAAAAAAAAA'])('never looks for "%s"', async (id) => {
+    expect((await receive(id)).status).toBe(400);
+    expect(get).not.toHaveBeenCalled();
+    expect((await GET(new Request(URL_OF_STORE))).status).toBe(400);
+  });
+});

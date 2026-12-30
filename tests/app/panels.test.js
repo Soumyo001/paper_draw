@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { Sound } from '../../src/sound.js';
 import { createSurface } from '../../src/surface.js';
-import { pixel, waitFor } from '../unit/helpers.js';
+import { fakeStore, pixel, waitFor } from '../unit/helpers.js';
 import { $, app, BESIDE_PAPER, cleanUp, drag, line, onPaper, onScreen, point, startApp, take } from './start.js';
 
 let downloads;
@@ -312,24 +312,43 @@ describe('sharing', () => {
     await waitFor(() => expect($('#share').open).toBe(true));
   };
 
-  test('makes a link that contains the drawing', async () => {
+  let trouble;
+  beforeEach(() => {
+    trouble = {};
+    fakeStore(trouble);
+  });
+
+  test('makes a short link', async () => {
     expect($('#send-plane').disabled).toBe(true);
     draw(0.5);
-    await send();
-    expect(link().value).toContain('#plane=1.');
-    expect($('#share-note').hidden).toBe(true);
+    $('#send-plane').click();
+    // One click is enough.
+    expect($('#send-plane').disabled).toBe(true);
+    await waitFor(() => expect($('#share').open).toBe(true));
+    expect(link().value).toMatch(/#plane=2\.[\w-]{12}\.[\w-]{22}$/);
+    expect($('#share-privacy').hidden).toBe(false);
+    expect($('#share-unstored').hidden).toBe(true);
+    expect($('#share-secret').hidden).toBe(true);
+    expect($('#send-plane').disabled).toBe(false);
     $('#close-share').click();
     expect($('#share').open).toBe(false);
   });
 
-  test('mentions secret ink and long links', async () => {
+  test('mentions secret ink', async () => {
     draw(0.5, 'secret');
-    take('eraser');
-    for (let i = 0; i < 12; i++) {
-      drag(Array.from({ length: 60 }, () => [0.1 + Math.random() * 0.8, 0.1 + Math.random() * 0.8]));
-    }
     await send();
-    expect($('#share-note').textContent).toMatch(/secret ink.*long/);
+    expect($('#share-secret').hidden).toBe(false);
+    $('#close-share').click();
+  });
+
+  test('says so if the drawing had to go into the link', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    trouble.status = 500;
+    draw(0.5);
+    await send();
+    expect(link().value).toContain('#plane=1.');
+    expect($('#share-privacy').hidden).toBe(true);
+    expect($('#share-unstored').hidden).toBe(false);
     $('#close-share').click();
   });
 
@@ -340,7 +359,9 @@ describe('sharing', () => {
     app.LayerStack.active.strokes[0].marks = Array.from({ length: 15_000 }, () => ({ ...marks[0], from: random(), to: random() }));
     $('#send-plane').click();
     await waitFor(() => expect($('#plane-error').hidden).toBe(false));
+    expect($('#plane-error').textContent).toContain('too much detail');
     expect($('#share').open).toBe(false);
+    expect($('#send-plane').disabled).toBe(false);
   });
 
   test('copies the link, or helps to do it', async () => {

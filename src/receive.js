@@ -1,36 +1,58 @@
+import { isPlane, openPlane, Unreachable } from './post.js';
 import { repaintGently } from './repaint.js';
-import { isPacked, unpack } from './share.js';
 
 const MESSAGE_SECONDS = 7;
+
 /** Lands the paper plane in the page's address, if there is one: now, or whenever one is opened. */
 export function receivePlane({ menu, layers, plane, sound, storage }) {
   const intro = document.querySelector('#menu > p');
   const message = document.querySelector('#message');
   const usual = { start: menu.start.textContent, intro: intro.textContent };
   let waiting = null;
+  let hiding;
 
   function say(text) {
     message.textContent = text;
     message.hidden = false;
-    setTimeout(() => (message.hidden = true), MESSAGE_SECONDS * 1000);
+    clearTimeout(hiding);
+    hiding = setTimeout(() => (message.hidden = true), MESSAGE_SECONDS * 1000);
+  }
+
+  const deskIsOpen = () => !document.body.classList.contains('in-menu');
+
+  function announce(text) {
+    intro.textContent = text;
+    if (deskIsOpen()) say(text);
   }
 
   async function open() {
-    if (!isPacked(window.location.hash)) return;
+    const { hash } = window.location;
+    // Another one may be opened while this one is still on its way.
+    const isLatest = () => hash === window.location.hash;
+    if (!isPlane(hash)) return;
+    waiting = null;
+    menu.start.textContent = usual.start;
+    announce('A paper plane is on its way…');
     try {
-      const { name, strokes } = await unpack(window.location.hash);
+      const { name, strokes } = await openPlane(hash);
       const layer = layers.create(name);
       layer.strokes = strokes;
       if (strokes.some(({ tool }) => tool === 'secret')) layers.addSecret(layer);
+      if (!isLatest()) return;
       waiting = { layer, painted: repaintGently(layer) };
       menu.start.textContent = 'Let it land';
       intro.textContent = 'Someone sent you a drawing. It came as a paper plane.';
     } catch (error) {
       console.error(error);
-      waiting = null;
-      menu.start.textContent = usual.start;
-      intro.textContent = 'This paper plane is damaged. Its link was probably cut off, so ask for it again.';
+      if (!isLatest()) return;
+      announce(
+        error instanceof Unreachable
+          ? "This paper plane can't be reached. Check your connection, then reload the page."
+          : 'This paper plane is damaged. Its link was probably cut off, so ask for it again.',
+      );
     }
+    // With the desk already open, there is no button to wait for.
+    if (deskIsOpen()) land();
   }
 
   async function land() {
@@ -51,10 +73,6 @@ export function receivePlane({ menu, layers, plane, sound, storage }) {
   }
 
   menu.start.addEventListener('click', land);
-  window.addEventListener('hashchange', async () => {
-    await open();
-    // With the desk already open, there is no button to wait for.
-    if (waiting && !document.body.classList.contains('in-menu')) land();
-  });
+  window.addEventListener('hashchange', open);
   open();
 }

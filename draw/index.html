@@ -110,9 +110,11 @@
 
     <dialog id="share">
       <h2>Your plane is on its way</h2>
-      <p>Anyone who opens this link sees it land and unfold. The drawing is in the link itself, so it isn't stored anywhere.</p>
+      <p>Anyone who opens this link sees it land and unfold.</p>
       <input id="share-link" type="text" readonly aria-label="Link to your drawing" />
-      <p id="share-note" hidden></p>
+      <p id="share-secret" hidden>Your secret ink travels along.</p>
+      <p id="share-privacy">The drawing is stored encrypted. Only this link can open it.</p>
+      <p id="share-unstored" hidden>Our store can't be reached, so the whole drawing is in the link. Some chat apps cut long links off. Email works best.</p>
       <div class="actions">
         <button id="copy-link" class="primary" type="button">Copy link</button>
         <button id="share-link-with" type="button" hidden>Share…</button>

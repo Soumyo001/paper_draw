@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, test, vi } from 'vitest';
+import { sendPlane } from '../../src/post.js';
 import { pack } from '../../src/share.js';
-import { lineMarks, speedUp, waitFor } from '../unit/helpers.js';
+import { fakeStore, lineMarks, speedUp, waitFor } from '../unit/helpers.js';
 import { $, app, startApp } from './start.js';
 
 const link = (name, tool = 'red') => pack({ name, strokes: [{ tool, marks: lineMarks([0.2, 0.5], [0.8, 0.5]) }] });
@@ -51,6 +52,34 @@ describe('a link with a paper plane', () => {
     expect(names()).toHaveLength(length);
   });
 
+  test('is fetched from the store, however long that takes', async () => {
+    const trouble = {};
+    fakeStore(trouble);
+    const layer = { name: 'Stored', strokes: [{ tool: 'red', marks: lineMarks([0.2, 0.5], [0.8, 0.5]) }] };
+    const [first, second] = [await sendPlane(layer), await sendPlane({ ...layer, name: 'Newer' })];
+
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    trouble.status = 'offline';
+    openLink(first.link);
+    await waitFor(() => expect($('#message').textContent).toContain("can't be reached"));
+    expect(names()).not.toContain('Stored');
+
+    delete trouble.status;
+    // Of several at once, only the last one lands, whether or not the others can be opened.
+    let arrive;
+    trouble.wait = new Promise((resolve) => (arrive = resolve));
+    for (const hash of ['plane=2.unknown00000.AAAAAAAAAAAAAAAAAAAAAA', first.link, second.link]) {
+      const opened = new Promise((resolve) => window.addEventListener('hashchange', resolve, { once: true }));
+      openLink(hash);
+      await opened;
+    }
+    expect($('#message').textContent).toContain('on its way');
+    arrive();
+    await waitFor(() => expect(names()).toContain('Newer'));
+    expect(names()).not.toContain('Stored');
+    expect(intro()).not.toContain('damaged');
+  });
+
   test('can also arrive while the menu is open', async () => {
     $('#open-menu').click();
     openLink('nothing-special');
@@ -65,6 +94,7 @@ describe('a link with a paper plane', () => {
 });
 
 test('a plane can be sent', async () => {
+  fakeStore();
   app.LayerStack.select(app.LayerStack.layers[1]);
   $('#send-plane').click();
   await waitFor(() => expect(app.PaperPlane.busy).toBe(true));

@@ -52,6 +52,30 @@ export function setReducedMotion(reduced) {
   }));
 }
 
+/**
+ * Stands in for the server's store of drawings. Returns the drawings in it, by id. Put a status
+ * into `trouble.status` to let every request fail, or 'offline', and a promise into
+ * `trouble.wait` to let requests take that long.
+ */
+export function fakeStore(trouble = {}) {
+  const drawings = new Map();
+  const { fetch } = window;
+  vi.spyOn(window, 'fetch').mockImplementation(async (url, options = {}) => {
+    if (!String(url).includes('api/planes')) return fetch(url, options);
+    await trouble.wait;
+    if (trouble.status === 'offline') throw new TypeError('Failed to fetch');
+    if (trouble.status) return new Response('', { status: trouble.status });
+    if (options.method === 'POST') {
+      const id = `drawing${String(drawings.size).padStart(5, '0')}`;
+      drawings.set(id, options.body);
+      return Response.json({ id }, { status: 201 });
+    }
+    const drawing = drawings.get(new URL(url, window.location.href).searchParams.get('id'));
+    return drawing ? new Response(drawing) : new Response('', { status: 404 });
+  });
+  return drawings;
+}
+
 /** Lets animations run this many times faster. */
 export function speedUp(times) {
   // Not returned: it looks like a promise, and tests would wait for it.

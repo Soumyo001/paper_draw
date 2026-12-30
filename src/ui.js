@@ -1,4 +1,4 @@
-import { pack } from './share.js';
+import { sendPlane } from './post.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 
@@ -251,20 +251,19 @@ function setupDeskOptions(light, sound) {
   sounds.addEventListener('change', () => (sound.enabled = sounds.checked));
 }
 
-/** Links longer than this are cut off by some chat apps, and beyond the maximum by browsers. */
-const LONG_LINK = 2000;
-const MAX_LINK = 60_000;
-
 function setupSharing({ layers, replay, flipbook, plane, sound }) {
   const send = $('#send-plane');
   const failure = $('#plane-error');
   const dialog = $('#share');
   const link = $('#share-link');
-  const note = $('#share-note');
+  const privacy = $('#share-privacy');
+  const secret = $('#share-secret');
+  const unstored = $('#share-unstored');
   const copy = $('#copy-link');
   const share = $('#share-link-with');
+  let sending = false;
 
-  const render = () => (send.disabled = !replay.ready || replay.mode === 'saving' || plane.busy);
+  const render = () => (send.disabled = !replay.ready || replay.mode === 'saving' || plane.busy || sending);
   for (const target of [replay, plane]) target.addEventListener('change', render);
   render();
 
@@ -273,20 +272,23 @@ function setupSharing({ layers, replay, flipbook, plane, sound }) {
     replay.stop();
     flipbook.pause();
     const layer = layers.active;
-    const url = new URL(`#${await pack(layer)}`, window.location.href).href;
-    if (url.length > MAX_LINK) {
-      failure.textContent = 'This drawing has too much detail for a link. Export it as an image instead.';
+    sending = true;
+    render();
+    try {
+      const sent = await sendPlane(layer);
+      link.value = new URL(`#${sent.link}`, window.location.href).href;
+      privacy.hidden = !sent.stored;
+      unstored.hidden = sent.stored;
+    } catch (error) {
+      failure.textContent = error.message;
       failure.hidden = false;
       return;
+    } finally {
+      sending = false;
+      render();
     }
-
-    link.value = url;
     copy.textContent = 'Copy link';
-    const notes = [];
-    if (layer.secret) notes.push('Your secret ink travels along.');
-    if (url.length > LONG_LINK) notes.push('This link is long, and some chat apps cut long links off. Email works best.');
-    note.textContent = notes.join(' ');
-    note.hidden = notes.length === 0;
+    secret.hidden = !layer.secret;
 
     await plane.depart(layer, () => sound.rustle({ bursts: 14, seconds: 2 }));
     dialog.showModal();
