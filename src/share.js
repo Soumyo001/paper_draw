@@ -5,7 +5,9 @@ import { RESOLUTION } from './paper.js';
 /** Links start with this. The number is the version of the format. */
 const PREFIX = 'plane=1.';
 /** The position in this list is what links contain, so only ever add to its end. */
-const TOOLS = ['red', 'green', 'blue', 'black', 'secret', 'eraser', 'finger'];
+const TOOLS = ['red', 'green', 'blue', 'black', 'secret', 'eraser', 'finger', 'mixed'];
+/** Mixed ink is followed by its red, green and blue, each from 0 to 255. */
+const MIXED = TOOLS.indexOf('mixed');
 /** Thickness, pressure and strength are stored in this many steps. */
 const LEVELS = 31;
 
@@ -171,7 +173,12 @@ export async function packBytes({ name, strokes }) {
 
   for (const { tool, marks } of strokes) {
     if (marks.length === 0) continue;
-    shape.number(TOOLS.indexOf(tool));
+    if (tool.startsWith('#')) {
+      shape.number(MIXED);
+      for (const i of [1, 3, 5]) shape.number(Number.parseInt(tool.slice(i, i + 2), 16));
+    } else {
+      shape.number(TOOLS.indexOf(tool));
+    }
     const lines = toLines(tool, marks);
     shape.number(lines.length);
     for (const line of lines) {
@@ -198,6 +205,15 @@ export async function packBytes({ name, strokes }) {
 /** Packs a layer into the part of a link after the `#`. Browsers don't send it to the server. */
 export const pack = async (layer) => PREFIX + toText(await packBytes(layer));
 
+function readTool(shape) {
+  const index = shape.number();
+  if (index >= TOOLS.length) throw new Error('Unknown tool');
+  if (index !== MIXED) return TOOLS[index];
+  const channels = [shape.number(), shape.number(), shape.number()];
+  if (channels.some((channel) => channel > 255)) throw new Error('Unknown colour');
+  return `#${channels.map((channel) => channel.toString(16).padStart(2, '0')).join('')}`;
+}
+
 export const isPacked = (hash) => hash.startsWith(`#${PREFIX}`);
 
 /** Unpacks what `pack` made. Throws if anything about it is wrong. */
@@ -213,8 +229,7 @@ export async function unpackBytes(bytes) {
   const strokes = [];
   let count = 0;
   while (!shape.done) {
-    const tool = TOOLS[shape.number()];
-    if (!tool) throw new Error('Unknown tool');
+    const tool = readTool(shape);
     const marks = [];
     for (let lines = shape.number(); lines > 0; lines--) {
       let [x, y, level] = [0, 0, 0];

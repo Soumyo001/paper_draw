@@ -1,9 +1,11 @@
 import { Raycaster, Vector3 } from 'three';
 import { loadAssets } from '../../src/assets.js';
+import { Mixture } from '../../src/mixture.js';
+import { Shelf } from '../../src/shelf.js';
 import { Toolbox } from '../../src/tools.js';
 
-export async function createToolbox() {
-  const toolbox = new Toolbox(await loadAssets());
+export async function createToolbox(mixture = new Mixture()) {
+  const toolbox = new Toolbox(await loadAssets(), mixture, new Shelf(mixture).well);
   toolbox.group.updateMatrixWorld(true);
   return toolbox;
 }

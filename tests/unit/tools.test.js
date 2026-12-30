@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { Vector3 } from 'three';
+import { Mixture } from '../../src/mixture.js';
 import { countEvents, speedUp, waitFor } from './helpers.js';
 import { createToolbox, rayAt } from './scene.js';
 
@@ -61,7 +62,7 @@ test('labels say what a click does', async () => {
   toolbox.take(toolbox.toolNamed('blue'));
   expect(labels()[0]).toContain('put yours back');
   toolbox.take(toolbox.lamp);
-  expect(labels()[2]).toContain('put it back');
+  expect(labels()[3]).toContain('put it back');
 });
 
 describe('a pen', () => {
@@ -136,6 +137,52 @@ describe('the lamp', () => {
     await waitFor(() => expect(lamp.power).toBe(1));
     toolbox.putAway();
     await waitFor(() => expect(lamp.power).toBe(0));
+  });
+});
+
+describe('the mixing pen', () => {
+  const colorOfPen = ({ mesh }) => {
+    let color;
+    mesh.traverse(({ material }) => (color ??= material?.color));
+    return `#${color.getHexString()}`;
+  };
+
+  test('is taken from the inkwell, and has the colour of what is in it', async () => {
+    localStorage.clear();
+    const mixture = new Mixture();
+    const toolbox = await createToolbox(mixture);
+    const [, , { text }] = toolbox.things;
+    expect(text()).toContain('pick it up');
+    toolbox.handleClick(rayAt(3.05, -4.35));
+    const { active } = toolbox;
+    expect(active).toBe(toolbox.mixingPen);
+    expect(text()).toContain('put it back');
+    expect(active.ink).toBe(mixture.color);
+    expect(colorOfPen(active)).toBe(mixture.color);
+
+    mixture.pour({ blue: 1, yellow: 1 });
+    expect(colorOfPen(active)).toBe(mixture.color);
+    mixture.pour();
+    expect(active.ink).toBeNull();
+    expect(colorOfPen(active)).toBe('#d9d5cc');
+  });
+
+  test('remembers what was drawn with', async () => {
+    const mixture = new Mixture();
+    mixture.pour({ blue: 1 });
+    const { mixingPen } = await createToolbox(mixture);
+    mixingPen.press(new Vector3());
+    expect(mixture.recent[0]).toEqual({ blue: 1 });
+  });
+
+  test('is the tool for every ink that was mixed', async () => {
+    const toolbox = await createToolbox();
+    expect(toolbox.toolNamed('#123456')).toBe(toolbox.mixingPen);
+    expect(toolbox.toolNamed('mixed')).toBe(toolbox.mixingPen);
+    toolbox.mixingPen.show('#123456');
+    expect(colorOfPen(toolbox.mixingPen)).toBe('#123456');
+    toolbox.rest();
+    expect(colorOfPen(toolbox.mixingPen)).toBe(toolbox.mixingPen.ink);
   });
 });
 

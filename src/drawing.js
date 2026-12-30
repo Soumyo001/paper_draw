@@ -1,5 +1,6 @@
 import { Raycaster, Vector2 } from 'three';
 import { paintMark } from './brush.js';
+import { say } from './message.js';
 import { RESOLUTION } from './paper.js';
 import { Smoother } from './smooth.js';
 import { addWetInk, rub, wipeWetInk } from './wet.js';
@@ -28,7 +29,7 @@ function splitPath(path) {
 }
 
 /** Turns pointer input on the canvas into tool changes and strokes on the paper. */
-export function enableDrawing({ canvas, camera, paper, layers, toolbox, bin, light, flipbook, replay, sound, history, turnWithOneFinger }) {
+export function enableDrawing({ canvas, camera, paper, layers, toolbox, shelf, bin, light, flipbook, replay, sound, history, turnWithOneFinger }) {
   const raycaster = new Raycaster();
   const pointer = new Vector2();
   /** The stroke in progress: `uv` is null while the pointer is off the paper. */
@@ -55,7 +56,7 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, bin, lig
   }
 
   function paint(path, speed, seconds) {
-    const { layer, tool, marks } = stroke;
+    const { layer, tool, ink, marks } = stroke;
     const now = performance.now() / 1000;
     const count = path.length - 1;
     const before = stroke.speed ?? speed;
@@ -73,11 +74,11 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, bin, lig
       } else if (tool.name === 'eraser') {
         wipeWetInk(layer, mark.to);
       } else {
-        addWetInk(layer, mark, now, tool.name === 'secret');
+        addWetInk(layer, mark, now, ink === 'secret');
       }
       marks.push(mark);
       history.beforeMark(mark);
-      paintMark(layer, tool.name, mark);
+      paintMark(layer, ink, mark);
       layers.markPainted(mark);
     }
     if (count > 0) stroke.speed = speed;
@@ -136,7 +137,7 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, bin, lig
     if (replay.mode) return replay.stop();
 
     aim(event);
-    if ([toolbox, bin, light].some((thing) => thing.handleClick(raycaster))) return;
+    if ([toolbox, shelf, bin, light].some((thing) => thing.handleClick(raycaster))) return;
 
     const layer = layers.active;
     const tool = toolbox.active ?? toolbox.finger;
@@ -145,16 +146,18 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, bin, lig
 
     const hit = hitPaper(event);
     if (!hit) return;
+    const { ink } = tool;
+    if (ink === null) return say('The inkwell is empty. Click a bottle to add a drop.');
     if (tool !== toolbox.lamp) flipbook.pause();
-    if (tool.name === 'secret') layers.addSecret();
+    if (ink === 'secret') layers.addSecret();
     canvas.setPointerCapture(event.pointerId);
     const marks = [];
     if (tool !== toolbox.lamp) {
-      const record = { tool: tool.name, marks };
+      const record = { tool: ink, marks };
       layer.strokes.push(record);
       history.beginStroke(layer, record);
     }
-    stroke = { pointerId: event.pointerId, uv: hit.uv, time: event.timeStamp, layer, tool, marks, smudge: 0 };
+    stroke = { pointerId: event.pointerId, uv: hit.uv, time: event.timeStamp, layer, tool, ink, marks, smudge: 0 };
     startLine(hit);
     if (event.pointerType !== 'touch') canvas.style.cursor = 'none';
     stroke.held = event.pointerType === 'touch' ? { until: event.timeStamp + TOUCH_DELAY, path: [] } : null;

@@ -118,6 +118,48 @@ describe('tools', () => {
   });
 });
 
+describe('mixing ink', () => {
+  const panel = () => $('#ink');
+  const drip = (ink) => panel().querySelector(`[data-ink="${ink}"]`).click();
+  const swatches = () => [...document.querySelectorAll('#recent button')].filter(({ hidden }) => !hidden);
+
+  test('has a panel while the mixing pen is in hand', () => {
+    expect(getComputedStyle(panel()).display).toBe('none');
+    $('[data-tool="mixed"]').click();
+    expect(getComputedStyle(panel()).display).toBe('grid');
+    $('[data-tool="red"]').click();
+    expect(getComputedStyle(panel()).display).toBe('none');
+  });
+
+  test('works with buttons, which say what is in the inkwell', () => {
+    $('#rinse').click();
+    expect($('#mixture').value).toBe('Empty');
+    expect($('#rinse').disabled).toBe(true);
+    for (const ink of ['yellow', 'blue', 'yellow']) drip(ink);
+    expect($('#mixture').value).toBe('2 yellow, 1 blue');
+    expect(document.body.style.getPropertyValue('--mixed')).toBe(app.Mixture.color);
+    expect($('#rinse').disabled).toBe(false);
+  });
+
+  test('brings back what was used before', () => {
+    app.Mixture.pour({ red: 2, water: 1 });
+    draw(0.5, 'mixed');
+    const { color } = app.Mixture;
+    $('#rinse').click();
+    const [latest] = swatches();
+    expect(latest.title).toBe('Mix 2 red, 1 water again');
+    latest.click();
+    expect(app.Mixture.color).toBe(color);
+  });
+
+  test('stops when the inkwell is full', () => {
+    app.Mixture.pour({ red: 24 });
+    drip('blue');
+    expect(app.Mixture.drops).toEqual({ red: 24 });
+    expect($('#message').textContent).toContain('full');
+  });
+});
+
 describe('undo and redo', () => {
   const press = (key, { target = window, ...options } = {}) =>
     target.dispatchEvent(new KeyboardEvent('keydown', { key, ctrlKey: true, bubbles: true, ...options }));
@@ -387,7 +429,7 @@ describe('sharing', () => {
 
 describe('small screens', () => {
   test('show one panel at a time', () => {
-    const [layersTab, playerTab] = document.querySelectorAll('#tabs [aria-controls]');
+    const [layersTab, , playerTab] = document.querySelectorAll('#tabs [aria-controls]');
     layersTab.click();
     expect($('#layers').classList).toContain('open');
     playerTab.click();

@@ -36,6 +36,13 @@ describe('a packed drawing', () => {
     expect(unpacked[3].marks[0].strength).toBeCloseTo(0.5, 1);
   });
 
+  test('keeps the exact colour of mixed ink', async () => {
+    const inks = ['#59ab4f', '#000000', '#0a00ff', 'red'];
+    const strokes = inks.map((ink) => stroke(ink, [0.1, 0.1], [0.2, 0.2]));
+    const unpacked = (await roundTrip({ name: 'x', strokes })).strokes;
+    expect(unpacked.map(({ tool }) => tool)).toEqual(inks);
+  });
+
   test('keeps changes in thickness', async () => {
     const marks = lineMarks([0.1, 0.5], [0.9, 0.5]);
     marks.forEach((mark, i) => (mark.speed = i < 10 ? 0.5 : 4));
@@ -116,6 +123,7 @@ describe('a link from a stranger', () => {
     ['is not a drawing at all', async () => '#plane=1.%%%'],
     ['contains nothing', async () => forge(NAME, [], [], [], [])],
     ['uses an unknown tool', async () => forge(NAME, [99, 1, 2], [2, 20], [2, 20], [0, 0])],
+    ['has a colour that does not exist', async () => forge(NAME, [7, 1, 2, 128, 2, 0, 1, 2], [2, 20], [2, 20], [0, 0])],
     ['has too few numbers', async () => forge(NAME, LINE, [2], [2, 20], [0, 0])],
     ['promises more than it has', async () => compress(new Uint8Array([100, 1, 2]))],
     ['contains endless numbers', async () => forge(NAME, [128, 128, 128, 128, 128], [2], [2], [0])],

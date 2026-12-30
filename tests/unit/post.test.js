@@ -90,7 +90,7 @@ test('a drawing that could not be opened again is not sent', async () => {
 describe('a link', () => {
   test('that was cut off, changed or made up is refused', async () => {
     const { link } = await sendPlane(drawing());
-    const other = link.endsWith('A') ? 'B' : 'A';
+    const other = link.at(-5) === 'A' ? 'B' : 'A';
     const wrong = [link.slice(0, -4), link.slice(0, 15), link.slice(0, -5) + other + link.slice(-4), 'plane=2.unknown00000.AAAAAAAAAAAAAAAAAAAAAA'];
     for (const hash of wrong) {
       const failure = await openPlane(`#${hash}`).catch((error) => error);

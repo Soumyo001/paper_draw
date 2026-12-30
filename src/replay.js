@@ -124,15 +124,18 @@ export class Replay extends EventTarget {
       const { mark, start, end } = this.#marks[this.#nextMark];
       const point = uvToPoint(mark.from.clone().lerp(mark.to, (time - start) / (end - start)));
       clip.tool.place(clip.tool.onPaper(point), 1, time);
+      clip.tool.show?.(clip.ink);
     }
   }
 
   /** Carries a tool through the air in an arc. */
-  #carry({ tool, from, to, height, lean }, progress) {
+  #carry({ tool, ink, from, to, height, lean }, progress) {
     const eased = THREE.MathUtils.smoothstep(progress, 0, 1);
     this.#position.lerpVectors(from, to, eased);
     this.#position.y += Math.sin(eased * Math.PI) * height;
     tool.place(this.#position, THREE.MathUtils.lerp(lean[0], lean[1], eased));
+    // The mixing pen has another colour every time.
+    tool.show?.(ink);
   }
 
   #plan() {
@@ -147,25 +150,25 @@ export class Replay extends EventTarget {
       this.#clips.push({ start: time, end: time + seconds, moves: moves.map((move) => ({ ...move, height })) });
       time += seconds;
     };
-    const goHome = ({ tool, end }) => ({ tool, from: end, to: tool.home, lean: [1, 0] });
+    const goHome = ({ tool, ink, end }) => ({ tool, ink, from: end, to: tool.home, lean: [1, 0] });
 
-    for (const { tool: name, marks } of this.#strokes) {
-      const tool = this.#toolbox.toolNamed(name);
+    for (const { tool: ink, marks } of this.#strokes) {
+      const tool = this.#toolbox.toolNamed(ink);
       const start = tool.onPaper(uvToPoint(marks[0].from));
       if (previous?.tool === tool) {
-        travel(HOP, [{ tool, from: previous.end, to: start, lean: [1, 1] }]);
+        travel(HOP, [{ tool, ink, from: previous.end, to: start, lean: [1, 1] }]);
       } else {
-        const pickUp = { tool, from: tool.home, to: start, lean: [0, 1] };
+        const pickUp = { tool, ink, from: tool.home, to: start, lean: [0, 1] };
         travel(SWAP, previous ? [goHome(previous), pickUp] : [pickUp]);
       }
 
-      const clip = { start: time, tool };
+      const clip = { start: time, tool, ink };
       for (const mark of marks) {
-        this.#marks.push({ name, mark, start: time, end: time + mark.seconds });
+        this.#marks.push({ name: ink, mark, start: time, end: time + mark.seconds });
         time += mark.seconds;
       }
       this.#clips.push({ ...clip, end: time });
-      previous = { tool, end: tool.onPaper(uvToPoint(marks.at(-1).to)) };
+      previous = { tool, ink, end: tool.onPaper(uvToPoint(marks.at(-1).to)) };
     }
     travel(SWAP, [goHome(previous)]);
 

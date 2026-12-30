@@ -10,6 +10,10 @@ const PEN_SCALE = 0.3;
 const PEN_LEAN = { x: 0.16, z: -0.22 };
 const PEN_COMPRESSION = 0.05;
 const HOLDER_POSITION = new THREE.Vector3(-6, DESK_Y, 0);
+/** Where the mixing pen stands in the inkwell, seen from its middle. */
+const PEN_IN_WELL = new THREE.Vector3(0.12, 0.1, -0.1);
+/** The mixing pen has the colour of its ink, or this one if there is none. */
+const NO_INK = '#d9d5cc';
 const HOLDER_RADIUS = 0.3;
 const TRAY = { width: 1.1, depth: 0.9, height: 0.14, wall: 0.06, floor: 0.03 };
 const TRAY_POSITION = new THREE.Vector3(-6, DESK_Y, -3);
@@ -63,17 +67,27 @@ class Pen {
   /** Trails behind the pointer. It only sets the line's thickness, so that changes gradually. */
   #trail = new THREE.Vector3();
   #delta = new THREE.Vector3();
+  #material;
 
   constructor(model, name, color, slot) {
     this.name = name;
     this.home = slot;
     this.mesh = model.clone(true);
-    const material = new THREE.MeshPhysicalMaterial({ color, roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.15 });
+    this.#material = new THREE.MeshPhysicalMaterial({ color, roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.15 });
     this.mesh.traverse((child) => {
-      if (child.isMesh) child.material = material;
+      if (child.isMesh) child.material = this.#material;
     });
     this.mesh.scale.setScalar(PEN_SCALE);
     this.mesh.position.copy(slot);
+  }
+
+  /** What it paints with; see `paintMark`. */
+  get ink() {
+    return this.name;
+  }
+
+  tint(color) {
+    this.#material.color.set(color);
   }
 
   pickUp() {
@@ -133,8 +147,36 @@ class Pen {
   }
 }
 
+/** The pen in the inkwell. It paints with what was mixed there. */
+class MixingPen extends Pen {
+  #mixture;
+
+  constructor(model, mixture, slot) {
+    super(model, 'mixed', NO_INK, slot);
+    this.#mixture = mixture;
+    mixture.addEventListener('change', () => this.show());
+    this.show();
+  }
+
+  /** Null if there is no ink in the well. */
+  get ink() {
+    return this.#mixture.color;
+  }
+
+  /** Shows an ink, by default its own. A replay shows the ones that were used. */
+  show(ink = this.ink) {
+    this.tint(ink ?? NO_INK);
+  }
+
+  press(point) {
+    super.press(point);
+    this.#mixture.use();
+  }
+}
+
 class Eraser {
   name = 'eraser';
+  ink = 'eraser';
   home = TRAY_POSITION.clone().add({ x: 0, y: TRAY.floor + ERASER_BASE, z: -0.17 });
   #previous = new THREE.Vector3();
 
@@ -186,6 +228,7 @@ class Eraser {
 /** The user's own finger: there is nothing to see, but it can rub wet ink. */
 class Finger {
   name = 'finger';
+  ink = 'finger';
   home = HOLDER_POSITION;
 
   press() {}
@@ -209,6 +252,7 @@ export class Toolbox extends EventTarget {
   #holder;
   #tray;
   #lampTray;
+  #well;
   #tools;
   #poses = '';
 
@@ -217,8 +261,10 @@ export class Toolbox extends EventTarget {
   active = null;
   /** What touches the paper when no tool is in hand. */
   finger = new Finger();
+  /** The pen that paints with what is in the inkwell. */
+  mixingPen;
 
-  constructor({ holder, pen, eraser }) {
+  constructor({ holder, pen, eraser }, mixture, well) {
     super();
     this.#holder = holder;
     holder.position.copy(HOLDER_POSITION);
@@ -235,9 +281,11 @@ export class Toolbox extends EventTarget {
     this.#tray = createTray(TRAY, TRAY_POSITION);
     this.lamp = new Lamp(LAMP_TRAY_POSITION.clone().add({ x: 0, y: LAMP_HEIGHT, z: 0 }));
     this.#lampTray = createTray(LAMP_TRAY, LAMP_TRAY_POSITION);
-    this.#tools = [...this.#pens, this.#eraser, this.lamp];
+    this.#well = well;
+    this.mixingPen = new MixingPen(pen, mixture, PEN_IN_WELL.clone().add(well.position));
+    this.#tools = [...this.#pens, this.mixingPen, this.#eraser, this.lamp];
 
-    this.group.add(holder, ...this.#tools.map(({ mesh }) => mesh), this.#tray, this.#lampTray);
+    this.group.add(holder, ...this.#tools.map(({ mesh }) => mesh), this.#tray, this.#lampTray, well);
     this.group.traverse((child) => {
       child.castShadow = child.receiveShadow = child.isMesh === true;
     });
@@ -268,6 +316,7 @@ export class Toolbox extends EventTarget {
     if (target === this.#holder) this.putAway();
     else if (target === this.#tray) this.take(this.#eraser);
     else if (target === this.#lampTray) this.take(this.lamp);
+    else if (target === this.#well) this.take(this.mixingPen);
     else this.take(this.#tools.find(({ mesh }) => mesh === target));
     return true;
   }
@@ -281,6 +330,7 @@ export class Toolbox extends EventTarget {
         text: () => (this.active instanceof Pen ? 'Pens: click to put yours back' : 'Pens: click one to pick it up'),
       },
       { object: this.#tray, text: () => `Eraser: ${takeOrPutBack(this.#eraser)}` },
+      { object: this.#well, text: () => `Inkwell with its own pen: ${takeOrPutBack(this.mixingPen)}` },
       { object: this.#lampTray, text: () => `UV lamp, shows secret ink: ${takeOrPutBack(this.lamp)}` },
     ];
   }
@@ -300,7 +350,9 @@ export class Toolbox extends EventTarget {
     return tool instanceof Pen;
   }
 
+  /** The tool with a name, or the one that paints with an ink. */
   toolNamed(name) {
+    if (name.startsWith('#')) return this.mixingPen;
     return [...this.#tools, this.finger].find((tool) => tool.name === name);
   }
 
@@ -319,6 +371,7 @@ export class Toolbox extends EventTarget {
   /** Returns every tool to its place at once. */
   rest() {
     for (const tool of this.#tools) tool.place(tool.home, 0);
+    this.mixingPen.show();
   }
 
   #toggle(tool) {
