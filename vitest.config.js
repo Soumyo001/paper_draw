@@ -40,6 +40,8 @@ export default defineConfig({
       }),
     },
     coverage: {
+      // The code counts its own steps. The browser's profiler ('v8') once lost some on GitHub.
+      provider: 'istanbul',
       include: ['src/**/*.js'],
       reporter: ['text', 'html'],
       thresholds: { 100: true },
