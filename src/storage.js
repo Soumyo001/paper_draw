@@ -76,14 +76,17 @@ export class Storage extends EventTarget {
   /** 'saved', 'elsewhere' (open in another tab, which does the saving) or 'failed'. */
   state = 'saved';
 
-  /** Loads what was saved last time into the layers, and saves every change from then on. */
-  async start(layers, collection) {
+  /**
+   * Loads what was saved last time into the layers, and saves every change from then on. Large
+   * drawings take a while: `onProgress` is called with how much is done, from 0 to 1.
+   */
+  async start(layers, collection, onProgress) {
     this.#layers = layers;
     this.#collection = collection;
     try {
       if (!(await this.#claim())) return this.#setState('elsewhere');
       this.#database = await openDatabase();
-      await this.#load();
+      await this.#load(onProgress);
     } catch (error) {
       console.error(error);
       return this.#setState('failed');
@@ -110,7 +113,7 @@ export class Storage extends EventTarget {
     });
   }
 
-  async #load() {
+  async #load(onProgress) {
     const transaction = this.#database.transaction(['desk', 'layers']);
     const desk = await promise(transaction.objectStore('desk').get('desk'));
     if (!desk) return;
@@ -122,6 +125,10 @@ export class Storage extends EventTarget {
     const store = transaction.objectStore('layers');
     const contents = await Promise.all(desk.order.map((key) => promise(store.get(key))));
 
+    const total = contents.flatMap((saved) => saved?.strokes ?? []).reduce((sum, { data }) => sum + data.length / FIELDS, 0);
+    let painted = 0;
+    const count = (marks) => onProgress?.((painted += marks) / total);
+
     const layers = [];
     for (const [i, saved] of contents.entries()) {
       if (!saved) continue;
@@ -130,7 +137,7 @@ export class Storage extends EventTarget {
       saved.plates?.forEach(rememberPlate);
       layer.strokes = saved.strokes.map(decode);
       if (layer.strokes.some(({ tool }) => tool === 'secret')) this.#layers.addSecret(layer);
-      await repaintGently(layer);
+      await repaintGently(layer, count);
       layers.push(layer);
       this.#keys.set(layer, desk.order[i]);
       this.#saved.set(layer, this.#signature(layer));

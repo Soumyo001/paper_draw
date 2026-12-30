@@ -33,7 +33,9 @@ try {
   const layers = new LayerStack({ ...RESOLUTION, count: 5 });
   const storage = new Storage();
   const collection = new Collection();
-  await storage.start(layers, collection);
+  await storage.start(layers, collection, (done) => {
+    curtain.textContent = `Unpacking your drawings… ${Math.round(done * 100)}%`;
+  });
   const paper = new Paper(assets.paperImage, layers, stage.uploader);
   const flipbook = new Flipbook(layers);
   const mixture = new Mixture();

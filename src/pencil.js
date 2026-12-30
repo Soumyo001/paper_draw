@@ -54,7 +54,23 @@ const grain = (() => {
   });
 })();
 
-/** Paints a mark of a pencil: graphite collects on the paper where it is pushed up. */
+/** The things of the latest ink with their reliefs, as all marks of a stroke have the same. */
+let latest = { ink: null, things: [] };
+function reliefsIn(ink) {
+  if (latest.ink !== ink) {
+    const things = thingsIn(ink).map(({ name, x, y }) => {
+      const { size, touch } = reliefOf(name);
+      return { size, touch, left: Math.round(x - size / 2), top: Math.round(y - size / 2) };
+    });
+    latest = { ink, things };
+  }
+  return latest.things;
+}
+
+/**
+ * Paints a mark of a pencil: graphite collects on the paper where it is pushed up. Drawings have
+ * tens of thousands of marks, which are all painted when they are opened, so this must be fast.
+ */
 export function pencilLine({ canvas, ctx }, from, to, speed, ink) {
   const scale = canvas.width / REFERENCE_WIDTH;
   const radius = pencilRadius(speed);
@@ -77,28 +93,31 @@ export function pencilLine({ canvas, ctx }, from, to, speed, ink) {
   const image = ctx.getImageData(left, top, width, height);
   const { data } = image;
 
-  const things = thingsIn(ink).map(({ name, x, y }) => {
-    const { size, touch } = reliefOf(name);
-    return { size, touch, left: Math.round(x - size / 2), top: Math.round(y - size / 2) };
-  });
+  const things = reliefsIn(ink);
+  const squared = length * length || 1;
+  const farthest = reach * reach;
 
   for (let row = 0; row < height; row++) {
+    const y = top + row;
     for (let column = 0; column < width; column++) {
-      const [x, y] = [left + column, top + row];
-      const along = ((x - x0) * dx + (y - y0) * dy) / (length * length || 1);
-      const t = Math.min(Math.max(along, 0), 1);
-      const away = Math.hypot(x - x0 - dx * t, y - y0 - dy * t) / reach;
-      if (away >= 1) continue;
+      const x = left + column;
+      const t = Math.min(Math.max(((x - x0) * dx + (y - y0) * dy) / squared, 0), 1);
+      const across = x - x0 - dx * t;
+      const down = y - y0 - dy * t;
+      const distance = across * across + down * down;
+      if (distance >= farthest) continue;
 
       let touch = 0.5;
       for (const thing of things) {
-        const [u, v] = [x - thing.left, y - thing.top];
+        const u = x - thing.left;
+        const v = y - thing.top;
         if (u >= 0 && v >= 0 && u < thing.size && v < thing.size) touch += thing.touch[v * thing.size + u] - 0.5;
       }
       const tooth = grain[(y & (GRAIN - 1)) * GRAIN + (x & (GRAIN - 1))];
       // The harder it touches, the deeper into the dents it reaches.
       const filled = Math.min(Math.max((tooth - 0.72 + depth + touch * 0.62) * 3.4, 0), 1);
-      const most = filled * Math.min(0.25 + depth + touch * 0.75, 1) * pressure * (1 - away ** 4);
+      const away = distance / farthest;
+      const most = filled * Math.min(0.25 + depth + touch * 0.75, 1) * pressure * (1 - away * away);
 
       const i = (row * width + column) * 4;
       const before = data[i + 3] / 255;

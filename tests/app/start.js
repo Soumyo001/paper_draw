@@ -33,11 +33,12 @@ export function loadPage() {
   document.body.replaceChildren(...page.body.childNodes);
 }
 
-/** Starts the app with an empty desk. This works once per test file, as in a browser tab. */
-export async function startApp({ reducedMotion = true, hash = '', inMenu = false } = {}) {
+/** Starts the app with an empty desk, unless `prepare` puts something on it. This works once per test file, as in a browser tab. */
+export async function startApp({ reducedMotion = true, hash = '', inMenu = false, prepare = () => {} } = {}) {
   localStorage.clear();
   sessionStorage.clear();
   await deleteDrawings();
+  await prepare();
   window.history.replaceState(null, '', `#${hash}`);
   loadPage();
   setReducedMotion(reducedMotion);

@@ -68,6 +68,17 @@ describe('a pencil', () => {
 });
 
 describe('a rubbing', () => {
+  test('follows what lies under the paper from one mark to the next', () => {
+    const [mixed, alone] = [createLayer(), createLayer()];
+    const [mark] = lineMarks([0.45, 0.5], [0.5, 0.5], { speed: 9, pieces: 1 });
+    const [other] = lineMarks([0.1, 0.1], [0.15, 0.1], { speed: 9, pieces: 1 });
+    paintMark(mixed, 'pencil', other);
+    paintMark(mixed, 'pencil:lace,1000,717', mark);
+    paintMark(alone, 'pencil:lace,1000,717', mark);
+    paintMark(alone, 'pencil', other);
+    expect(fingerprint(mixed)).toBe(fingerprint(alone));
+  });
+
   test('shows edges dark, and light beside them', () => {
     const layer = createLayer();
     shade(layer, 'pencil:coin,1024,717');

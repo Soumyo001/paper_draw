@@ -8,6 +8,15 @@
     <meta name="description" content="Pick up a pen and draw on a sheet of paper in 3D." />
     <title>Your desk | Pen &amp; Paper</title>
     <link rel="stylesheet" href="/src/style.css" />
+    <script>
+      // If the app itself can't be loaded, it can't say so.
+      addEventListener('error', ({ target }) => {
+        if (target.tagName !== 'SCRIPT' || !target.src.startsWith(location.origin)) return;
+        const tell = () => (document.querySelector('#curtain').textContent = 'The app could not be loaded. Please reload the page to try again.');
+        if (document.readyState === 'loading') addEventListener('DOMContentLoaded', tell);
+        else tell();
+      }, true);
+    </script>
     <script type="module" src="/src/main.js"></script>
   </head>
   <body>

@@ -84,6 +84,16 @@ describe("people's own pictures", () => {
   });
 });
 
+test('large drawings report how far they are', async () => {
+  const { layers } = await start();
+  drawStroke(layers.active, 'red', [0.1, 0.1], [0.9, 0.9], { pieces: 4000 });
+  layers.markPainted();
+  await pause();
+  const progress = [];
+  await new Storage().start(createLayers(), new Collection(), (done) => progress.push(done));
+  expect(progress).toEqual([0.375, 0.75]);
+});
+
 describe('saved layers', () => {
   test('from before there were plates can still be read', async () => {
     const { layers } = await start();
