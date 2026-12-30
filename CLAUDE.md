@@ -149,6 +149,10 @@ To drive the app from a script of your own:
 - **Replies are found through the key of the plane they answer** (`addressOfReply` in `post.js`). Never change how, or
   replies that are on their way get lost. They are version 3, which starts with a random `iv`, as several people can
   reply with the same key. `layer.origin` is the key a reply needs. The store refuses to replace anything.
+- **Tabs of one browser share the list of sent planes**, but each is a desk of its own. `mailbox.js` tells them apart
+  with Web Locks, so a tab never lands what it sent itself or what is meant for another one.
+- **What arrives while someone draws is painted with `repaintInBackground`**, a few milliseconds per frame. Only the
+  loading screen may use `repaintGently`, which is faster but lets frames wait.
 - **Asking for replies costs requests to the store**, so `mailbox.js` asks less often the older a plane is. Don't poll.
 - **Sharing works without the store**, with long version 1 links.
 - **There is one light source.** The sun and the desk lamp are the same spotlight, moved. A second one

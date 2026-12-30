@@ -28,7 +28,7 @@ export function repaint(layer) {
   }
 }
 
-/** Like `repaint`, but lets the page do other things in between. Calls `onPainted` with the marks since the last call. */
+/** Like `repaint`, but lets the page show how far it is. Calls `onPainted` with the marks since the last call. */
 export async function repaintGently(layer, onPainted) {
   clear(layer);
   let count = 0;
@@ -38,6 +38,30 @@ export async function repaintGently(layer, onPainted) {
       if (++count % MARKS_PER_TURN !== 0) continue;
       onPainted?.(MARKS_PER_TURN);
       await nextTurn();
+    }
+  }
+}
+
+/** How long painting in the background may take per frame, in ms. The rest is for the scene. */
+const BUDGET = 8;
+
+/** A page that can't be seen shows no frames. */
+const nextFrame = () =>
+  new Promise((resolve) => {
+    if (document.visibilityState === 'visible') requestAnimationFrame(resolve);
+    else setTimeout(resolve);
+  });
+
+/** Like `repaint`, but in pieces so small that nobody notices while they do something else. */
+export async function repaintInBackground(layer) {
+  clear(layer);
+  let start = performance.now();
+  for (const { tool, marks } of layer.strokes) {
+    for (const mark of marks) {
+      paintMark(layer, tool, mark);
+      if (performance.now() - start < BUDGET) continue;
+      await nextFrame();
+      start = performance.now();
     }
   }
 }

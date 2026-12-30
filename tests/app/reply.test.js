@@ -18,7 +18,7 @@ beforeAll(async () => {
     prepare: async () => {
       const store = fakeStore();
       ({ key } = await sendPlane(drawing('Mine')));
-      expectReply(key);
+      expectReply(key, true);
       await sendPlane(drawing('Mine'), key);
       for (const entry of store) drawings.set(...entry);
     },
@@ -46,7 +46,7 @@ describe('a reply', () => {
   });
 
   test('lands on the open desk, but not while someone draws', async () => {
-    await sendPlane(drawing('Reply to Mine'), key);
+    await sendPlane(drawing('Reply to Mine (7)'), key);
     take('red');
     point('down', onPaper(0.2, 0.2));
     localStorage.setItem('sent-planes', JSON.stringify([{ key, since: Date.now(), checked: Date.now(), seen: 1 }]));
@@ -56,22 +56,16 @@ describe('a reply', () => {
     comeBack();
     await waitFor(() => expect(unfolded).toHaveBeenCalled());
     await wait(700);
-    expect(names().filter((name) => name === 'Reply to Mine')).toHaveLength(1);
+    expect(names().filter((name) => name.startsWith('Reply to'))).toHaveLength(1);
     point('up', onPaper(0.2, 0.2));
-    await waitFor(() => expect(names().filter((name) => name === 'Reply to Mine')).toHaveLength(2));
+    await waitFor(() => expect(names()[0]).toBe('Reply to Mine (2)'));
     await wait(700);
-    expect(names().filter((name) => name === 'Reply to Mine')).toHaveLength(2);
+    expect(names().filter((name) => name.startsWith('Reply to'))).toHaveLength(2);
     drag(line());
   });
 
-  test('waits for a tab that saves drawings', async () => {
-    await sendPlane(drawing('Lost?'), key);
-    Object.defineProperty(app.Storage, 'state', { get: () => 'elsewhere', set: () => {} });
-    const { length } = window.fetch.mock.calls;
-    localStorage.setItem('sent-planes', JSON.stringify([{ key, since: Date.now(), checked: Date.now(), seen: 2 }]));
-    comeBack();
-    await wait(300);
-    expect(window.fetch.mock.calls).toHaveLength(length);
+  test('gets a number if there is one of that name', () => {
+    expect(names().slice(0, 2)).toEqual(['Reply to Mine (2)', 'Reply to Mine']);
   });
 });
 

@@ -4,6 +4,9 @@ import { findReply } from './post.js';
  * Remembers the planes that were sent from this browser, and looks for replies to them. Nobody
  * has an account, so this is all that connects the two: whoever has the key of a plane can work
  * out where its replies are.
+ *
+ * Every open tab is a desk of its own, but they share this list. So each only takes the replies to
+ * planes it has sent itself. Those of closed tabs go to the desk that is saved.
  */
 const STORAGE_KEY = 'sent-planes';
 const MAX_PLANES = 10;
@@ -14,7 +17,15 @@ const PATIENCE = 1 / 50;
 /** but at least this often. */
 const MAX_PAUSE = HOUR;
 
-/** Planes as `{ key, since, checked, seen }`: two times, and how many replies have landed. */
+/** This tab, among those that are open. Each holds a lock with its name until it's closed. */
+const DESK = `desk ${crypto.randomUUID()}`;
+navigator.locks?.request(DESK, () => new Promise(() => {}));
+const openDesks = async () => new Set((await navigator.locks?.query())?.held.map(({ name }) => name));
+
+/**
+ * Planes as `{ key, since, checked, seen, desk, saved }`: two times, how many replies have
+ * landed, which tab sent it, and whether that was the one that saves its drawings.
+ */
 function read() {
   try {
     return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]').filter(({ since }) => Date.now() - since < MAX_AGE);
@@ -35,15 +46,20 @@ function write(planes) {
 /** Other tabs send planes too, so the list is read again for every change. */
 const update = (key, changes) => write(read().map((plane) => (plane.key === key ? { ...plane, ...changes } : plane)));
 
-/** Looks out for replies to a plane from now on. */
-export function expectReply(key) {
-  write([{ key, since: Date.now(), checked: Date.now(), seen: 0 }, ...read()]);
+/** Looks out for replies to a plane from now on. `saved` tells whether this desk saves its drawings. */
+export function expectReply(key, saved) {
+  write([{ key, since: Date.now(), checked: Date.now(), seen: 0, desk: DESK, saved }, ...read()]);
 }
 
 /** Fetches the replies that haven't landed yet, one by one. Each counts as landed when the next one is asked for. */
-export async function* replies() {
+export async function* replies(saved) {
+  const others = await openDesks();
   const isDue = ({ since, checked }) => Date.now() - checked >= Math.min((checked - since) * PATIENCE, MAX_PAUSE);
-  for (const { key, seen } of read().filter(isDue)) {
+  const isMine = ({ desk }) => desk === DESK || (saved && !others.has(desk));
+  /** Whether a reply was sent from here. It's meant for another tab, and here already. */
+  const isOwn = ({ key }) => read().some((plane) => plane.key === key && (plane.desk === DESK || (saved && plane.saved)));
+
+  for (const { key, seen } of read().filter((plane) => isDue(plane) && isMine(plane))) {
     for (let number = seen + 1; ; number++) {
       let reply;
       try {
@@ -54,7 +70,7 @@ export async function* replies() {
         return;
       }
       if (!reply) break;
-      if (reply.strokes) yield reply;
+      if (reply.strokes && !isOwn(reply)) yield reply;
       update(key, { seen: number });
     }
     update(key, { checked: Date.now() });
