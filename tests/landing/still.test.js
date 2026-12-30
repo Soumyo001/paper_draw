@@ -1,6 +1,9 @@
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { paintMark } from '../../src/brush.js';
 import { chooseLight, chosenLight } from '../../src/daylight.js';
-import { nextFrame, waitFor } from '../unit/helpers.js';
+import { PALETTE } from '../../src/paint.js';
+import { createSurface } from '../../src/surface.js';
+import { lineMarks, nextFrame, waitFor } from '../unit/helpers.js';
 import { $, drag, html, inked, onSheet, openPage, pixel, point, slide } from './start.js';
 
 beforeAll(async () => {
@@ -101,6 +104,47 @@ describe('the sheet on the desk', () => {
     expect(inked(ink())).toBe(before);
   });
 
+  test('can be painted on with the art supplies, in the colours of the app', () => {
+    const swatch = (color) => $(`#colors [data-color="${color}"]`);
+    const pressed = () => [...document.querySelectorAll('#colors [aria-pressed="true"]')].map(({ dataset }) => dataset.color);
+    expect(pressed()).toEqual([]);
+    take('marker');
+    expect(pressed()).toEqual(['pink']);
+    drag(LINE);
+    expect(pixel(ink(), 500, 350)).toEqual([255, 125, 184, 255]);
+
+    // Someone with a pen who wants a colour gets the brush.
+    take('red');
+    swatch('green').click();
+    expect($('#tray-tools [aria-pressed="true"]').dataset.tool).toBe('brush');
+    expect($('#held .active').getAttribute('src')).toContain('brush-green');
+    expect($('[data-tool="brush"] img').getAttribute('src')).toContain('brush-green');
+    $('#new-sheet').click();
+    drag(LINE, { after: 300 });
+    const [r, g, b] = pixel(ink(), 500, 350);
+    expect(g).toBeGreaterThan(Math.max(r, b));
+
+    // The others keep theirs, and a pencil always looks the same.
+    take('marker');
+    expect(pressed()).toEqual(['pink']);
+    take('pencil');
+    swatch('red').click();
+    expect($('#held .active').getAttribute('src')).toContain('pencil.webp');
+    $('#new-sheet').click();
+    drag(LINE);
+    expect(inked(ink())).toBeGreaterThan(300);
+  });
+
+  test('shows the same marks as the app', () => {
+    take('crayon');
+    drag(Array.from({ length: 80 }, (_, i) => [200 + i * 5, 350]));
+    const app = { ...createSurface({ width: 2048, height: 1434 }), secret: null };
+    for (const mark of lineMarks([0.2, 0.5], [0.595, 0.5], { pieces: 79 })) paintMark(app, `crayon${PALETTE.orange}`, mark);
+    const share = inked(ink()) / inked(app.canvas);
+    expect(share).toBeGreaterThan(0.85);
+    expect(share).toBeLessThan(1.15);
+  });
+
   test('says which tool is in hand', () => {
     take('eraser');
     const pressed = [...document.querySelectorAll('#tray-tools [aria-pressed="true"]')];
@@ -177,16 +221,13 @@ describe('the dark sheet', () => {
 });
 
 describe('the flipbook', () => {
-  const depth = (i) => new DOMMatrix(document.querySelectorAll('.page')[i].style.transform).m43;
+  const depth = (i) => new DOMMatrix(document.querySelectorAll('#book .page')[i].style.transform).m43;
 
   test('waits to be played if less motion is wanted', () => {
     expect($('#play').textContent).toBe('Play');
   });
 
-  test('can be pulled apart', () => {
-    slide($('#gap'), 10);
-    expect(depth(7)).toBe(70);
-    slide($('#gap'), 50);
+  test('lies in a stack', () => {
     expect(depth(7)).toBe(350);
   });
 
@@ -205,10 +246,44 @@ describe('the flipbook', () => {
   });
 });
 
-test('every drawing on the page has been drawn', () => {
-  const canvases = document.querySelectorAll('[data-mark], [data-picture], .page canvas');
-  expect(canvases).toHaveLength(16);
-  for (const canvas of canvases) expect(inked(canvas)).toBeGreaterThan(1000);
+describe('the drawing in layers', () => {
+  const canvases = () => [...document.querySelectorAll('#layers canvas')];
+
+  test('is drawn when someone comes near, with one kind of tool on each sheet', async () => {
+    expect(canvases().map(inked)).toEqual([0, 0, 0, 0]);
+    $('#layers').scrollIntoView();
+    await waitFor(() => expect(Math.min(...canvases().map(inked))).toBeGreaterThan(1000));
+    const [crayon, paint, marker, pen] = canvases();
+    // The sun, the sea, the big sail and a bird.
+    const places = [[590, 118], [380, 432], [440, 300], [134, 92]];
+    const covered = (canvas, [x, y]) => {
+      const scale = canvas.width / 769;
+      const { data } = canvas.getContext('2d').getImageData(x * scale - 10, y * scale - 10, 20, 20);
+      return data.some((value, i) => i % 4 === 3 && value > 0);
+    };
+    [crayon, paint, marker, pen].forEach((canvas, i) => {
+      expect(places.map((place) => covered(canvas, place))).toEqual(places.map((_, k) => k === i));
+    });
+    window.scrollTo(0, 0);
+  });
+
+  test('can be pulled apart', () => {
+    const top = () => new DOMMatrix($('#layers .page:last-child').style.transform).m43;
+    slide($('#gap'), 10);
+    expect(top()).toBe(40);
+    slide($('#gap'), 88);
+    expect(top()).toBe(352);
+  });
+});
+
+test('every drawing on the page is drawn when someone gets there', async () => {
+  const canvases = document.querySelectorAll('[data-mark], [data-picture], #book .page canvas');
+  expect(canvases).toHaveLength(20);
+  for (const canvas of canvases) {
+    canvas.scrollIntoView();
+    await waitFor(() => expect(inked(canvas)).toBeGreaterThan(1000));
+  }
+  window.scrollTo(0, 0);
 });
 
 describe('links', () => {

@@ -3,13 +3,14 @@ import { boat } from './pictures.js';
 
 const SIZE = { width: 1000, height: 700 };
 const GHOST_OPACITY = 0.2;
+/** Between two pages of the stack, in pixels. */
+const GAP = 50;
 
-/** The flipbook: a stack of pages that can be pulled apart, and the film they make. */
+/** The flipbook: a stack of pages, and the film they make. */
 export function setupBook(section, { animate }) {
   const play = section.querySelector('#play');
   const onion = section.querySelector('#onion');
   const speed = section.querySelector('#speed');
-  const gap = section.querySelector('#gap');
   const pages = [...section.querySelectorAll('.page')];
   const player = section.querySelector('.player canvas').getContext('2d');
   let page = 0;
@@ -39,7 +40,7 @@ export function setupBook(section, { animate }) {
     // The page on show sticks out of the stack.
     pages.forEach(({ style }, i) => {
       const shift = i === page ? 34 : 0;
-      style.transform = `translate3d(${-shift}px, ${shift}px, ${i * gap.valueAsNumber}px)`;
+      style.transform = `translate3d(${-shift}px, ${shift}px, ${i * GAP}px)`;
     });
   }
 
@@ -67,7 +68,6 @@ export function setupBook(section, { animate }) {
 
   play.addEventListener('click', () => setPlaying(!playing));
   onion.addEventListener('change', show);
-  gap.addEventListener('input', show);
   speed.addEventListener('input', () => (section.querySelector('#speed-value').value = speed.value));
   animate.addEventListener('change', () => setPlaying(playing && animate.matches));
   new IntersectionObserver(([entry]) => {

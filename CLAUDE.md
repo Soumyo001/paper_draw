@@ -20,7 +20,8 @@ There are two pages: the landing page at `/` (`index.html`, `src/landing/`) and 
 **The landing page** in `src/landing/`: `main.js` wires it up, `ink.js` draws strokes, `pictures.js` holds the
 drawings, `sheet.js` is the live sheet on the photo of the desk (`perspective.js` lays it there), `hours.js`
 fades the photos through the day, `torch.js` is the UV lamp and `book.js` the flipbook.
-`mixing.js` and `rubbing.js` let visitors try these with the app's own code: `mixture.js`, `pencil.js` and `relief.js`
+`tray.js` is the choice of tools and colours, and `pile.js` the boat with a sheet for each kind of tool.
+`mixing.js` and `rubbing.js` let visitors try these with the app's own code: `mixture.js`, `paint.js`, `pencil.js` and `relief.js`
 must work without Three.js for that. The inkwell is the same as the app's, kept in `localStorage`.
 
 **The app:** `src/main.js` loads the assets, creates one object per concern and wires them together.
@@ -147,7 +148,8 @@ To drive the app from a script of your own:
 - **Links from before the app moved to `/draw/`** point to `/#plane=…`. The script in the head of the landing page
   passes them on; never remove it, nor use `#plane=` there for anything else.
 - **`/draw/#desk` opens the desk without the menu.** The landing page links there, as it is the menu already.
-- **The landing page must stay light.** Never import Three.js there, not even through a module of the app.
+- **The landing page must stay light.** Never import Three.js there, not even through a module of the app. What is
+  further down is only drawn when someone comes near (`whenNear` in `ink.js`).
 - **Links are untrusted.** `unpack` checks and limits everything; show the name in them as text only.
 - **The server never sees a drawing.** It gets encrypted bytes; the key (or in version 1 links, the whole
   drawing) stays behind the `#`, which browsers don't send. Never put it into a request or a log.

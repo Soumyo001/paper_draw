@@ -1,6 +1,6 @@
 import { colorOf, describe, Mixture } from '../mixture.js';
 import { contextOf, drawStrokes, INKS } from './ink.js';
-import { PICTURES } from './pictures.js';
+import { penFish } from './pictures.js';
 
 /** Clean water still has to be seen in the inkwell. */
 const WATER = '#d4e6ea';
@@ -11,7 +11,7 @@ export function setupMixing(section) {
   const rinse = section.querySelector('#rinse');
   const amounts = section.querySelector('#amounts');
   const { canvas } = contextOf(section.querySelector('#sample'), 400);
-  const fish = PICTURES.fish();
+  const fish = penFish();
   let mixture;
 
   function render() {
