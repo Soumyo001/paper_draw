@@ -2,7 +2,7 @@ import { Color } from 'three';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { colorOf } from '../../src/mixture.js';
 import { Sound } from '../../src/sound.js';
-import { pixel, wait, waitFor } from '../unit/helpers.js';
+import { nextFrame, pixel, wait, waitFor } from '../unit/helpers.js';
 import { $, app, BESIDE_PAPER, CHEST, BIN, cleanUp, click, drag, ERASER_TRAY, line, onPaper, onScreen, point, startApp, take } from './start.js';
 
 beforeAll(() => startApp());
@@ -286,6 +286,37 @@ describe('labels', () => {
     take('red');
     app.Toolbox.putAway();
     expect(message.hidden).toBe(true);
+  });
+});
+
+describe('turning the view with the right mouse button', () => {
+  const right = { button: 2, buttons: 2 };
+  const angle = () => app.controls.getAzimuthalAngle();
+  const [from, to] = [
+    { clientX: 300, clientY: 200 },
+    { clientX: 340, clientY: 200 },
+  ];
+  /** What dragging that far should turn it by. */
+  const expected = () => (-2 * Math.PI * (to.clientX - from.clientX)) / $('#stage').clientHeight;
+
+  beforeEach(() => (app.controls.enableDamping = true));
+
+  test('waits for the next frame, however many events a mouse sends', () => {
+    point('down', from, right);
+    for (let x = from.clientX; x <= to.clientX; x++) point('move', { clientX: x, clientY: 200 }, right);
+    expect(angle()).toBeCloseTo(0, 5);
+    point('up', to, right);
+  });
+
+  test('is done in a moment, however few frames a screen shows', async () => {
+    point('down', from, right);
+    point('move', to, right);
+    point('up', to, right);
+    await wait(400);
+    await nextFrame();
+    await nextFrame();
+    expect(angle() / expected()).toBeGreaterThan(0.95);
+    expect(angle() / expected()).toBeLessThan(1.001);
   });
 });
 
