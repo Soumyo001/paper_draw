@@ -1,5 +1,6 @@
 import { say } from './message.js';
 import { colorOf, describe } from './mixture.js';
+import { expectReply } from './mailbox.js';
 import { addPlate, carve, MAX_PLATES } from './plates.js';
 import { sendPlane } from './post.js';
 import { THINGS } from './relief.js';
@@ -368,21 +369,28 @@ function setupDeskOptions(light, sound) {
 
 function setupSharing({ layers, replay, flipbook, plane, sound }) {
   const send = $('#send-plane');
+  const reply = $('#send-reply');
   const failure = $('#plane-error');
   const dialog = $('#share');
   const link = $('#share-link');
   const privacy = $('#share-privacy');
   const secret = $('#share-secret');
   const unstored = $('#share-unstored');
+  const comesBack = $('#share-return');
+  const flewBack = $('#share-reply');
   const copy = $('#copy-link');
   const share = $('#share-link-with');
   let sending = false;
 
-  const render = () => (send.disabled = !replay.ready || replay.mode === 'saving' || plane.busy || sending);
-  for (const target of [replay, plane]) target.addEventListener('change', render);
+  function render() {
+    send.disabled = reply.disabled = !replay.ready || replay.mode === 'saving' || plane.busy || sending;
+    reply.hidden = !layers.active.origin;
+  }
+  for (const target of [replay, plane, layers]) target.addEventListener('change', render);
   render();
 
-  send.addEventListener('click', async () => {
+  /** Sends the active layer to someone, or back to where the key says it came from. */
+  async function sendOff(origin) {
     failure.hidden = true;
     replay.stop();
     flipbook.pause();
@@ -390,10 +398,14 @@ function setupSharing({ layers, replay, flipbook, plane, sound }) {
     sending = true;
     render();
     try {
-      const sent = await sendPlane(layer);
+      const sent = await sendPlane(layer, origin);
       link.value = new URL(`#${sent.link}`, window.location.href).href;
-      privacy.hidden = !sent.stored;
-      unstored.hidden = sent.stored;
+      privacy.hidden = !sent.key || Boolean(origin);
+      unstored.hidden = Boolean(sent.key);
+      flewBack.hidden = !sent.key || !origin;
+      comesBack.hidden = !sent.key || Boolean(origin);
+      // It can be answered as well, back and forth.
+      if (sent.key) expectReply(sent.key);
     } catch (error) {
       failure.textContent = error.message;
       failure.hidden = false;
@@ -408,7 +420,9 @@ function setupSharing({ layers, replay, flipbook, plane, sound }) {
     await plane.depart(layer, () => sound.rustle({ bursts: 14, seconds: 2 }));
     dialog.showModal();
     link.select();
-  });
+  }
+  send.addEventListener('click', () => sendOff());
+  reply.addEventListener('click', () => sendOff(layers.active.origin));
 
   copy.addEventListener('click', async () => {
     try {

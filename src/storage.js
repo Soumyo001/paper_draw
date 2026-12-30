@@ -135,6 +135,7 @@ export class Storage extends EventTarget {
       const layer = this.#layers.create(saved.name);
       // Drawings from before there were plates have none.
       saved.plates?.forEach(rememberPlate);
+      layer.origin = saved.origin ?? null;
       layer.strokes = saved.strokes.map(decode);
       if (layer.strokes.some(({ tool }) => tool === 'secret')) this.#layers.addSecret(layer);
       await repaintGently(layer, count);
@@ -181,7 +182,8 @@ export class Storage extends EventTarget {
         const strokes = layer.strokes.filter(({ marks }) => marks.length > 0);
         // Every drawing has its own copy of the plates it needs, so they can leave the drawer.
         const plates = toPlates(platesIn(strokes));
-        store.put({ name: layer.name, strokes: strokes.map((stroke) => this.#encode(stroke)), plates }, key);
+        const { name, origin } = layer;
+        store.put({ name, origin, strokes: strokes.map((stroke) => this.#encode(stroke)), plates }, key);
         signatures.push([layer, signature]);
       }
       return key;

@@ -1,20 +1,50 @@
+import { replies } from './mailbox.js';
 import { say } from './message.js';
 import { isPlane, openPlane, Unreachable } from './post.js';
 import { repaintGently } from './repaint.js';
 
 const MESSAGE_SECONDS = 7;
+const WATCH = 'Press Replay to watch it being drawn.';
 
-/** Lands the paper plane in the page's address, if there is one: now, or whenever one is opened. */
-export function receivePlane({ menu, layers, plane, sound, storage }) {
+const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
+
+/**
+ * Lands paper planes: the one in the page's address, now or whenever one is opened, and
+ * replies to planes that were sent from here.
+ */
+export function receivePlane({ menu, layers, replay, plane, sound, storage }) {
   const intro = document.querySelector('#menu > p');
   const usual = { start: menu.start.textContent, intro: intro.textContent };
   let waiting = null;
+  /** The end of the landing before the next one. */
+  let landed = Promise.resolve();
+  let collecting = false;
+  let drawing = false;
 
   const deskIsOpen = () => !document.body.classList.contains('in-menu');
 
   function announce(text) {
     intro.textContent = text;
     if (deskIsOpen()) say(text, MESSAGE_SECONDS);
+  }
+
+  /** Makes a layer of what came with a plane. */
+  function unfold({ name, strokes, key }) {
+    const layer = layers.create(name);
+    Object.assign(layer, { strokes, origin: key });
+    if (strokes.some(({ tool }) => tool === 'secret')) layers.addSecret(layer);
+    return { layer, painted: repaintGently(layer) };
+  }
+
+  /** Lets a plane land when the ones before it have, and says something about it. */
+  function land({ layer, painted }, text) {
+    landed = landed.then(async () => {
+      await painted;
+      await plane.arrive(layer, () => sound.rustle({ bursts: 14, seconds: 2 }));
+      layers.restore(layer, 0);
+      say(text, MESSAGE_SECONDS);
+    });
+    return landed;
   }
 
   async function open() {
@@ -26,12 +56,9 @@ export function receivePlane({ menu, layers, plane, sound, storage }) {
     menu.start.textContent = usual.start;
     announce('A paper plane is on its way…');
     try {
-      const { name, strokes } = await openPlane(hash);
-      const layer = layers.create(name);
-      layer.strokes = strokes;
-      if (strokes.some(({ tool }) => tool === 'secret')) layers.addSecret(layer);
+      const sent = await openPlane(hash);
       if (!isLatest()) return;
-      waiting = { layer, painted: repaintGently(layer) };
+      waiting = unfold(sent);
       menu.start.textContent = 'Let it land';
       intro.textContent = 'Someone sent you a drawing. It came as a paper plane.';
     } catch (error) {
@@ -44,28 +71,52 @@ export function receivePlane({ menu, layers, plane, sound, storage }) {
       );
     }
     // With the desk already open, there is no button to wait for.
-    if (deskIsOpen()) land();
+    if (deskIsOpen()) landWaiting();
   }
 
-  async function land() {
+  async function landWaiting() {
     if (!waiting) return;
-    const { layer, painted } = waiting;
+    const arrival = waiting;
     waiting = null;
     intro.textContent = usual.intro;
-    await painted;
-    await plane.arrive(layer, () => sound.rustle({ bursts: 14, seconds: 2 }));
-    layers.restore(layer, 0);
+    const { secret, origin } = arrival.layer;
+    const more = secret ? ' There may be more than meets the eye.' : origin ? ' Then draw on it and send it back.' : '';
+    await land(arrival, WATCH + more);
     // The drawing is saved with the others now, so reloading shouldn't land it once more.
     if (storage.state === 'saved') window.history.replaceState(null, '', window.location.pathname + window.location.search);
-    say(
-      layer.secret
-        ? 'Press Replay to watch it being drawn. There may be more than meets the eye.'
-        : 'Press Replay to watch it being drawn.',
-      MESSAGE_SECONDS,
-    );
   }
 
-  menu.start.addEventListener('click', land);
+  /** Lets replies land that have arrived since the last time. */
+  async function collect() {
+    // Where nothing is saved, they would be lost when the page is closed.
+    if (collecting || storage.state !== 'saved') return;
+    collecting = true;
+    for await (const reply of replies()) {
+      const arrival = unfold({ ...reply, name: `Reply to ${reply.name.replace(/^Reply to /, '')}` });
+      if (!deskIsOpen()) {
+        if (!waiting) {
+          menu.start.textContent = 'Let it land';
+          intro.textContent = 'Someone drew on your paper plane and sent it back.';
+        }
+        await new Promise((resolve) => menu.start.addEventListener('click', resolve, { once: true }));
+        intro.textContent = usual.intro;
+      }
+      // It would stop a replay, and take the sheet away from under a pen.
+      while (replay.mode || drawing) await pause(300);
+      await landed;
+      // It may have come as a link too.
+      if (layers.layers.some(({ origin }) => origin === reply.key)) continue;
+      await land(arrival, `Your plane came back with a reply. ${WATCH}`);
+    }
+    collecting = false;
+  }
+
+  window.addEventListener('pointerdown', () => (drawing = true), { capture: true });
+  for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, () => (drawing = false), { capture: true });
+
+  menu.start.addEventListener('click', landWaiting);
   window.addEventListener('hashchange', open);
-  open();
+  // Someone who comes back to this tab isn't in the middle of something.
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && collect());
+  open().then(collect);
 }

@@ -8,12 +8,15 @@ const URL_OF_STORE = 'https://example.com/api/planes';
 let files;
 beforeEach(() => {
   files = new Map();
-  vi.mocked(put).mockImplementation(async (path, body, options) => files.set(path, { body, options }));
+  vi.mocked(put).mockImplementation(async (path, body, options) => {
+    if (files.has(path) && !options.allowOverwrite) throw new Error('This blob already exists');
+    files.set(path, { body, options });
+  });
   vi.mocked(get).mockImplementation(async (path) => files.has(path) ? { stream: new Blob([files.get(path).body]).stream() } : null);
 });
 
-const send = (body, headers = {}) =>
-  POST(new Request(URL_OF_STORE, { method: 'POST', body, headers: { 'sec-fetch-site': 'same-origin', ...headers } }));
+const send = (body, headers = {}, query = '') =>
+  POST(new Request(URL_OF_STORE + query, { method: 'POST', body, headers: { 'sec-fetch-site': 'same-origin', ...headers } }));
 const receive = (id) => GET(new Request(`${URL_OF_STORE}?id=${id}`));
 
 describe('storing a drawing', () => {
@@ -46,6 +49,30 @@ describe('storing a drawing', () => {
   ])('is refused if it %s', async (_, status, attempt) => {
     expect((await attempt()).status).toBe(status);
     expect(files.size).toBe(0);
+  });
+});
+
+describe('a reply', () => {
+  const reply = (body, id) => send(body, {}, `?id=${id}`);
+
+  test('is stored where it is expected, and never replaced', async () => {
+    const response = await reply('first', 'AAAAAAAAAAAA');
+    expect(await response.json()).toEqual({ id: 'AAAAAAAAAAAA' });
+    expect((await reply('second', 'AAAAAAAAAAAA')).status).toBe(409);
+    expect(await (await receive('AAAAAAAAAAAA')).text()).toBe('first');
+    // It may have been asked for before it was there.
+    expect(vi.mocked(get).mock.calls.every(([, { useCache }]) => useCache === false)).toBe(true);
+  });
+
+  test.each(['', '../secrets', 'short'])('is not stored at "%s"', async (id) => {
+    expect((await reply('x', id)).status).toBe(400);
+    expect(files.size).toBe(0);
+  });
+
+  test('fails like others if the store has a problem', async () => {
+    vi.mocked(put).mockRejectedValue(new Error('Out of order'));
+    await expect(reply('x', 'AAAAAAAAAAAA')).rejects.toThrow('Out of order');
+    await expect(send('x')).rejects.toThrow('Out of order');
   });
 });
 

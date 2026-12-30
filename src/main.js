@@ -117,7 +117,7 @@ try {
     title.update(seconds);
   });
   const menu = setupMenu(stage);
-  receivePlane({ menu, layers, plane, sound, storage });
+  receivePlane({ menu, layers, replay, plane, sound, storage });
   curtain.classList.add('open');
 } catch (error) {
   console.error(error);

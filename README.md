@@ -127,6 +127,9 @@ Double-click a layer, or click its pencil, to rename it.
   some browsers do that by themselves if you don't visit for a while. Export what matters.
 - **They are only uploaded when you send a paper plane.** Your browser encrypts the drawing first. The key is
   after the `#` of the link, a part that browsers don't send to the server, so nobody else can look at it.
+- **Replies find their way by themselves.** Someone who gets your plane can draw on it and send it back. It lands
+  on your desk the next time you open it in the same browser, for up to 30 days and your last ten planes. There are
+  no accounts: only the key in your link tells where its replies are, so everyone who has it can read them too.
 - **A link can't be taken back.** Anyone who has it can open the drawing, including any secret ink.
 - **Planes that were sent are kept for good**, so their links keep working. If the store can't be reached, the
   whole drawing goes into the link instead. That makes it long, and the app tells you so.
@@ -218,7 +221,8 @@ src/
   share.js      packs drawings into a few bytes and unpacks them
   post.js       sends paper planes off: encrypts, stores and fetches them
   plane.js      folds, flies and unfolds paper planes
-  receive.js    lands the plane in the page's address
+  receive.js    lands the plane in the page's address, and replies
+  mailbox.js    remembers the planes that were sent, and looks for replies
 
   ui.js         the panels
   menu.js       the start page
