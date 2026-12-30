@@ -55,7 +55,7 @@ function hidePage() {
 }
 
 describe("people's own pictures", () => {
-  const plate = { width: 2, height: 2, levels: new Uint8Array([0, 15, 15, 0]) };
+  const plate = { photo: false, width: 2, height: 2, levels: new Uint8Array([0, 15, 15, 0]) };
 
   test('stay in the drawer', async () => {
     const { collection } = await start();

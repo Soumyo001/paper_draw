@@ -54,13 +54,13 @@ describe('a packed drawing', () => {
   });
 
   test("brings people's own pictures along", async () => {
-    const first = await addPlate({ width: 3, height: 2, levels: new Uint8Array([0, 15, 7, 1, 2, 3]) });
-    const second = await addPlate({ width: 1, height: 1, levels: new Uint8Array([4]) });
+    const first = await addPlate({ photo: true, width: 3, height: 2, levels: new Uint8Array([0, 15, 7, 1, 2, 3]) });
+    const second = await addPlate({ photo: false, width: 1, height: 1, levels: new Uint8Array([4]) });
     const inks = [`pencil:${first},5,6;coin,7,8`, `pencil:${second},9,10`, `pencil:${first},1,1`];
     const strokes = inks.map((ink) => stroke(ink, [0.1, 0.1], [0.2, 0.2]));
     const { strokes: unpacked } = await roundTrip({ name: 'x', strokes });
     expect(unpacked.map(({ tool }) => tool)).toEqual(inks);
-    expect(plateNamed(first).levels).toEqual(new Uint8Array([0, 15, 7, 1, 2, 3]));
+    expect(plateNamed(first)).toEqual({ photo: true, width: 3, height: 2, levels: new Uint8Array([0, 15, 7, 1, 2, 3]) });
     // They only go where they are needed.
     const link = await pack({ name: 'x', strokes: [stroke('pencil', [0.1, 0.1], [0.2, 0.2])] });
     expect(link.length).toBeLessThan((await pack({ name: 'x', strokes })).length);
@@ -140,7 +140,7 @@ const OWN = [8, 1, 232, 7, 5, 5, 1, 2];
 
 describe('a link from a stranger', () => {
   test('may have a picture of its own', async () => {
-    const { strokes } = await unpack(await forge(NAME, OWN, [2, 20], [2, 20], [0, 0], [1, 1, 1, 1, 9]));
+    const { strokes } = await unpack(await forge(NAME, OWN, [2, 20], [2, 20], [0, 0], [1, 0, 1, 1, 1, 9]));
     expect(strokes[0].tool).toMatch(/^pencil:own-[0-9a-f]{16},5,5$/);
   });
 
@@ -159,10 +159,10 @@ describe('a link from a stranger', () => {
     ['has a thing beside the paper', async () => forge(NAME, [8, 1, 0, 5, 255, 127, 1, 2], [2, 20], [2, 20], [0, 0])],
     ['has a picture that is missing', async () => forge(NAME, OWN, [2, 20], [2, 20], [0, 0])],
     ['has too many pictures', async () => forge(NAME, OWN, [2, 20], [2, 20], [0, 0], [13])],
-    ['has a picture without a size', async () => forge(NAME, OWN, [2, 20], [2, 20], [0, 0], [1, 0, 1, 0])],
-    ['has a picture that is too large', async () => forge(NAME, OWN, [2, 20], [2, 20], [0, 0], [1, 193, 1, 1, 1, 0])],
-    ['has half a picture', async () => forge(NAME, OWN, [2, 20], [2, 20], [0, 0], [1, 2, 1, 1, 0])],
-    ['has an impossibly high picture', async () => forge(NAME, OWN, [2, 20], [2, 20], [0, 0], [1, 1, 1, 1, 16])],
+    ['has a picture without a size', async () => forge(NAME, OWN, [2, 20], [2, 20], [0, 0], [1, 0, 0, 1, 0])],
+    ['has a picture that is too large', async () => forge(NAME, OWN, [2, 20], [2, 20], [0, 0], [1, 0, 161, 2, 1, 1, 0])],
+    ['has half a picture', async () => forge(NAME, OWN, [2, 20], [2, 20], [0, 0], [1, 0, 2, 1, 1, 0])],
+    ['has an impossibly high picture', async () => forge(NAME, OWN, [2, 20], [2, 20], [0, 0], [1, 0, 1, 1, 1, 16])],
     ['has a colour that does not exist', async () => forge(NAME, [7, 1, 2, 128, 2, 0, 1, 2], [2, 20], [2, 20], [0, 0])],
     ['has too few numbers', async () => forge(NAME, LINE, [2], [2, 20], [0, 0])],
     ['promises more than it has', async () => compress(new Uint8Array([100, 1, 2]))],

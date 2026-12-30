@@ -175,11 +175,12 @@ export function toText(bytes) {
 export const fromText = (text) =>
   Uint8Array.from(atob(text.replaceAll('-', '+').replaceAll('_', '/')), (character) => character.charCodeAt(0));
 
-/** Plates as their number, and the width, height and levels of each. */
+/** Plates as their number, and for each whether it's a photo, its width, height and levels. */
 function packPlates(names) {
   const block = new Writer();
   block.number(names.length);
-  for (const { width, height, levels } of names.map(plateNamed)) {
+  for (const { photo, width, height, levels } of names.map(plateNamed)) {
+    block.number(Number(photo));
     block.number(width);
     block.number(height);
     block.block(levels);
@@ -192,10 +193,10 @@ async function unpackPlates(block) {
   const count = block.number();
   if (count > MAX_PLATES) throw new Error('Too many plates');
   const plates = Array.from({ length: count }, () => {
-    const [width, height, levels] = [block.number(), block.number(), block.block().slice()];
+    const [photo, width, height, levels] = [block.number() === 1, block.number(), block.number(), block.block().slice()];
     const fits = width > 0 && height > 0 && width <= MAX_SIDE && height <= MAX_SIDE;
     if (!fits || levels.length !== width * height || levels.some((level) => level > MAX_LEVEL)) throw new Error('Unknown plate');
-    return { width, height, levels };
+    return { photo, width, height, levels };
   });
   return Promise.all(plates.map(addPlate));
 }

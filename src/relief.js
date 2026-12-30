@@ -469,12 +469,20 @@ export const THINGS = {
   weave: { size: 2.6, draw: drawWeave },
   button: { size: 1.6, draw: drawButton },
 };
-const PLATE_SIZE = 3;
-/** How much darker than the edges alone the raised parts of a plate get, or photos couldn't be recognised. */
-const PLATE_TONE = 0.4;
+/** The size of plates. Photos need more room for their details. */
+const PLATE_SIZE = { drawing: 3, photo: 4.6 };
+/**
+ * How strongly edges can be felt, and how much darker high parts get than low ones. Without
+ * that, only the outlines of what is on a plate could be seen.
+ */
+const FEEL = { thing: { edges: 1.5, tone: 0 }, drawing: { edges: 1.5, tone: 0.4 }, photo: { edges: 0.6, tone: 1.2 } };
+/** The height of a plate that feels like the desk around it. */
+const LEVEL = { drawing: 0, photo: 0.5 };
+
+const kindOf = (name) => (isPlate(name) ? (plateNamed(name).photo ? 'photo' : 'drawing') : 'thing');
 
 /** The size of a thing, in units of the scene. */
-export const sizeOf = (name) => (isPlate(name) ? PLATE_SIZE : THINGS[name].size);
+export const sizeOf = (name) => (PLATE_SIZE[kindOf(name)] ?? THINGS[name].size);
 const pixelsOf = (name) => Math.round(sizeOf(name) * DETAIL);
 
 /** The heights of a plate in the middle of a square, from 0 to 1, or -1 beside it. */
@@ -502,8 +510,9 @@ export function drawHeights(name, pixels) {
   if (isPlate(name)) {
     const image = ctx.createImageData(pixels, pixels);
     plateHeights(name, pixels).forEach((height, i) => {
-      // The plate itself can be seen too.
-      if (height >= 0) image.data.set([...Array(3).fill(90 + height * 165), 255], i * 4);
+      // The plate itself can be seen too. A photo looks like one, though its dark parts are high.
+      const shine = plateNamed(name).photo ? 1 - height : height;
+      if (height >= 0) image.data.set([...Array(3).fill(90 + shine * 165), 255], i * 4);
     });
     ctx.putImageData(image, 0, 0);
     return canvas;
@@ -519,9 +528,9 @@ const once = (create) => {
   return (name) => known.get(name) ?? known.set(name, create(name)).get(name);
 };
 
-/** The heights of a thing, from 0 to 1, for every pixel of the drawing that it can lie under. */
+/** The heights of a thing above the desk, for every pixel of the drawing that it can lie under. */
 function measure(name, size) {
-  if (isPlate(name)) return plateHeights(name, size).map((height) => Math.max(height, 0));
+  if (isPlate(name)) return plateHeights(name, size).map((height) => (height < 0 ? 0 : height - LEVEL[kindOf(name)]));
   const { data } = drawHeights(name, size).getContext('2d').getImageData(0, 0, size, size);
   return Float32Array.from({ length: size * size }, (_, i) => (data[i * 4] * data[i * 4 + 3]) / 65_025);
 }
@@ -552,10 +561,10 @@ function blur(values, size, step, across) {
 export const reliefOf = once((name) => {
   const size = pixelsOf(name);
   const heights = measure(name, size);
-  const tone = isPlate(name) ? PLATE_TONE : 0;
+  const { edges, tone } = FEEL[kindOf(name)];
   let smooth = heights;
   for (let pass = 0; pass < 2; pass++) smooth = blur(blur(smooth, size, 1, size), size, size, 1);
-  return { size, touch: heights.map((height, i) => Math.min(Math.max(0.5 + (height - smooth[i]) * 1.5 + height * tone, 0), 1)) };
+  return { size, touch: heights.map((height, i) => Math.min(Math.max(0.5 + (height - smooth[i]) * edges + height * tone, 0), 1)) };
 });
 
 /** The bump that a thing makes in the paper, in the light from the top left. */

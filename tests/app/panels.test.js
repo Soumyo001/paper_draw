@@ -557,7 +557,7 @@ describe('the drawer', () => {
     app.Drawer.toggle();
     expect($('#add-picture').disabled).toBe(false);
     const names = [];
-    for (let i = 0; i < 12; i++) names.push(await addPlate({ width: 1, height: 1, levels: new Uint8Array([i]) }));
+    for (let i = 0; i < 12; i++) names.push(await addPlate({ photo: false, width: 1, height: 1, levels: new Uint8Array([i]) }));
     app.Collection.set(names);
     expect($('#add-picture').disabled).toBe(true);
     expect($('#add-picture').title).toContain('room for 12');

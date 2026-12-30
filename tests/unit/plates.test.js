@@ -41,7 +41,7 @@ describe('a picture becomes a plate', () => {
 
   test('of a limited size, in its own proportions', async () => {
     const plate = await carve(await picture(800, 200, disc('white', 'black')));
-    expect([plate.width, plate.height]).toEqual([MAX_SIDE, MAX_SIDE / 4]);
+    expect([plate.width, plate.height, plate.photo]).toEqual([192, 48, false]);
     const thin = await carve(await picture(1000, 1, (ctx) => ctx.fillRect(0, 0, 400, 1)));
     expect(thin.height).toBe(1);
   });
@@ -58,24 +58,77 @@ describe('a picture becomes a plate', () => {
     // Some browsers say that it has none, others make one up.
     for (const side of ['naturalWidth', 'naturalHeight']) vi.spyOn(HTMLImageElement.prototype, side, 'get').mockReturnValue(0);
     const plate = await carve(file);
-    expect(plate.width).toBe(MAX_SIDE);
+    expect(plate.width).toBe(192);
     expect(Math.max(...plate.levels)).toBe(MAX_LEVEL);
   });
 
   test('unless it is empty or no picture', async () => {
     await expect(carve(await picture(50, 50, disc('white', 'white')))).rejects.toThrow('nothing to feel');
-    await expect(carve(new Blob(['Hello'], { type: 'image/png' }))).rejects.toThrow("can't be opened");
+    await expect(carve(new Blob(['Hello'], { type: 'image/png' }))).rejects.toThrow('PNG, JPG, WebP or SVG');
+  });
+});
+
+describe('a photo', () => {
+  /** Stripes that hardly stand out, in a dark and in a light half. */
+  const stripes = (ctx) => {
+    const { width, height } = ctx.canvas;
+    for (let x = 0; x < width; x += 20) {
+      const [stripe, half] = [(x / 20) % 2, x < width / 2 ? 25 : 215];
+      ctx.fillStyle = `rgb(${Array(3).fill(half + stripe * 20)})`;
+      ctx.fillRect(x, 0, 20, height);
+    }
+  };
+
+  test('keeps its details in dark and light areas alike', async () => {
+    const plate = await carve(await picture(1200, 900, stripes));
+    expect([plate.photo, plate.width, plate.height]).toEqual([true, MAX_SIDE, MAX_SIDE * 0.75]);
+    // They differ by a single level of 15 in the photo.
+    const contrastAt = (x) => {
+      const row = Array.from({ length: 10 }, (_, i) => levelAt(plate, x + i, 100));
+      return Math.max(...row) - Math.min(...row);
+    };
+    expect(contrastAt(50)).toBeGreaterThan(3);
+    expect(contrastAt(230)).toBeGreaterThan(3);
+  });
+
+  test('never becomes a negative, however dark it is', async () => {
+    const plate = await carve(
+      await picture(400, 300, (ctx) => {
+        ctx.fillRect(0, 0, 400, 300);
+        // Light comes in from the side.
+        ctx.fillStyle = 'white';
+        ctx.fillRect(0, 0, 130, 300);
+      }),
+    );
+    expect(plate.photo).toBe(true);
+    expect(levelAt(plate, 40, 100)).toBeLessThan(levelAt(plate, 200, 100));
+  });
+
+  test('is larger than a drawing, dark where it is dark, and leaves no trace beside it', async () => {
+    const levels = Uint8Array.from({ length: 80 * 60 }, (_, i) => (i % 80 < 40 ? 15 : 0));
+    const [photo, drawing] = await Promise.all([true, false].map((kind) => addPlate({ photo: kind, width: 80, height: 60, levels })));
+    const { size, touch } = reliefOf(photo);
+    expect(size).toBeGreaterThan(reliefOf(drawing).size);
+    const at = (x, y) => touch[Math.round(y * size) * size + Math.round(x * size)];
+    expect(at(0.25, 0.5)).toBeGreaterThan(0.9);
+    expect(at(0.75, 0.5)).toBeLessThan(0.1);
+    expect(at(0.5, 0.05)).toBe(0.5);
+    // In the drawer, it looks like the photo.
+    const brightness = (name, x) => drawHeights(name, 100).getContext('2d').getImageData(x, 50, 1, 1).data[0];
+    expect(brightness(photo, 25)).toBeLessThan(brightness(photo, 75));
+    expect(brightness(drawing, 25)).toBeGreaterThan(brightness(drawing, 75));
   });
 });
 
 describe('a plate', () => {
   test('has a name that follows from what is on it', async () => {
-    const plate = { width: 2, height: 1, levels: new Uint8Array([0, 15]) };
+    const plate = { photo: false, width: 2, height: 1, levels: new Uint8Array([0, 15]) };
     const name = await addPlate(plate);
     expect(isPlate(name)).toBe(true);
     expect(plateNamed(name)).toEqual(plate);
     expect(await addPlate({ ...plate })).toBe(name);
     expect(await addPlate({ ...plate, width: 1, height: 2 })).not.toBe(name);
+    expect(await addPlate({ ...plate, photo: true })).not.toBe(name);
     expect(isPlate('coin')).toBe(false);
   });
 

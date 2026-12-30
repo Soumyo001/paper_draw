@@ -88,7 +88,7 @@ the time of day, and the paper you throw away stays in the bin until you want it
 - **Any colour you like.** Drip red, yellow, blue, black and water into the inkwell. They mix like real ink:
   yellow and blue give green. The last colours you used are kept.
 - **Rubbings.** Take one of 16 things from the drawer, such as a coin, a leaf or a butterfly, or a picture of
-  your own. Slip it under the paper and shade over it with the pencil: its pattern appears. Slow strokes of the pencil are fine lines, quick ones shade.
+  your own (PNG, JPG, WebP or SVG). Slip it under the paper and shade over it with the pencil: its pattern appears. Slow strokes of the pencil are fine lines, quick ones shade.
 - **A pen that follows your hand.** It is your cursor, curves come out smooth, and slow strokes are thicker than quick ones.
 - **Autosave**, so your drawings are still there when you come back.
 - **Undo and redo** for strokes, cleared layers and deleted layers.
