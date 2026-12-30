@@ -21,17 +21,77 @@ beforeEach(() => {
 /** Sends a plane that expects replies, and returns its key. */
 async function send(name = 'Mine') {
   const { key } = await sendPlane(drawing(name));
-  expectReply(key);
+  expectReply(key, true);
   return key;
 }
 const answer = (key, name) => sendPlane(drawing(name), key);
 
-async function collect() {
+async function collect(saved = true) {
   const names = [];
-  for await (const { name } of replies()) names.push(name);
+  for await (const { name } of replies(saved)) names.push(name);
   return names;
 }
 const requests = () => window.fetch.mock.calls.length;
+
+describe('several tabs of one browser', () => {
+  const list = () => JSON.parse(localStorage.getItem('sent-planes'));
+  const change = (key, changes) =>
+    localStorage.setItem('sent-planes', JSON.stringify(list().map((plane) => (plane.key === key ? { ...plane, ...changes } : plane))));
+
+  /** Opens another tab, as far as this one can tell. Returns its name, and how to close it. */
+  async function openTab(name) {
+    let close;
+    const closed = new Promise((resolve) => (close = resolve));
+    await new Promise((resolve) => {
+      navigator.locks.request(name, () => {
+        resolve();
+        return closed;
+      });
+    });
+    return { desk: name, close };
+  }
+
+  /** This tab sent a plane, the other one answered, and this one answered that. */
+  async function exchange() {
+    const other = await openTab(`desk ${Math.random()}`);
+    const first = await send();
+    const { key: second } = await answer(first, 'From the other tab');
+    expectReply(second, false);
+    change(second, { desk: other.desk });
+    const { key: third } = await answer(second, 'From this tab');
+    expectReply(third, true);
+    return other;
+  }
+
+  test('each get the replies to their own planes, never what they sent', async () => {
+    const { close } = await exchange();
+    expect(await collect()).toEqual(['From the other tab']);
+    now += MINUTE;
+    expect(await collect()).toEqual([]);
+    close();
+  });
+
+  test('leave nothing to a tab that is not saved, but its own', async () => {
+    const { desk, close } = await exchange();
+    // From the point of view of the other tab.
+    const mine = list()[0].desk;
+    localStorage.setItem('sent-planes', JSON.stringify(list().map((plane) => ({ ...plane, desk: plane.desk === mine ? desk : mine }))));
+    expect(await collect(false)).toEqual(['From this tab']);
+    close();
+  });
+
+  test('leave what is on its way to a closed one to the saved desk, unless that sent it', async () => {
+    const { close } = await exchange();
+    const [third, second] = list();
+    await answer(third.key, 'Much later');
+    close();
+    // As after a restart: all of them were sent by tabs that are gone.
+    for (const { key } of list()) change(key, { desk: `desk ${Math.random()}` });
+    await vi.waitFor(async () => expect((await navigator.locks.query()).held.map(({ name }) => name)).not.toContain(second.desk));
+    expect(await collect(false)).toEqual([]);
+    expect(await collect()).toEqual(['Much later', 'From the other tab']);
+  });
+});
 
 describe('replies', () => {
   test('are found once, from everyone who was sent the plane', async () => {
@@ -50,7 +110,7 @@ describe('replies', () => {
   test('come again if they had no time to land', async () => {
     const key = await send();
     await answer(key, 'Reply');
-    for await (const { name } of replies()) {
+    for await (const { name } of replies(true)) {
       expect(name).toBe('Reply');
       break;
     }

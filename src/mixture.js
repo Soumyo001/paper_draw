@@ -1,4 +1,6 @@
-import { Color } from 'three';
+/*
+ * The landing page mixes inks too, so nothing here may need Three.js.
+ */
 
 /**
  * How much of red, green and blue light each ink lets through. These are the inks of printers
@@ -18,6 +20,9 @@ const CAPACITY = 24;
 const RECENT = 6;
 const STORAGE_KEY = 'mixture';
 
+/** Turns an amount of light into two digits of a colour on the screen (sRGB). No ink is so dark that it needs the formula for that. */
+const toHex = (light) => Math.round(Math.min(1.055 * light ** 0.41666 - 0.055, 1) * 255).toString(16).padStart(2, '0');
+
 const countDrops = (drops) => Object.values(drops).reduce((sum, count) => sum + count, 0);
 
 /**
@@ -32,7 +37,7 @@ export function colorOf(drops) {
   const light = [0, 1, 2].map((channel) =>
     Object.entries(drops).reduce((left, [name, count]) => left * INKS[name][channel] ** (count / total), 1),
   );
-  return `#${new Color().setRGB(...light).getHexString()}`;
+  return `#${light.map(toHex).join('')}`;
 }
 
 /** What is in a mixture, in words: "2 yellow, 1 red". */

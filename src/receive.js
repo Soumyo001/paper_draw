@@ -1,9 +1,10 @@
 import { replies } from './mailbox.js';
 import { say } from './message.js';
 import { isPlane, openPlane, Unreachable } from './post.js';
-import { repaintGently } from './repaint.js';
+import { repaintInBackground } from './repaint.js';
 
 const MESSAGE_SECONDS = 7;
+const COMING = 'A paper plane is on its way…';
 const WATCH = 'Press Replay to watch it being drawn.';
 
 const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
@@ -33,12 +34,14 @@ export function receivePlane({ menu, layers, replay, plane, sound, storage }) {
     const layer = layers.create(name);
     Object.assign(layer, { strokes, origin: key });
     if (strokes.some(({ tool }) => tool === 'secret')) layers.addSecret(layer);
-    return { layer, painted: repaintGently(layer) };
+    return { layer, painted: repaintInBackground(layer) };
   }
 
   /** Lets a plane land when the ones before it have, and says something about it. */
   function land({ layer, painted }, text) {
     landed = landed.then(async () => {
+      // Large drawings take a few seconds.
+      say(COMING, 60);
       await painted;
       await plane.arrive(layer, () => sound.rustle({ bursts: 14, seconds: 2 }));
       layers.restore(layer, 0);
@@ -54,7 +57,7 @@ export function receivePlane({ menu, layers, replay, plane, sound, storage }) {
     if (!isPlane(hash)) return;
     waiting = null;
     menu.start.textContent = usual.start;
-    announce('A paper plane is on its way…');
+    announce(COMING);
     try {
       const sent = await openPlane(hash);
       if (!isLatest()) return;
@@ -86,13 +89,22 @@ export function receivePlane({ menu, layers, replay, plane, sound, storage }) {
     if (storage.state === 'saved') window.history.replaceState(null, '', window.location.pathname + window.location.search);
   }
 
+  /** "Reply to Layer 1", and "Reply to Layer 1 (2)" for the next one. */
+  function nameOf({ name }) {
+    const title = `Reply to ${name.replace(/^Reply to | \(\d+\)$/g, '')}`;
+    const taken = layers.layers.map((layer) => layer.name);
+    let count = 1;
+    const numbered = () => (count > 1 ? `${title} (${count})` : title);
+    while (taken.includes(numbered())) count++;
+    return numbered();
+  }
+
   /** Lets replies land that have arrived since the last time. */
   async function collect() {
-    // Where nothing is saved, they would be lost when the page is closed.
-    if (collecting || storage.state !== 'saved') return;
+    if (collecting) return;
     collecting = true;
-    for await (const reply of replies()) {
-      const arrival = unfold({ ...reply, name: `Reply to ${reply.name.replace(/^Reply to /, '')}` });
+    for await (const reply of replies(storage.state === 'saved')) {
+      const arrival = unfold({ ...reply, name: nameOf(reply) });
       if (!deskIsOpen()) {
         if (!waiting) {
           menu.start.textContent = 'Let it land';

@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { sendPlane } from '../../src/post.js';
 import { pack } from '../../src/share.js';
-import { fakeStore, lineMarks, speedUp, waitFor } from '../unit/helpers.js';
+import { countEvents, fakeStore, lineMarks, speedUp, waitFor } from '../unit/helpers.js';
 import { $, app, startApp } from './start.js';
 
 const link = (name, tool = 'red') => pack({ name, strokes: [{ tool, marks: lineMarks([0.2, 0.5], [0.8, 0.5]) }] });
@@ -23,9 +23,11 @@ describe('a link with a paper plane', () => {
     expect($('#start').textContent).toBe('Let it land');
     expect(names()).not.toContain('For you');
 
+    // It may land between two frames on a slow machine, so nobody can count on seeing it.
+    const flown = countEvents(app.PaperPlane, 'change');
     $('#start').click();
-    await waitFor(() => expect(app.PaperPlane.busy).toBe(true));
     await waitFor(() => expect(names()[0]).toBe('For you'));
+    expect(flown).toHaveBeenCalled();
     expect(app.LayerStack.active.hasInk).toBe(true);
     expect(window.location.hash).toBe('');
     expect($('#message').textContent).toBe('Press Replay to watch it being drawn.');
@@ -96,8 +98,9 @@ describe('a link with a paper plane', () => {
 test('a plane can be sent', async () => {
   fakeStore();
   app.LayerStack.select(app.LayerStack.layers[1]);
+  const flown = countEvents(app.PaperPlane, 'change');
   $('#send-plane').click();
-  await waitFor(() => expect(app.PaperPlane.busy).toBe(true));
   expect($('#send-plane').disabled).toBe(true);
   await waitFor(() => expect($('#share').open).toBe(true));
+  expect(flown).toHaveBeenCalled();
 });

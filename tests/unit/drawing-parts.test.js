@@ -1,6 +1,6 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { RESOLUTION, TILES } from '../../src/paper.js';
-import { repaint, repaintGently } from '../../src/repaint.js';
+import { repaint, repaintGently, repaintInBackground } from '../../src/repaint.js';
 import { Smoother } from '../../src/smooth.js';
 import { DirtyTiles, tilesUnder } from '../../src/tiles.js';
 import { createLayers, drawStroke, fingerprint, pixel, uv } from './helpers.js';
@@ -85,5 +85,26 @@ describe('repainting', () => {
     expect([fingerprint(layer), fingerprint(layer.secret)]).toEqual(before);
     await repaintGently(layer);
     expect([fingerprint(layer), fingerprint(layer.secret)]).toEqual(before);
+    await repaintInBackground(layer);
+    expect([fingerprint(layer), fingerprint(layer.secret)]).toEqual(before);
+  });
+
+  test.each(['visible', 'hidden'])('in the background only takes a moment at a time, on a %s page', async (state) => {
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state);
+    const [layer] = createLayers(1).layers;
+    drawStroke(layer, 'pencil', [0.1, 0.1], [0.9, 0.9], { pieces: 4000, speed: 12 });
+    const before = fingerprint(layer);
+    let longest = 0;
+    let last = performance.now();
+    const watch = setInterval(() => {
+      longest = Math.max(longest, performance.now() - last);
+      last = performance.now();
+    });
+    const start = performance.now();
+    await repaintInBackground(layer);
+    clearInterval(watch);
+    // All at once, it would take as long as the whole.
+    expect(longest).toBeLessThan((performance.now() - start) / 2);
+    expect(fingerprint(layer)).toBe(before);
   });
 });

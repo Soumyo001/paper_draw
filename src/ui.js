@@ -367,7 +367,7 @@ function setupDeskOptions(light, sound) {
   sounds.addEventListener('change', () => (sound.enabled = sounds.checked));
 }
 
-function setupSharing({ layers, replay, flipbook, plane, sound }) {
+function setupSharing({ layers, replay, flipbook, plane, sound, storage }) {
   const send = $('#send-plane');
   const reply = $('#send-reply');
   const failure = $('#plane-error');
@@ -405,7 +405,7 @@ function setupSharing({ layers, replay, flipbook, plane, sound }) {
       flewBack.hidden = !sent.key || !origin;
       comesBack.hidden = !sent.key || Boolean(origin);
       // It can be answered as well, back and forth.
-      if (sent.key) expectReply(sent.key);
+      if (sent.key) expectReply(sent.key, storage.state === 'saved');
     } catch (error) {
       failure.textContent = error.message;
       failure.hidden = false;
@@ -497,6 +497,6 @@ export function setupUI({ canvas, layers, paper, toolbox, mixture, shelf, drawer
   setupToolButtons(toolbox, replay);
   setupLayerPanel(layers, bin);
   setupToolsPanel(layers, paper);
-  setupSharing({ layers, replay, flipbook, plane, sound });
+  setupSharing({ layers, replay, flipbook, plane, sound, storage });
   setupPlayer({ flipbook, replay, paper, drawReplayFrame });
 }

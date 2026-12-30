@@ -17,7 +17,7 @@ test('a reply that also came as a link lands only once', async () => {
     hash: link,
     inMenu: true,
     prepare: () => {
-      expectReply(key);
+      expectReply(key, true);
     },
   });
   // Starting the app ends all mocks.
