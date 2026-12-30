@@ -1,7 +1,8 @@
 import { describe, expect, test, vi } from 'vitest';
 import { Flipbook } from '../../src/flipbook.js';
 import { Replay } from '../../src/replay.js';
-import { countEvents, createLayers, drawStroke, fingerprint } from './helpers.js';
+import { repaint } from '../../src/repaint.js';
+import { countEvents, createLayers, drawStroke, fingerprint, lineMarks } from './helpers.js';
 import { createToolbox } from './scene.js';
 
 const toolbox = await createToolbox();
@@ -161,6 +162,18 @@ describe('a replay', () => {
   test('brings a rubbing back as it was', () => {
     const ink = 'pencil:coin,1024,717';
     const { layers, replay } = createReplay([ink, [0.4, 0.5], [0.6, 0.5], { speed: 9 }], ['pencil', ...LINE]);
+    replay.start();
+    const { canvas } = replay;
+    play(replay);
+    expect(fingerprint({ canvas, ctx: canvas.getContext('2d') })).toBe(fingerprint(layers.active));
+  });
+
+  test('brings paint back as it was, corners included', () => {
+    const { layers, replay } = createReplay(['brush#2f6bff', ...LINE], ['marker#ff7db8', ...LINE]);
+    const [{ marks }] = layers.active.strokes;
+    marks.push(...lineMarks([marks.at(-1).to.x, marks.at(-1).to.y], [0.5, 0.9]));
+    marks[marks.length - 20].from = marks[marks.length - 21].to;
+    repaint(layers.active);
     replay.start();
     const { canvas } = replay;
     play(replay);

@@ -106,8 +106,8 @@ export class Replay extends EventTarget {
     const time = Math.min(seconds * this.#pace, this.#duration);
 
     while (this.#marks[this.#nextMark]?.end <= time) {
-      const { name, mark } = this.#marks[this.#nextMark++];
-      paintMark(this.#surface, name, mark);
+      const { name, mark, before } = this.#marks[this.#nextMark++];
+      paintMark(this.#surface, name, mark, before);
       this.#painted.push(mark);
       this.writing = { tool: name, speed: mark.speed };
     }
@@ -163,8 +163,8 @@ export class Replay extends EventTarget {
       }
 
       const clip = { start: time, tool, ink };
-      for (const mark of marks) {
-        this.#marks.push({ name: ink, mark, start: time, end: time + mark.seconds });
+      for (const [i, mark] of marks.entries()) {
+        this.#marks.push({ name: ink, mark, before: marks[i - 1], start: time, end: time + mark.seconds });
         time += mark.seconds;
       }
       this.#clips.push({ ...clip, end: time });

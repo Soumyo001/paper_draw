@@ -87,8 +87,10 @@ the time of day, and the paper you throw away stays in the bin until you want it
 
 - **Any colour you like.** Drip red, yellow, blue, black and water into the inkwell. They mix like real ink:
   yellow and blue give green. The last colours you used are kept.
+- **Brush, marker and crayon.** They stand in the yellow cup, in six colours, and the pencil comes in these too. Paint
+  shows its bristles and runs dry when you hurry, marker lets darker lines show through, and wax skips over the grain.
 - **Rubbings.** Take one of 16 things from the drawer, such as a coin, a leaf or a butterfly, or a picture of
-  your own (PNG, JPG, WebP or SVG). Slip it under the paper and shade over it with the pencil: its pattern appears. Slow strokes of the pencil are fine lines, quick ones shade.
+  your own (PNG, JPG, WebP or SVG). Slip it under the paper and shade over it with the pencil or a crayon: its pattern appears. Slow strokes of the pencil are fine lines, quick ones shade.
 - **A pen that follows your hand.** It is your cursor, curves come out smooth, and slow strokes are thicker than quick ones.
 - **Autosave**, so your drawings are still there when you come back.
 - **Undo and redo** for strokes, cleared layers and deleted layers.
@@ -103,9 +105,10 @@ the time of day, and the paper you throw away stays in the bin until you want it
 | | Mouse | Touch |
 | --- | --- | --- |
 | Take or swap a tool | Click it | Tap its button at the bottom |
+| Choose a colour for the pencil, brush, marker or crayon | Take it, then click a colour at the top | Take it, then tap a colour above the tools |
 | Mix a colour | Click the bottles; the sponge empties the inkwell | Open the Ink tab |
-| Make a rubbing | Click the chest, choose a thing, then click the paper; shade over it with the pencil | The same, by tapping, or with the Drawer tab |
-| Put it back | Click the holder or its tray | Tap its button again |
+| Make a rubbing | Click the chest, choose a thing, then click the paper; shade over it with the pencil or a crayon | The same, by tapping, or with the Drawer tab |
+| Put it back | Click the holder, its tray or the cup | Tap its button again |
 | Draw, erase or shine the lamp | Drag on the paper | Drag on the paper |
 | Smudge wet ink | Drag over it with no tool in hand | The same |
 | Turn the view | Right-drag | Drag the desk, or anywhere with no tool in hand |

@@ -3,6 +3,7 @@ import { paintMark } from './brush.js';
 import { say } from './message.js';
 import { RESOLUTION } from './paper.js';
 import { Smoother } from './smooth.js';
+import { isPaint } from './paint.js';
 import { isPencil } from './pencil.js';
 import { addWetInk, isWet, rub, wipeWetInk } from './wet.js';
 
@@ -81,12 +82,12 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, shelf, d
         if (mark.strength < MIN_SMUDGE) continue;
       } else if (tool.name === 'eraser') {
         wipeWetInk(layer, mark.to);
-      } else if (!isPencil(ink)) {
+      } else if (!isPencil(ink) && !isPaint(ink)) {
         addWetInk(layer, mark, now, ink === 'secret');
       }
       marks.push(mark);
       history.beforeMark(mark);
-      paintMark(layer, ink, mark);
+      paintMark(layer, ink, mark, marks.at(-2));
       layers.markPainted(mark);
     }
     if (count > 0) stroke.speed = speed;

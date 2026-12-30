@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { RADIUS } from '../../src/paint.js';
 import { pencilRadius } from '../../src/pencil.js';
 import { addPlate, plateNamed } from '../../src/plates.js';
 import { inkRadius } from '../../src/pressure.js';
@@ -46,11 +47,17 @@ describe('a packed drawing', () => {
   });
 
   test('keeps what lay under the paper', async () => {
-    const inks = ['pencil', 'pencil:coin,612,500', 'pencil:leaf,0,1434;lace,2048,0', 'pencil:button,1,2'];
+    const inks = ['pencil', 'pencil:coin,612,500', 'pencil:leaf,0,1434;lace,2048,0', 'pencil:button,1,2', 'pencil#ff7db8:leaf,3,4', 'crayon#ff8a1e:coin,5,6;sun,7,8', 'marker#010203', 'brush#2f6bff'];
     const strokes = inks.map((ink) => stroke(ink, [0.1, 0.1], [0.2, 0.2], { speed: 5 }));
     const unpacked = (await roundTrip({ name: 'x', strokes })).strokes;
     expect(unpacked.map(({ tool }) => tool)).toEqual(inks);
     expect(pencilRadius(unpacked[0].marks[0].speed)).toBeCloseTo(pencilRadius(5), 0);
+  });
+
+  test('keeps the width of a brush', async () => {
+    const strokes = [2, 9, 30].map((speed) => stroke('brush#2f6bff', [0.1, 0.1], [0.2, 0.2], { speed }));
+    const { strokes: unpacked } = await roundTrip({ name: 'x', strokes });
+    unpacked.forEach(({ marks }, i) => expect(RADIUS.brush(marks[0].speed)).toBeCloseTo(RADIUS.brush([2, 9, 30][i]), 0));
   });
 
   test("brings people's own pictures along", async () => {
@@ -157,6 +164,8 @@ describe('a link from a stranger', () => {
     ['has too many things', async () => forge(NAME, [8, 29, 1, 2], [2, 20], [2, 20], [0, 0])],
     ['has a thing that does not exist', async () => forge(NAME, [8, 1, 16, 5, 5, 1, 2], [2, 20], [2, 20], [0, 0])],
     ['has a thing beside the paper', async () => forge(NAME, [8, 1, 0, 5, 255, 127, 1, 2], [2, 20], [2, 20], [0, 0])],
+    ['uses unknown art supplies', async () => forge(NAME, [9, 4, 1, 2, 3, 0, 1, 2], [2, 20], [2, 20], [0, 0])],
+    ['has paint of no colour', async () => forge(NAME, [9, 3, 128, 2, 2, 3, 0, 1, 2], [2, 20], [2, 20], [0, 0])],
     ['has a picture that is missing', async () => forge(NAME, OWN, [2, 20], [2, 20], [0, 0])],
     ['has too many pictures', async () => forge(NAME, OWN, [2, 20], [2, 20], [0, 0], [13])],
     ['has a picture without a size', async () => forge(NAME, OWN, [2, 20], [2, 20], [0, 0], [1, 0, 0, 1, 0])],

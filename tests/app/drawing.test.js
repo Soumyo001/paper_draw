@@ -2,7 +2,8 @@ import { Color } from 'three';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { colorOf } from '../../src/mixture.js';
 import { Sound } from '../../src/sound.js';
-import { nextFrame, pixel, wait, waitFor } from '../unit/helpers.js';
+import { repaint } from '../../src/repaint.js';
+import { fingerprint, nextFrame, pixel, wait, waitFor } from '../unit/helpers.js';
 import { $, app, BESIDE_PAPER, CHEST, BIN, cleanUp, click, drag, ERASER_TRAY, line, onPaper, onScreen, point, startApp, take } from './start.js';
 
 beforeAll(() => startApp());
@@ -257,6 +258,7 @@ describe('labels', () => {
       'Bottle of blue ink',
       'Bottle of red ink',
       'Bottle of yellow ink',
+      'Cup with a brush, a marker and a crayon',
       'Desk lamp',
       'Drawer',
       'Eraser',
@@ -456,5 +458,48 @@ describe('a finger on the desk', () => {
     point('down', CHEST, touch);
     point('cancel', CHEST, touch);
     expect(app.Drawer.isOpen).toBe(false);
+  });
+});
+
+describe('art supplies', () => {
+  const swatch = (color) => $(`#palette [data-color="${color}"]`);
+  const pressed = () => [...document.querySelectorAll('#palette [aria-pressed="true"]')].map(({ dataset }) => dataset.color);
+
+  test('paint in the colour that was chosen, and can be undone and redone', () => {
+    expect($('#palette').classList).not.toContain('in-use');
+    take('brush');
+    expect($('#palette').classList).toContain('in-use');
+    expect(pressed()).toEqual(['blue']);
+    swatch('green').click();
+    expect(pressed()).toEqual(['green']);
+    drag([[0.2, 0.3], [0.5, 0.7], [0.8, 0.3]]);
+    expect(strokes()[0].tool).toBe('brush#2fa56c');
+    // Paint is dry at once.
+    expect(layer().wet).toHaveLength(0);
+    const before = fingerprint(layer());
+    app.History.undo();
+    expect(strokes()).toHaveLength(0);
+    app.History.redo();
+    expect(fingerprint(layer())).toBe(before);
+    repaint(layer());
+    expect(fingerprint(layer())).toBe(before);
+  });
+
+  test('each keep their own colour, and pencils have graphite for black', () => {
+    take('marker');
+    swatch('red').click();
+    take('pencil');
+    expect(pressed()).toEqual(['black']);
+    swatch('orange').click();
+    drag(line());
+    expect(strokes()[0].tool).toBe('pencil#ff8a1e');
+    swatch('black').click();
+    drag(line());
+    expect(strokes()[1].tool).toBe('pencil');
+    take('marker');
+    expect(pressed()).toEqual(['red']);
+    expect($('#tool-buttons [data-tool="marker"]').style.getPropertyValue('--paint')).toBe('#ff4f2b');
+    app.Toolbox.putAway();
+    expect($('#palette').classList).not.toContain('in-use');
   });
 });

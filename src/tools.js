@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import { DESK_Y } from './desk.js';
 import { Lamp } from './lamp.js';
+import { PALETTE, paintInk, partsOf } from './paint.js';
 import { pencilInk } from './pencil.js';
+import { createBrush, createCrayon, createCup, createMarker, LENGTHS } from './supplies.js';
 import { Thing } from './things.js';
 
 /** The pens by name, with the colour of their body. The names of the others are their ink. */
@@ -17,6 +19,13 @@ const PEN_IN_WELL = new THREE.Vector3(0.12, 0.1, -0.1);
 /** The mixing pen has the colour of its ink, or this one if there is none. */
 const NO_INK = '#d9d5cc';
 const HOLDER_RADIUS = 0.3;
+/** The cup with the art supplies, and where they lean in it. */
+const CUP_POSITION = new THREE.Vector3(-4.75, DESK_Y, -5.9);
+const SUPPLIES = [
+  { name: 'brush', create: createBrush, color: PALETTE.blue, x: -0.12, z: -0.2, lean: 0.1 },
+  { name: 'marker', create: createMarker, color: PALETTE.pink, x: 0.24, z: 0.05, lean: -0.12 },
+  { name: 'crayon', create: createCrayon, color: PALETTE.orange, x: -0.22, z: 0.2, lean: 0.16 },
+];
 const TRAY = { width: 1.1, depth: 0.9, height: 0.14, wall: 0.06, floor: 0.03 };
 const TRAY_POSITION = new THREE.Vector3(-6, DESK_Y, -3);
 const LAMP_TRAY = { width: 1.9, depth: 0.6 };
@@ -191,7 +200,8 @@ function createPencil() {
     part(new THREE.CylinderGeometry(0.075, 0.012, 0.26, 12), tip + 0.13, 0x3a3a40, 0.5),
     part(new THREE.CylinderGeometry(0.24, 0.075, 0.6, 12), tip + 0.56, 0xe3bf8f, 0.8),
     part(new THREE.CylinderGeometry(0.25, 0.25, 4.3, 6), tip + 3.0, PENS.pencil, 0.4),
-    part(new THREE.CylinderGeometry(0.25, 0.25, 0.22, 6), tip + 5.25, 0x2d2d2d, 0.5),
+    part(new THREE.CylinderGeometry(0.25, 0.25, 0.42, 24), tip + 5.35, 0xb9bec6, 0.35),
+    part(new THREE.CylinderGeometry(0.2, 0.23, 0.4, 24), tip + 5.74, 0xe98a95, 0.8),
   );
 }
 
@@ -204,8 +214,61 @@ class Pencil extends Pen {
     this.#under = under;
   }
 
+  /** Null is plain graphite. */
+  color = null;
+
   get ink() {
-    return pencilInk(this.#under());
+    return this.color ? paintInk('pencil', this.color, this.#under()) : pencilInk(this.#under());
+  }
+}
+
+/** Something from the cup, where it stands with its tip up. */
+class ArtSupply extends Pen {
+  #under;
+  #model;
+  #lean;
+  #shown = null;
+
+  constructor({ name, create, color, x, z, lean }, under) {
+    const model = create(PEN_TIP / PEN_SCALE);
+    const length = (LENGTHS[name] + 0.35) * PEN_SCALE;
+    super(model.mesh, name, null, CUP_POSITION.clone().add({ x: x + Math.sin(lean) * length, y: 0.08 + length + PEN_TIP, z }));
+    this.#model = model;
+    this.#under = under;
+    this.#lean = lean;
+    this.color = color;
+    this.show();
+    this.place(this.home, 0);
+  }
+
+  get ink() {
+    return paintInk(this.name, this.color, this.name === 'crayon' ? this.#under() : []);
+  }
+
+  /** Shows the colour of an ink, by default its own. A replay shows the ones that were used. */
+  show(ink = this.ink) {
+    const { color } = partsOf(ink);
+    if (color === this.#shown) return;
+    this.#shown = color;
+    this.#model.tint(color);
+  }
+
+  pickUp() {
+    super.pickUp();
+    glide(this.mesh.rotation, { x: 0, y: 0, z: 0 }, 0.5);
+  }
+
+  putBack() {
+    super.putBack();
+    glide(this.mesh.rotation, { x: Math.PI, y: 0, z: this.#lean }, 0.5, 'power2.inOut');
+  }
+
+  /** Turns over on its way to the paper. */
+  place(position, lean, time) {
+    super.place(position, lean, time);
+    const { rotation } = this.mesh;
+    rotation.x += Math.PI * (1 - lean);
+    rotation.z += this.#lean * (1 - lean);
   }
 }
 
@@ -288,6 +351,7 @@ export class Toolbox extends EventTarget {
   #tray;
   #lampTray;
   #well;
+  #cup = createCup(CUP_POSITION);
   /** The things from the drawer that were used so far. */
   #things = [];
   #tools;
@@ -321,9 +385,10 @@ export class Toolbox extends EventTarget {
     this.#lampTray = createTray(LAMP_TRAY, LAMP_TRAY_POSITION);
     this.#well = well;
     this.mixingPen = new MixingPen(pen, mixture, PEN_IN_WELL.clone().add(well.position));
-    this.#tools = [...this.#pens, this.mixingPen, this.#eraser, this.lamp];
+    const supplies = SUPPLIES.map((supply) => new ArtSupply(supply, () => this.under));
+    this.#tools = [...this.#pens, ...supplies, this.mixingPen, this.#eraser, this.lamp];
 
-    this.group.add(holder, ...this.#tools.map(({ mesh }) => mesh), this.#tray, this.#lampTray, well);
+    this.group.add(holder, ...this.#tools.map(({ mesh }) => mesh), this.#tray, this.#lampTray, this.#cup, well);
     this.group.traverse((child) => {
       child.castShadow = child.receiveShadow = child.isMesh === true;
     });
@@ -353,6 +418,7 @@ export class Toolbox extends EventTarget {
     if (!target) return false;
 
     if (target === this.#holder) this.putAway();
+    else if (target === this.#cup) this.active instanceof ArtSupply ? this.putAway() : this.take(this.toolNamed('brush'));
     else if (target === this.#tray) this.take(this.#eraser);
     else if (target === this.#lampTray) this.take(this.lamp);
     else if (target === this.#well) this.take(this.mixingPen);
@@ -393,6 +459,13 @@ export class Toolbox extends EventTarget {
         object: this.#holder,
         text: () => (this.active instanceof Pen ? 'Pens: click to put yours back' : 'Pens: click one to pick it up'),
       },
+      {
+        object: this.#cup,
+        text: () =>
+          this.active instanceof ArtSupply
+            ? 'Cup: click to put it back'
+            : 'Cup with a brush, a marker and a crayon: click one to pick it up',
+      },
       { object: this.#tray, text: () => `Eraser: ${takeOrPutBack(this.#eraser)}` },
       { object: this.#well, text: () => `Inkwell with its own pen: ${takeOrPutBack(this.mixingPen)}` },
       { object: this.#lampTray, text: () => `UV lamp, shows secret ink: ${takeOrPutBack(this.lamp)}` },
@@ -411,6 +484,18 @@ export class Toolbox extends EventTarget {
     return moved;
   }
 
+  /** Whether the tool in hand comes in several colours. */
+  get hasColors() {
+    return this.active instanceof ArtSupply || this.active instanceof Pencil;
+  }
+
+  /** Gives the tool in hand another colour. For a pencil, null is graphite. */
+  recolor(color) {
+    this.active.color = color;
+    this.active.show?.();
+    this.dispatchEvent(new Event('change'));
+  }
+
   isPen(tool) {
     return tool instanceof Pen;
   }
@@ -418,7 +503,7 @@ export class Toolbox extends EventTarget {
   /** The tool with a name, or the one that paints with an ink. */
   toolNamed(name) {
     if (name.startsWith('#')) return this.mixingPen;
-    const [kind] = name.split(':');
+    const [kind] = name.split(/[:#]/);
     return [...this.#tools, this.finger].find((tool) => tool.name === kind) ?? this.#addThing(kind);
   }
 
@@ -446,7 +531,7 @@ export class Toolbox extends EventTarget {
   /** Returns every tool to its place at once. */
   rest() {
     for (const tool of this.#tools) tool.place(tool.home, 0);
-    this.mixingPen.show();
+    for (const tool of this.#tools) tool.show?.();
   }
 
   #toggle(tool) {

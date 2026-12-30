@@ -22,7 +22,7 @@ export const pencilInk = (things) =>
 
 export const isPencil = (ink) => ink.startsWith('pencil');
 
-/** The things in the ink of a pencil. */
+/** The things in the ink of a pencil or crayon. */
 export function thingsIn(ink) {
   const [, things] = ink.split(':');
   if (!things) return [];
@@ -34,7 +34,7 @@ export function thingsIn(ink) {
 
 /** The names of people's own pictures that strokes were drawn over. */
 export function platesIn(strokes) {
-  const names = strokes.flatMap(({ tool }) => (isPencil(tool) ? thingsIn(tool).map(({ name }) => name) : []));
+  const names = strokes.flatMap(({ tool }) => thingsIn(tool).map(({ name }) => name));
   return [...new Set(names.filter(isPlate))];
 }
 
@@ -65,6 +65,19 @@ function reliefsIn(ink) {
     latest = { ink, things };
   }
   return latest.things;
+}
+
+/** How firmly a tool touches the paper at a pixel, given what lies under it; 0.5 is as usual. */
+export function feelOf(ink) {
+  const things = reliefsIn(ink);
+  return (x, y) => {
+    let touch = 0.5;
+    for (const { size, touch: relief, left, top } of things) {
+      const [u, v] = [x - left, y - top];
+      if (u >= 0 && v >= 0 && u < size && v < size) touch += relief[v * size + u] - 0.5;
+    }
+    return touch;
+  };
 }
 
 /**

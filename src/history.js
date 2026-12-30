@@ -130,10 +130,10 @@ export class History extends EventTarget {
     const { layer, stroke } = entry;
     entry.tiles = new Map();
     entry.bytes = 0;
-    for (const mark of stroke.marks) {
+    stroke.marks.forEach((mark, i) => {
       this.#keepTiles(entry, mark);
-      paintMark(layer, stroke.tool, mark);
-    }
+      paintMark(layer, stroke.tool, mark, stroke.marks[i - 1]);
+    });
     layer.strokes.push(stroke);
     this.#saveMemory();
   }
