@@ -205,6 +205,8 @@ To drive the app from a script of your own:
   `depth`, not `height`, and `PCFSoftShadowMap` is gone. Check `node_modules/three` when unsure.
 - **Pens stand behind the holder's wire mesh**, so a raycast hits the holder first.
   `Toolbox.handleClick` looks past it when no tool is in hand.
+- **`OrbitControls` damps per call of `update`**, and calls it for every pointer event too. `stage.js` sets
+  `dampingFactor` from the time between frames, and to 0 in between, so the camera is as fast on every screen.
 - **`OrbitControls` rewrites the camera's rotation every frame.** Move `controls.target`, never
   `camera.rotation`.
 - `fix_pen.py` is a one-off Blender script, and `make_paper.py` generates `public/paper.jpg`. Neither is part

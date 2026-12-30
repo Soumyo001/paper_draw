@@ -39,6 +39,12 @@ function narrowPose(aspect) {
   return { position: camera.position, target };
 }
 
+/**
+ * How long the camera takes to cover most of the way to where it was turned, in seconds. A mouse
+ * is precise, so more than a hint of this feels like lag, while a finger can throw the view.
+ */
+const GLIDE = { mouse: 0.05, touch: 0.16 };
+
 /** Below this frame rate, resolution is given up for smoothness. */
 const MIN_FRAME_RATE = 55;
 const FRAMES_PER_CHECK = 40;
@@ -70,6 +76,11 @@ export function createStage(canvas) {
 
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
+  // The controls would move the camera with every pointer event and by a share per frame, so its
+  // speed would depend on the mouse and the screen. With 0, events only say where it should go.
+  controls.dampingFactor = 0;
+  let glide = GLIDE.mouse;
+  canvas.addEventListener('pointerdown', ({ pointerType }) => (glide = pointerType === 'touch' ? GLIDE.touch : GLIDE.mouse));
   // Keep the camera above the desk and within sight of the paper.
   controls.maxPolarAngle = Math.PI * 0.48;
   controls.minDistance = 2;
@@ -153,9 +164,13 @@ export function createStage(canvas) {
 
     /** Runs `onFrame(seconds)` before every rendered frame. */
     start(onFrame) {
+      let last = 0;
       renderer.setAnimationLoop((time) => {
         onFrame(time / 1000);
+        controls.dampingFactor = 1 - Math.exp((last - time) / 1000 / glide);
         controls.update();
+        controls.dampingFactor = 0;
+        last = time;
         // The desk fades out behind the paper, however far away the camera is.
         scene.fog.near = Math.max(controls.getDistance(), 11) + 5;
         scene.fog.far = scene.fog.near + 22;
