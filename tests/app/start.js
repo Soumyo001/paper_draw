@@ -70,7 +70,7 @@ export function onScreen(point) {
 }
 /** Where a place on the paper, from (0, 0) to (1, 1), is on the screen. */
 export const onPaper = (x, y) => onScreen(uvToPoint(uv(x, y)).toArray());
-export const BESIDE_PAPER = onScreen([0, 0, 4.4]);
+export const BESIDE_PAPER = onScreen([6, 0, -1]);
 export const BIN = onScreen([-6.35, 0, 2.2]);
 export const ERASER_TRAY = onScreen([-6, 0, -3]);
 
@@ -111,6 +111,8 @@ export const take = (name) => app.Toolbox.active?.name !== name && app.Toolbox.t
 export function cleanUp() {
   app.Replay.stop();
   app.Flipbook.pause();
+  app.Toolbox.putAway();
+  for (const { name } of app.Toolbox.under) app.Toolbox.take(app.Toolbox.toolNamed(name));
   app.Toolbox.putAway();
   app.LayerStack.add();
   while (app.LayerStack.layers.length > 1) app.LayerStack.layers.shift();

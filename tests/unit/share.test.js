@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { pencilRadius } from '../../src/pencil.js';
 import { inkRadius } from '../../src/pressure.js';
 import { isPacked, pack, unpack } from '../../src/share.js';
 import { repaint } from '../../src/repaint.js';
@@ -41,6 +42,14 @@ describe('a packed drawing', () => {
     const strokes = inks.map((ink) => stroke(ink, [0.1, 0.1], [0.2, 0.2]));
     const unpacked = (await roundTrip({ name: 'x', strokes })).strokes;
     expect(unpacked.map(({ tool }) => tool)).toEqual(inks);
+  });
+
+  test('keeps what lay under the paper', async () => {
+    const inks = ['pencil', 'pencil:coin,612,500', 'pencil:leaf,0,1434;lace,2048,0'];
+    const strokes = inks.map((ink) => stroke(ink, [0.1, 0.1], [0.2, 0.2], { speed: 5 }));
+    const unpacked = (await roundTrip({ name: 'x', strokes })).strokes;
+    expect(unpacked.map(({ tool }) => tool)).toEqual(inks);
+    expect(pencilRadius(unpacked[0].marks[0].speed)).toBeCloseTo(pencilRadius(5), 0);
   });
 
   test('keeps changes in thickness', async () => {
@@ -123,6 +132,9 @@ describe('a link from a stranger', () => {
     ['is not a drawing at all', async () => '#plane=1.%%%'],
     ['contains nothing', async () => forge(NAME, [], [], [], [])],
     ['uses an unknown tool', async () => forge(NAME, [99, 1, 2], [2, 20], [2, 20], [0, 0])],
+    ['has too many things', async () => forge(NAME, [8, 5, 1, 2], [2, 20], [2, 20], [0, 0])],
+    ['has a thing that does not exist', async () => forge(NAME, [8, 1, 9, 5, 5, 1, 2], [2, 20], [2, 20], [0, 0])],
+    ['has a thing beside the paper', async () => forge(NAME, [8, 1, 0, 5, 255, 127, 1, 2], [2, 20], [2, 20], [0, 0])],
     ['has a colour that does not exist', async () => forge(NAME, [7, 1, 2, 128, 2, 0, 1, 2], [2, 20], [2, 20], [0, 0])],
     ['has too few numbers', async () => forge(NAME, LINE, [2], [2, 20], [0, 0])],
     ['promises more than it has', async () => compress(new Uint8Array([100, 1, 2]))],

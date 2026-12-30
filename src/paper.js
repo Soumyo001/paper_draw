@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { LAMP_RADIUS } from './lamp.js';
+import { bumpOf } from './relief.js';
 import { createSurface } from './surface.js';
 import { DirtyTiles } from './tiles.js';
 import { fadeShine, paintShine } from './wet.js';
@@ -38,6 +39,7 @@ export class Paper {
   #tileCtx = createSurface(this.#tiles.size).ctx;
   #uploader;
   #ghost = null;
+  #under = [];
   #nextShine = 0;
   #secret = null;
   #secretCtx = null;
@@ -115,12 +117,14 @@ export class Paper {
    * Brings the texture up to date, at most once per frame and only where it changed.
    * The `ghost` layer, if any, shows through faintly. A `replay` canvas is shown
    * instead of the layers; `replayed` are the marks that were just painted on it.
-   * The `lamp` shows secret ink where it shines.
+   * The `lamp` shows secret ink where it shines. Things `under` the paper make bumps in it.
    */
-  update({ ghost, replay, replayed, lamp }) {
+  update({ ghost, replay, replayed, lamp, under }) {
     const { active } = this.#layers;
     const shown = replay ?? active.canvas;
     if (ghost !== this.#ghost || shown !== this.#shown) this.#tiles.addAll();
+    if (under.length !== this.#under.length || under.some((thing, i) => thing !== this.#under[i])) this.#tiles.addAll();
+    this.#under = under;
     this.#ghost = ghost;
     this.#shown = shown;
     for (const mark of replayed) this.#tiles.add(mark);
@@ -175,6 +179,10 @@ export class Paper {
   /** Paints what the sheet shows, with (x, y) in the top left corner of the canvas. */
   #compose = (ctx, x, y) => {
     ctx.drawImage(this.#background, -x, -y);
+    for (const thing of this.#under) {
+      const bump = bumpOf(thing.name);
+      ctx.drawImage(bump, Math.round(thing.x - bump.width / 2) - x, Math.round(thing.y - bump.height / 2) - y);
+    }
     if (this.#ghost) {
       ctx.globalAlpha = GHOST_OPACITY;
       ctx.drawImage(this.#ghost.canvas, -x, -y);

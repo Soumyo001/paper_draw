@@ -1,13 +1,18 @@
 import { Vector2 } from 'three';
+import { isPencil, pencilInk, pencilRadius, pencilSpeed, POINT, SIDE, thingsIn } from './pencil.js';
 import { eraserPressure, eraserSpeed, inkRadius, inkSpeed } from './pressure.js';
 import { RESOLUTION } from './paper.js';
+import { THINGS } from './relief.js';
 
 /** Links start with this. The number is the version of the format. */
 const PREFIX = 'plane=1.';
 /** The position in this list is what links contain, so only ever add to its end. */
-const TOOLS = ['red', 'green', 'blue', 'black', 'secret', 'eraser', 'finger', 'mixed'];
+const TOOLS = ['red', 'green', 'blue', 'black', 'secret', 'eraser', 'finger', 'mixed', 'pencil'];
 /** Mixed ink is followed by its red, green and blue, each from 0 to 255. */
 const MIXED = TOOLS.indexOf('mixed');
+/** The pencil is followed by the number of things under the paper, and the index, x and y of each. */
+const PENCIL = TOOLS.indexOf('pencil');
+const THING_NAMES = Object.keys(THINGS);
 /** Thickness, pressure and strength are stored in this many steps. */
 const LEVELS = 31;
 
@@ -29,6 +34,7 @@ const isInk = (tool) => tool !== 'eraser' && tool !== 'finger';
 function toLevel(tool, { speed, strength }) {
   if (tool === 'finger') return Math.round(strength * LEVELS);
   if (tool === 'eraser') return Math.round(eraserPressure(speed) * LEVELS);
+  if (isPencil(tool)) return Math.round(((pencilRadius(speed) - POINT) / (SIDE - POINT)) * LEVELS);
   return Math.round(((inkRadius(speed) - 1.5) / 2.5) * LEVELS);
 }
 
@@ -36,6 +42,7 @@ function fromLevel(tool, level) {
   const amount = level / LEVELS;
   if (tool === 'finger') return { strength: amount };
   if (tool === 'eraser') return { speed: eraserSpeed(amount) };
+  if (isPencil(tool)) return { speed: pencilSpeed(POINT + amount * (SIDE - POINT)) };
   return { speed: inkSpeed(1.5 + amount * 2.5) };
 }
 
@@ -176,6 +183,11 @@ export async function packBytes({ name, strokes }) {
     if (tool.startsWith('#')) {
       shape.number(MIXED);
       for (const i of [1, 3, 5]) shape.number(Number.parseInt(tool.slice(i, i + 2), 16));
+    } else if (isPencil(tool)) {
+      const things = thingsIn(tool);
+      shape.number(PENCIL);
+      shape.number(things.length);
+      for (const { name, x, y } of things) for (const value of [THING_NAMES.indexOf(name), x, y]) shape.number(value);
     } else {
       shape.number(TOOLS.indexOf(tool));
     }
@@ -205,9 +217,22 @@ export async function packBytes({ name, strokes }) {
 /** Packs a layer into the part of a link after the `#`. Browsers don't send it to the server. */
 export const pack = async (layer) => PREFIX + toText(await packBytes(layer));
 
+function readPencil(shape) {
+  const count = shape.number();
+  if (count > THING_NAMES.length) throw new Error('Too many things');
+  return pencilInk(
+    Array.from({ length: count }, () => {
+      const [name, x, y] = [THING_NAMES[shape.number()], shape.number(), shape.number()];
+      if (!name || x > RESOLUTION.width || y > RESOLUTION.height) throw new Error('Unknown thing');
+      return { name, x, y };
+    }),
+  );
+}
+
 function readTool(shape) {
   const index = shape.number();
   if (index >= TOOLS.length) throw new Error('Unknown tool');
+  if (index === PENCIL) return readPencil(shape);
   if (index !== MIXED) return TOOLS[index];
   const channels = [shape.number(), shape.number(), shape.number()];
   if (channels.some((channel) => channel > 255)) throw new Error('Unknown colour');

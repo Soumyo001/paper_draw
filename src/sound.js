@@ -3,6 +3,7 @@ const STORAGE_KEY = 'sound';
 /** What each tool sounds like on paper: filtered noise, louder the faster it moves. */
 const RUBBING = {
   pen: { frequency: 3400, sharpness: 0.8, volume: 0.055 },
+  pencil: { frequency: 2300, sharpness: 0.5, volume: 0.09 },
   eraser: { frequency: 900, sharpness: 0.6, volume: 0.1 },
   finger: { frequency: 480, sharpness: 0.5, volume: 0.07 },
 };
@@ -52,7 +53,7 @@ export class Sound {
   /** Call this whenever a tool moves over the paper. It falls silent by itself. */
   rub(tool, speed) {
     if (!this.#context || !this.#enabled || tool === 'lamp') return;
-    const { frequency, sharpness, volume } = RUBBING[tool] ?? RUBBING.pen;
+    const { frequency, sharpness, volume } = RUBBING[tool.split(':')[0]] ?? RUBBING.pen;
     const now = this.#context.currentTime;
     const loudness = Math.min(speed / LOUDEST_SPEED, 1) ** 0.6;
     // The grain of the paper makes it uneven.

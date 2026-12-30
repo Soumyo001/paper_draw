@@ -33,6 +33,8 @@ Modules don't reach for each other through globals; what they need is passed in.
   into curves. `wet.js`: which ink in `layer.wet` is still wet, its shine, and how strongly a finger smudges it.
 - **Mixed ink** — `mixture.js` knows what is in the inkwell and calculates its colour, without the scene.
   `shelf.js` has the bottles, the inkwell and the sponge. The mixing pen in `tools.js` stands in the inkwell.
+- **Rubbings** — `relief.js` draws the things that can lie under the paper as heights, `pencil.js` paints graphite
+  where they push the paper up, and `things.js` puts them on the desk. In hand, they are tools like the others.
 - **Scene** — `stage.js` (renderer, camera, orbit controls), `light.js` (daylight and desk lamp), `desk.js`, `paper.js`,
   `tools.js` (pens, holder, eraser, trays), `lamp.js` (UV lamp), `bin.js` (deleted layers as crumpled sheets), `title.js`.
 - **Input** — `drawing.js`: turns pointer events into tool changes and strokes.
@@ -121,7 +123,9 @@ To drive the app from a script of your own:
   new version number for anything else. A new tool that
   paints must be added to `TOOLS`. `mixed` is followed by its colour; the drops aren't shared.
 - **A stroke's `tool` is what `paintMark` takes**: `eraser`, `finger`, `secret`, the name of a pen's colour, or
-  `#rrggbb` for mixed ink. The colour is stored, never the drops, so changing how inks mix can't change a drawing.
+  `#rrggbb` for mixed ink, or `pencil:coin,612,500;…` with the things under the paper and their middle in pixels. The colour is stored, never the drops, so changing how inks mix can't change a drawing.
+- **Never change a thing in `relief.js`, or how graphite works in `pencil.js`**: drawings only remember which
+  thing lay where, so old rubbings would change. Add another thing to the end of `THINGS` instead.
 - **Inks mix by absorbing light** (`colorOf`), as on paper. Don't average colours: yellow and blue would give grey.
 - **Links from before the app moved to `/draw/`** point to `/#plane=…`. The script in the head of the landing page
   passes them on; never remove it, nor use `#plane=` there for anything else.
