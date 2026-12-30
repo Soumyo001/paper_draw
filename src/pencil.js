@@ -1,3 +1,4 @@
+import { isPlate } from './plates.js';
 import { reliefOf } from './relief.js';
 
 const GRAPHITE = [52, 52, 58];
@@ -29,6 +30,12 @@ export function thingsIn(ink) {
     const [name, x, y] = thing.split(',');
     return { name, x: Number(x), y: Number(y) };
   });
+}
+
+/** The names of people's own pictures that strokes were drawn over. */
+export function platesIn(strokes) {
+  const names = strokes.flatMap(({ tool }) => (isPencil(tool) ? thingsIn(tool).map(({ name }) => name) : []));
+  return [...new Set(names.filter(isPlate))];
 }
 
 /** The tooth of the paper, a tile that repeats: 0 is a dent that graphite can't reach, 1 a hill. */

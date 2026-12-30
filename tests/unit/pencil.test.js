@@ -115,3 +115,13 @@ describe.each(Object.keys(THINGS))('the %s', (name) => {
     expect(bumpOf(name).width).toBe(reliefOf(name).size);
   });
 });
+
+// Among the first four, the leaf and the key just touch it. They can't be changed any more.
+test.each(Object.keys(THINGS).slice(4))('the %s is not cut off at the edge of its picture', (name) => {
+  const canvas = heightsOf(name);
+  const { width } = canvas;
+  for (const edge of [[0, 0, width, 1], [0, width - 1, width, 1], [0, 0, 1, width], [width - 1, 0, 1, width]]) {
+    const { data } = canvas.getContext('2d').getImageData(...edge);
+    expect(data.every((value) => value === 0)).toBe(true);
+  }
+});

@@ -16,7 +16,8 @@
     <nav id="tabs" class="panel" aria-label="Panels">
       <button type="button" aria-expanded="false" aria-controls="layers">Layers</button>
       <button type="button" aria-expanded="false" aria-controls="ink">Ink</button>
-      <button type="button" aria-expanded="false" aria-controls="player">Playback</button>
+      <button type="button" aria-expanded="false" aria-controls="drawer">Drawer</button>
+      <button type="button" aria-expanded="false" aria-controls="player">Play</button>
       <button type="button" aria-expanded="false" aria-controls="tools">More</button>
       <button class="undo" type="button" aria-label="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L4 9l4 4M4 9h10a5 5 0 010 10h-4" /></svg></button>
       <button class="redo" type="button" aria-label="Redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5l4 4-4 4M20 9H10a5 5 0 000 10h4" /></svg></button>
@@ -47,6 +48,14 @@
         <button type="button" hidden></button>
         <button type="button" hidden></button>
       </div>
+    </aside>
+
+    <aside id="drawer" class="panel drawer" aria-label="Drawer">
+      <ul id="things">
+        <li id="add-tile"><button id="add-picture" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg> Your own</button></li>
+      </ul>
+      <input id="own-picture" type="file" accept="image/*" aria-label="Your own picture" hidden />
+      <p>Choose one, slip it under the paper and shade over it. Logos, letters and simple drawings work best. Your pictures stay in this browser, unless you send a plane.</p>
     </aside>
 
     <aside id="tools" class="panel tools" aria-label="Tools">
@@ -153,7 +162,7 @@
       <dl>
         <div><dt>Click a pen</dt><dd>Pick it up; click the holder to put it back</dd></div>
         <div><dt>Ink bottles</dt><dd>Mix your own colour, then take the pen in the inkwell</dd></div>
-        <div><dt>Coin, leaf, key</dt><dd>Slip them under the paper and shade over them</dd></div>
+        <div><dt>Click the chest</dt><dd>Slip a thing under the paper and shade over it</dd></div>
         <div><dt>Click the eraser</dt><dd>Pick it up or put it back</dd></div>
         <div><dt>Rub fresh ink</dt><dd>Smudge it, with no tool in hand</dd></div>
         <div><dt>White pen</dt><dd>Secret ink, seen under the UV lamp</dd></div>
@@ -167,6 +176,13 @@
     </main>
 
     <div id="curtain" role="status">Loading…</div>
+
+    <template id="thing">
+      <li>
+        <button class="choose" type="button"></button>
+        <button class="remove" type="button" title="Remove your picture" aria-label="Remove your picture">×</button>
+      </li>
+    </template>
 
     <template id="layer-row">
       <li>

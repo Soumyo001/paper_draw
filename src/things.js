@@ -2,97 +2,142 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import { DESK_Y } from './desk.js';
 import { RESOLUTION, SHEET } from './paper.js';
-import { heightsOf, THINGS } from './relief.js';
+import { isPlate } from './plates.js';
+import { drawHeights, heightsOf, sizeOf } from './relief.js';
 
-const THICKNESS = 0.05;
 const HOVER_HEIGHT = 0.35;
+/** The chest they are kept in. */
+export const DRAWER = { x: -3.7, z: 4.75, turn: 0.3 };
+/** They grow when they come out of the drawer, which would have to be huge otherwise. */
+const SMALL = 0.3;
 
-/** Where they lie, in front of the paper, and what they are made of. */
+const metal = { metalness: 0.6, roughness: 0.4 };
 const LOOKS = {
-  coin: { x: -4.7, z: 5, color: 0xffcf70, metalness: 0.6, roughness: 0.35, label: 'Coin' },
-  leaf: { x: -2.2, z: 4.95, turn: 1.35, color: 0x8fae4a, metalness: 0, roughness: 0.75, label: 'Leaf' },
-  key: { x: 0.95, z: 5, turn: 1.75, color: 0xc79a5e, metalness: 0.6, roughness: 0.4, label: 'Key' },
-  lace: { x: 3.9, z: 5.1, color: 0xfffaf0, metalness: 0, roughness: 1, label: 'Lace' },
+  coin: { label: 'Coin', color: '#ffcf70', ...metal },
+  leaf: { label: 'Leaf', color: '#8fae4a' },
+  key: { label: 'Key', color: '#c79a5e', ...metal },
+  lace: { label: 'Lace', color: '#fffaf0' },
+  feather: { label: 'Feather', color: '#a9c4dc' },
+  fern: { label: 'Fern', color: '#6fa052' },
+  snowflake: { label: 'Snowflake', color: '#d8ecf7', ...metal },
+  gear: { label: 'Gear', color: '#b9bec6', ...metal },
+  shell: { label: 'Shell', color: '#f6c9ae' },
+  stamp: { label: 'Stamp', color: '#e88b7d' },
+  butterfly: { label: 'Butterfly', color: '#f0a03c' },
+  wood: { label: 'Slice of wood', color: '#d9a869' },
+  ammonite: { label: 'Ammonite', color: '#c9b08a' },
+  sun: { label: 'Sun', color: '#ffc94d', ...metal },
+  weave: { label: 'Woven mat', color: '#e0c084' },
+  button: { label: 'Button', color: '#7fb0b5' },
 };
+const PLATE = { label: 'Your picture', color: '#cfd3d8', ...metal };
+
+const lookOf = (name) => (isPlate(name) ? PLATE : LOOKS[name]);
+export const labelOf = (name) => lookOf(name).label;
+
+/** A coloured picture of a thing, for a button. */
+export function drawThing(name, pixels) {
+  const heights = drawHeights(name, pixels);
+  const canvas = Object.assign(document.createElement('canvas'), { width: pixels, height: pixels });
+  const ctx = canvas.getContext('2d');
+  // High parts are brighter, as they get polished. The low ones shouldn't be black, though.
+  ctx.fillStyle = lookOf(name).color;
+  ctx.fillRect(0, 0, pixels, pixels);
+  ctx.globalAlpha = 0.7;
+  ctx.globalCompositeOperation = 'multiply';
+  ctx.drawImage(heights, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'destination-in';
+  ctx.drawImage(heights, 0, 0);
+  return canvas;
+}
+
+/** A thing as an object that lies flat, with its details in this many pixels. */
+export function createMesh(name, pixels) {
+  const heights = new THREE.CanvasTexture(pixels ? drawHeights(name, pixels) : heightsOf(name));
+  heights.anisotropy = 8;
+  const { color, metalness = 0, roughness = 0.8 } = lookOf(name);
+  const size = sizeOf(name);
+  return new THREE.Mesh(
+    new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2),
+    new THREE.MeshStandardMaterial({
+      color,
+      metalness,
+      roughness,
+      map: heights,
+      bumpMap: heights,
+      bumpScale: 6,
+      alphaTest: 0.5,
+      side: THREE.DoubleSide,
+    }),
+  );
+}
 
 /** Something flat that can be slipped under the paper. It is held like a tool. */
 export class Thing {
-  #turn;
+  home = new THREE.Vector3(DRAWER.x, DESK_Y + 0.3, DRAWER.z);
+  /** What lies under the paper, as `{ name, x, y }` with the pixel of the drawing above its middle, or null. */
+  under = null;
 
   constructor(name) {
-    const { x, z, turn = 0, color, metalness, roughness, label } = LOOKS[name];
     this.name = name;
-    this.label = label;
-    this.home = new THREE.Vector3(x, DESK_Y + THICKNESS, z);
-    this.#turn = turn;
-    /** The pixel of the drawing above its middle while it lies under the paper, or null. */
-    this.under = null;
-
-    // High parts are also brighter, as they get polished.
-    const heights = new THREE.CanvasTexture(heightsOf(name));
-    heights.anisotropy = 8;
-    const { size } = THINGS[name];
-    this.mesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2),
-      new THREE.MeshStandardMaterial({
-        color,
-        metalness,
-        roughness,
-        map: heights,
-        bumpMap: heights,
-        bumpScale: 6,
-        alphaTest: 0.5,
-        side: THREE.DoubleSide,
-      }),
-    );
+    this.label = labelOf(name);
+    this.mesh = createMesh(name);
+    this.mesh.castShadow = this.mesh.receiveShadow = true;
     this.place(this.home);
-
-    /** Its place on the desk, which can be clicked while it's empty. */
-    this.spot = new THREE.Mesh(this.mesh.geometry);
-    this.spot.position.copy(this.home);
-    this.spot.rotation.y = turn;
-    this.spot.visible = false;
   }
 
   pickUp() {
     this.under = null;
+    this.place(this.home);
     this.mesh.visible = true;
-    gsap.killTweensOf([this.mesh.position, this.mesh.rotation]);
-    gsap.to(this.mesh.position, { y: 1, duration: 0.3, ease: 'power2.out' });
-    gsap.to(this.mesh.rotation, { y: 0, duration: 0.3 });
+    gsap.to(this.mesh.position, { y: 1.3, duration: 0.3, ease: 'power2.out' });
+    gsap.to(this.mesh.scale, { x: 1, y: 1, z: 1, duration: 0.3, ease: 'power2.out' });
   }
 
   putBack() {
     const { x, y, z } = this.home;
-    gsap.to(this.mesh.position, { x, y, z, duration: 0.5, ease: 'power2.inOut', overwrite: true });
-    gsap.to(this.mesh.rotation, { y: this.#turn, duration: 0.5, overwrite: true });
+    gsap.to(this.mesh.scale, { x: SMALL, y: SMALL, z: SMALL, duration: 0.4, ease: 'power2.in', overwrite: true });
+    gsap.to(this.mesh.position, {
+      x,
+      y,
+      z,
+      duration: 0.4,
+      ease: 'power2.inOut',
+      overwrite: true,
+      onComplete: () => (this.mesh.visible = false),
+    });
   }
 
   /** Follows the pointer above the paper. */
   hover({ x, y, z }) {
-    gsap.killTweensOf([this.mesh.position, this.mesh.rotation]);
+    this.#stop();
     this.mesh.position.set(x, y + HOVER_HEIGHT, z);
-    this.mesh.rotation.y = 0;
+    this.mesh.scale.setScalar(1);
   }
 
-  /** Slips under the paper at a UV coordinate. Its place on the desk stays empty. */
+  /** Slips under the paper at a UV coordinate. */
   slipUnder({ x, y }) {
     this.under = { name: this.name, x: Math.round(x * RESOLUTION.width), y: Math.round((1 - y) * RESOLUTION.height) };
-    this.mesh.visible = false;
     this.place(this.home);
   }
 
   /** Whether it lies under a UV coordinate of the paper. */
   isUnder({ x, y }) {
     if (!this.under) return false;
-    const radius = (THINGS[this.name].size / SHEET.width / 2) * RESOLUTION.width;
+    const radius = (sizeOf(this.name) / SHEET.width / 2) * RESOLUTION.width;
     return Math.hypot(x * RESOLUTION.width - this.under.x, (1 - y) * RESOLUTION.height - this.under.y) < radius;
   }
 
-  /** Puts it somewhere at once. */
+  /** Puts it back into the drawer at once, where it can't be seen. */
   place(position) {
-    gsap.killTweensOf([this.mesh.position, this.mesh.rotation]);
+    this.#stop();
     this.mesh.position.copy(position);
-    this.mesh.rotation.y = this.#turn;
+    this.mesh.scale.setScalar(SMALL);
+    this.mesh.visible = false;
+  }
+
+  #stop() {
+    gsap.killTweensOf([this.mesh.position, this.mesh.scale]);
   }
 }

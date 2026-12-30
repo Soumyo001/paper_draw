@@ -3,7 +3,7 @@ import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { colorOf } from '../../src/mixture.js';
 import { Sound } from '../../src/sound.js';
 import { pixel, wait, waitFor } from '../unit/helpers.js';
-import { $, app, BESIDE_PAPER, BIN, cleanUp, click, drag, ERASER_TRAY, line, onPaper, onScreen, point, startApp, take } from './start.js';
+import { $, app, BESIDE_PAPER, CHEST, BIN, cleanUp, click, drag, ERASER_TRAY, line, onPaper, onScreen, point, startApp, take } from './start.js';
 
 beforeAll(() => startApp());
 beforeEach(cleanUp);
@@ -257,13 +257,10 @@ describe('labels', () => {
       'Bottle of blue ink',
       'Bottle of red ink',
       'Bottle of yellow ink',
-      'Coin',
       'Desk lamp',
+      'Drawer',
       'Eraser',
       'Inkwell with its own pen',
-      'Key',
-      'Lace',
-      'Leaf',
       'Pens',
       'Sponge',
       'UV lamp, shows secret ink',
@@ -340,14 +337,13 @@ describe('mixed ink', () => {
 });
 
 describe('rubbings', () => {
-  const COIN = onScreen([-4.7, 0, 5]);
   const message = () => $('#message').textContent;
   const shade = () => {
     for (let y = 0.35; y < 0.65; y += 0.02) drag([[0.4, y], [0.5, y + 0.004], [0.6, y + 0.008]], { after: 4 });
   };
 
   test('show what was slipped under the paper', () => {
-    click(COIN);
+    take('coin');
     expect(app.Toolbox.active.name).toBe('coin');
     expect(message()).toContain('Click the paper');
     click(onPaper(0.5, 0.5));
@@ -372,14 +368,12 @@ describe('rubbings', () => {
   });
 
   test('need the thing, which can be found again', () => {
-    click(COIN);
+    take('coin');
     click(onPaper(0.5, 0.5));
     point('move', onPaper(0.5, 0.5));
     expect($('#hint').textContent).toContain('Something is under the paper');
     point('move', onPaper(0.9, 0.9));
     expect($('#hint').hidden).toBe(true);
-    point('move', COIN);
-    expect($('#hint').textContent).toContain('lies under the paper');
     click(onPaper(0.9, 0.9));
     expect(app.Toolbox.active).toBeNull();
     click(onPaper(0.5, 0.5));
@@ -392,7 +386,7 @@ describe('rubbings', () => {
   });
 
   test('leave a finger free to smudge wet ink above them', () => {
-    click(COIN);
+    take('coin');
     click(onPaper(0.5, 0.5));
     take('red');
     drag(line());
@@ -407,30 +401,29 @@ describe('rubbings', () => {
 });
 
 describe('a finger on the desk', () => {
-  const leaf = onScreen([-2.2, 0, 5]);
-  const next = { clientX: leaf.clientX + 40, clientY: leaf.clientY };
+  const next = { clientX: CHEST.clientX + 40, clientY: CHEST.clientY };
 
-  test('takes things with a tap', () => {
-    click(leaf, touch);
-    expect(app.Toolbox.active.name).toBe('leaf');
-    click(leaf, touch);
-    expect(app.Toolbox.active).toBeNull();
+  test('opens things with a tap', () => {
+    click(CHEST, touch);
+    expect(app.Drawer.isOpen).toBe(true);
+    click(CHEST, touch);
+    expect(app.Drawer.isOpen).toBe(false);
   });
 
   test('leaves them alone while it turns the view', () => {
-    point('down', leaf, touch);
+    point('down', CHEST, touch);
     point('move', next, touch);
     point('up', next, touch);
-    expect(app.Toolbox.active).toBeNull();
+    expect(app.Drawer.isOpen).toBe(false);
   });
 
   test('leaves them alone if a second one follows, or if it is interrupted', () => {
-    point('down', leaf, touch);
+    point('down', CHEST, touch);
     point('down', next, { ...touch, pointerId: 2, isPrimary: false });
     point('up', next, { ...touch, pointerId: 2, isPrimary: false });
-    point('up', leaf, touch);
-    point('down', leaf, touch);
-    point('cancel', leaf, touch);
-    expect(app.Toolbox.active).toBeNull();
+    point('up', CHEST, touch);
+    point('down', CHEST, touch);
+    point('cancel', CHEST, touch);
+    expect(app.Drawer.isOpen).toBe(false);
   });
 });

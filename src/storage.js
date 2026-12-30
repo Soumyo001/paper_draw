@@ -1,4 +1,6 @@
 import { Vector2 } from 'three';
+import { plateNamed, rememberPlate } from './plates.js';
+import { platesIn } from './pencil.js';
 import { repaintGently } from './repaint.js';
 
 const DATABASE = 'paper-draw';
@@ -48,12 +50,18 @@ function decode({ tool, data }) {
   return { tool, marks };
 }
 
+/** Plates as they are saved, with their names. */
+const toPlates = (names) => names.map((name) => ({ name, ...plateNamed(name) }));
+
 /**
  * Keeps the layers in the browser's own database, so they are still there after the page
  * was closed. Dispatches `change` when `state` changes.
  */
 export class Storage extends EventTarget {
   #layers;
+  /** The pictures that people have put into the drawer. */
+  #collection;
+  #savedNames = null;
   #database = null;
   #keys = new WeakMap();
   #nextKey = 1;
@@ -69,8 +77,9 @@ export class Storage extends EventTarget {
   state = 'saved';
 
   /** Loads what was saved last time into the layers, and saves every change from then on. */
-  async start(layers) {
+  async start(layers, collection) {
     this.#layers = layers;
+    this.#collection = collection;
     try {
       if (!(await this.#claim())) return this.#setState('elsewhere');
       this.#database = await openDatabase();
@@ -81,6 +90,7 @@ export class Storage extends EventTarget {
     }
 
     for (const type of ['change', 'paint', 'rename']) layers.addEventListener(type, () => this.#schedule());
+    collection.addEventListener('change', () => this.#schedule());
     // This is the last chance before a page is closed, or put away on a phone.
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden' && this.#timer) this.#save();
@@ -104,6 +114,11 @@ export class Storage extends EventTarget {
     const transaction = this.#database.transaction(['desk', 'layers']);
     const desk = await promise(transaction.objectStore('desk').get('desk'));
     if (!desk) return;
+    const plates = (await promise(transaction.objectStore('desk').get('plates'))) ?? [];
+    plates.forEach(rememberPlate);
+    this.#collection.set(plates.map(({ name }) => name));
+    this.#savedNames = this.#collection.names;
+
     const store = transaction.objectStore('layers');
     const contents = await Promise.all(desk.order.map((key) => promise(store.get(key))));
 
@@ -111,6 +126,8 @@ export class Storage extends EventTarget {
     for (const [i, saved] of contents.entries()) {
       if (!saved) continue;
       const layer = this.#layers.create(saved.name);
+      // Drawings from before there were plates have none.
+      saved.plates?.forEach(rememberPlate);
       layer.strokes = saved.strokes.map(decode);
       if (layer.strokes.some(({ tool }) => tool === 'secret')) this.#layers.addSecret(layer);
       await repaintGently(layer);
@@ -155,12 +172,17 @@ export class Storage extends EventTarget {
       const before = this.#saved.get(layer);
       if (!before || Object.keys(signature).some((part) => signature[part] !== before[part])) {
         const strokes = layer.strokes.filter(({ marks }) => marks.length > 0);
-        store.put({ name: layer.name, strokes: strokes.map((stroke) => this.#encode(stroke)) }, key);
+        // Every drawing has its own copy of the plates it needs, so they can leave the drawer.
+        const plates = toPlates(platesIn(strokes));
+        store.put({ name: layer.name, strokes: strokes.map((stroke) => this.#encode(stroke)), plates }, key);
         signatures.push([layer, signature]);
       }
       return key;
     });
     transaction.objectStore('desk').put({ order, active: layers.indexOf(active), created }, 'desk');
+    const { names } = this.#collection;
+    if (names !== this.#savedNames) transaction.objectStore('desk').put(toPlates(names), 'plates');
+    this.#savedNames = names;
     // Deleted layers go from the database. If they come back, they must be saved again.
     for (const layer of this.#lastOrder) {
       if (layers.includes(layer)) continue;
@@ -177,6 +199,7 @@ export class Storage extends EventTarget {
     } catch (error) {
       // Nothing of this was saved, so everything has to be written next time.
       for (const layer of layers) this.#saved.delete(layer);
+      this.#savedNames = null;
       throw error;
     }
     this.#setState('saved');

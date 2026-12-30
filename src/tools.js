@@ -3,7 +3,6 @@ import gsap from 'gsap';
 import { DESK_Y } from './desk.js';
 import { Lamp } from './lamp.js';
 import { pencilInk } from './pencil.js';
-import { THINGS } from './relief.js';
 import { Thing } from './things.js';
 
 /** The pens by name, with the colour of their body. The names of the others are their ink. */
@@ -289,7 +288,8 @@ export class Toolbox extends EventTarget {
   #tray;
   #lampTray;
   #well;
-  #things;
+  /** The things from the drawer that were used so far. */
+  #things = [];
   #tools;
   #poses = '';
 
@@ -321,11 +321,9 @@ export class Toolbox extends EventTarget {
     this.#lampTray = createTray(LAMP_TRAY, LAMP_TRAY_POSITION);
     this.#well = well;
     this.mixingPen = new MixingPen(pen, mixture, PEN_IN_WELL.clone().add(well.position));
-    this.#things = Object.keys(THINGS).map((name) => new Thing(name));
-    this.#tools = [...this.#pens, this.mixingPen, this.#eraser, this.lamp, ...this.#things];
+    this.#tools = [...this.#pens, this.mixingPen, this.#eraser, this.lamp];
 
     this.group.add(holder, ...this.#tools.map(({ mesh }) => mesh), this.#tray, this.#lampTray, well);
-    this.group.add(...this.#things.map(({ spot }) => spot));
     this.group.traverse((child) => {
       child.castShadow = child.receiveShadow = child.isMesh === true;
     });
@@ -343,8 +341,9 @@ export class Toolbox extends EventTarget {
         while (object.parent !== this.group) object = object.parent;
         return object;
       })
-      // The tool in hand is always under the pointer, so it can't be what was meant.
-      .filter((object) => object !== this.active?.mesh);
+      // The tool in hand is always under the pointer, so it can't be what was meant. Nor can
+      // things that are in the drawer or under the paper.
+      .filter((object) => object !== this.active?.mesh && object.visible);
     let [target] = targets;
     if (!target) return false;
 
@@ -357,7 +356,7 @@ export class Toolbox extends EventTarget {
     else if (target === this.#tray) this.take(this.#eraser);
     else if (target === this.#lampTray) this.take(this.lamp);
     else if (target === this.#well) this.take(this.mixingPen);
-    else this.take(this.#tools.find(({ mesh, spot }) => mesh === target || spot === target));
+    else this.take(this.#tools.find(({ mesh }) => mesh === target));
     return true;
   }
 
@@ -397,13 +396,6 @@ export class Toolbox extends EventTarget {
       { object: this.#tray, text: () => `Eraser: ${takeOrPutBack(this.#eraser)}` },
       { object: this.#well, text: () => `Inkwell with its own pen: ${takeOrPutBack(this.mixingPen)}` },
       { object: this.#lampTray, text: () => `UV lamp, shows secret ink: ${takeOrPutBack(this.lamp)}` },
-      ...this.#things.map((thing) => ({
-        object: thing.spot,
-        text: () =>
-          thing.under
-            ? `${thing.label}: it lies under the paper, click to take it out`
-            : `${thing.label}: ${this.active === thing ? 'click to put it back' : 'click to slip it under the paper'}`,
-      })),
     ];
   }
 
@@ -412,6 +404,7 @@ export class Toolbox extends EventTarget {
     const poses = this.#tools
       .flatMap(({ mesh: { position, rotation, scale } }) => [position, rotation, scale])
       .map(({ x, y, z }) => `${x},${y},${z}`)
+      .concat(this.#tools.map(({ mesh }) => mesh.visible))
       .join();
     const moved = poses !== this.#poses;
     this.#poses = poses;
@@ -426,7 +419,16 @@ export class Toolbox extends EventTarget {
   toolNamed(name) {
     if (name.startsWith('#')) return this.mixingPen;
     const [kind] = name.split(':');
-    return [...this.#tools, this.finger].find((tool) => tool.name === kind);
+    return [...this.#tools, this.finger].find((tool) => tool.name === kind) ?? this.#addThing(kind);
+  }
+
+  /** Things are only made when they are needed, as there are many and each has a large texture. */
+  #addThing(name) {
+    const thing = new Thing(name);
+    this.#things.push(thing);
+    this.#tools.push(thing);
+    this.group.add(thing.mesh);
+    return thing;
   }
 
   /** Swaps the tool in hand for another one, or puts it back if it's the same. */
