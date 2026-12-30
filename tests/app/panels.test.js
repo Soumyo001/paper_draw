@@ -1,8 +1,9 @@
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { Sound } from '../../src/sound.js';
 import { createSurface } from '../../src/surface.js';
-import { fakeStore, pixel, waitFor } from '../unit/helpers.js';
-import { $, app, BESIDE_PAPER, cleanUp, drag, line, onPaper, onScreen, point, startApp, take } from './start.js';
+import { addPlate } from '../../src/plates.js';
+import { fakeStore, pixel, wait, waitFor } from '../unit/helpers.js';
+import { $, app, BESIDE_PAPER, CHEST, cleanUp, click, drag, line, onPaper, onScreen, point, startApp, take } from './start.js';
 
 let downloads;
 beforeAll(() => startApp());
@@ -429,7 +430,7 @@ describe('sharing', () => {
 
 describe('small screens', () => {
   test('show one panel at a time', () => {
-    const [layersTab, , playerTab] = document.querySelectorAll('#tabs [aria-controls]');
+    const [layersTab, playerTab] = ['layers', 'player'].map((name) => $(`#tabs [aria-controls="${name}"]`));
     layersTab.click();
     expect($('#layers').classList).toContain('open');
     playerTab.click();
@@ -460,4 +461,106 @@ test('the note about saving follows the storage', () => {
   expect($('#storage-note').textContent).toContain('another tab');
   app.Storage.state = 'saved';
   app.Storage.dispatchEvent(new Event('change'));
+});
+
+describe('the drawer', () => {
+  const panel = () => $('#drawer');
+  const choices = () => [...document.querySelectorAll('#things .choose')];
+  const choice = (label) => choices().find(({ title }) => title.startsWith(label));
+
+  /** Chooses a file for a picture of one's own. */
+  function upload(...files) {
+    const transfer = new DataTransfer();
+    for (const file of files) transfer.items.add(file);
+    $('#own-picture').files = transfer.files;
+    $('#own-picture').dispatchEvent(new Event('change'));
+  }
+  const square = (x) =>
+    new File([`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><path d="M${x} 9h9v9h-9z"/></svg>`], 'x.svg', {
+      type: 'image/svg+xml',
+    });
+
+  test('opens on the desk or from its tab, and closes with a click elsewhere', () => {
+    const tab = $('#tabs [aria-controls="drawer"]');
+    click(CHEST);
+    expect(panel().classList).toContain('open');
+    expect(tab.ariaExpanded).toBe('true');
+    click(CHEST);
+    expect(panel().classList).not.toContain('open');
+    tab.click();
+    expect(app.Drawer.isOpen).toBe(true);
+    click(BESIDE_PAPER);
+    expect(app.Drawer.isOpen).toBe(false);
+    expect(tab.ariaExpanded).toBe('false');
+    tab.click();
+    $('#tabs [aria-controls="layers"]').click();
+    expect(app.Drawer.isOpen).toBe(false);
+    $('#tabs [aria-controls="layers"]').click();
+  });
+
+  test('gives things to the hand, and takes back what was in it', () => {
+    app.Toolbox.take(app.Toolbox.toolNamed('red'));
+    app.Drawer.toggle();
+    expect(app.Toolbox.active).toBeNull();
+    expect(choices()).toHaveLength(16);
+    choice('Shell').click();
+    expect(app.Toolbox.active.name).toBe('shell');
+    expect(app.Drawer.isOpen).toBe(false);
+
+    click(onPaper(0.5, 0.5));
+    app.Drawer.toggle();
+    expect(choice('Shell').ariaPressed).toBe('true');
+    expect(choice('Shell').title).toContain('take it out');
+    expect(choice('Fern').ariaPressed).toBe('false');
+    choice('Shell').click();
+    expect(app.Toolbox.under).toEqual([]);
+  });
+
+  test("holds people's own pictures", async () => {
+    const opened = vi.spyOn($('#own-picture'), 'click').mockImplementation(() => {});
+    $('#add-picture').click();
+    expect(opened).toHaveBeenCalled();
+
+    app.Drawer.toggle();
+    upload(square(9));
+    await waitFor(() => expect(app.Toolbox.holdsThing).toBe(true));
+    const { name } = app.Toolbox.active;
+    expect(name).toMatch(/^own-/);
+    // Choosing it once more doesn't put it back.
+    upload(square(9));
+    await wait(200);
+    expect(app.Toolbox.active.name).toBe(name);
+    click(onPaper(0.5, 0.5));
+
+    app.Drawer.toggle();
+    expect(choices()).toHaveLength(17);
+    const remove = choice('Your picture').parentElement.querySelector('.remove');
+    expect(remove.hidden).toBe(false);
+    expect(choice('Coin').parentElement.querySelector('.remove').hidden).toBe(true);
+    remove.click();
+    expect(app.Toolbox.under).toEqual([]);
+    expect(app.Toolbox.active).toBeNull();
+    expect(choices()).toHaveLength(16);
+    // Removing it also works when it isn't in use.
+    app.Collection.add(name);
+    choice('Your picture').parentElement.querySelector('.remove').click();
+    expect(choices()).toHaveLength(16);
+  });
+
+  test('says what is wrong with a picture, and when it is full', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    upload();
+    upload(new File(['Hello'], 'x.png', { type: 'image/png' }));
+    await waitFor(() => expect($('#message').textContent).toContain("can't be opened"));
+    expect(app.Collection.names).toEqual([]);
+
+    app.Drawer.toggle();
+    expect($('#add-picture').disabled).toBe(false);
+    const names = [];
+    for (let i = 0; i < 12; i++) names.push(await addPlate({ photo: false, width: 1, height: 1, levels: new Uint8Array([i]) }));
+    app.Collection.set(names);
+    expect($('#add-picture').disabled).toBe(true);
+    expect($('#add-picture').title).toContain('room for 12');
+    app.Collection.set([]);
+  });
 });

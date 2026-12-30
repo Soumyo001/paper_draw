@@ -33,11 +33,12 @@ export function loadPage() {
   document.body.replaceChildren(...page.body.childNodes);
 }
 
-/** Starts the app with an empty desk. This works once per test file, as in a browser tab. */
-export async function startApp({ reducedMotion = true, hash = '', inMenu = false } = {}) {
+/** Starts the app with an empty desk, unless `prepare` puts something on it. This works once per test file, as in a browser tab. */
+export async function startApp({ reducedMotion = true, hash = '', inMenu = false, prepare = () => {} } = {}) {
   localStorage.clear();
   sessionStorage.clear();
   await deleteDrawings();
+  await prepare();
   window.history.replaceState(null, '', `#${hash}`);
   loadPage();
   setReducedMotion(reducedMotion);
@@ -72,6 +73,7 @@ export function onScreen(point) {
 export const onPaper = (x, y) => onScreen(uvToPoint(uv(x, y)).toArray());
 export const BESIDE_PAPER = onScreen([6, 0, -1]);
 export const BIN = onScreen([-6.35, 0, 2.2]);
+export const CHEST = onScreen([-3.7, 0.3, 4.75]);
 export const ERASER_TRAY = onScreen([-6, 0, -3]);
 
 let clock = 1000;
@@ -111,6 +113,7 @@ export const take = (name) => app.Toolbox.active?.name !== name && app.Toolbox.t
 export function cleanUp() {
   app.Replay.stop();
   app.Flipbook.pause();
+  app.Drawer.toggle(false);
   app.Toolbox.putAway();
   for (const { name } of app.Toolbox.under) app.Toolbox.take(app.Toolbox.toolNamed(name));
   app.Toolbox.putAway();

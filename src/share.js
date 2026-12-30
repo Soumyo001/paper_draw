@@ -1,7 +1,8 @@
 import { Vector2 } from 'three';
-import { isPencil, pencilInk, pencilRadius, pencilSpeed, POINT, SIDE, thingsIn } from './pencil.js';
+import { isPencil, pencilInk, pencilRadius, pencilSpeed, platesIn, POINT, SIDE, thingsIn } from './pencil.js';
 import { eraserPressure, eraserSpeed, inkRadius, inkSpeed } from './pressure.js';
 import { RESOLUTION } from './paper.js';
+import { addPlate, isPlate, MAX_LEVEL, MAX_PLATES, MAX_SIDE, plateNamed } from './plates.js';
 import { THINGS } from './relief.js';
 
 /** Links start with this. The number is the version of the format. */
@@ -13,6 +14,8 @@ const MIXED = TOOLS.indexOf('mixed');
 /** The pencil is followed by the number of things under the paper, and the index, x and y of each. */
 const PENCIL = TOOLS.indexOf('pencil');
 const THING_NAMES = Object.keys(THINGS);
+/** Things from here on are people's own pictures, which follow in a block of their own. */
+const FIRST_PLATE = 1000;
 /** Thickness, pressure and strength are stored in this many steps. */
 const LEVELS = 31;
 
@@ -172,14 +175,42 @@ export function toText(bytes) {
 export const fromText = (text) =>
   Uint8Array.from(atob(text.replaceAll('-', '+').replaceAll('_', '/')), (character) => character.charCodeAt(0));
 
+/** Plates as their number, and for each whether it's a photo, its width, height and levels. */
+function packPlates(names) {
+  const block = new Writer();
+  block.number(names.length);
+  for (const { photo, width, height, levels } of names.map(plateNamed)) {
+    block.number(Number(photo));
+    block.number(width);
+    block.number(height);
+    block.block(levels);
+  }
+  return block.bytes;
+}
+
+/** Makes the plates of a link known, and returns their names. */
+async function unpackPlates(block) {
+  const count = block.number();
+  if (count > MAX_PLATES) throw new Error('Too many plates');
+  const plates = Array.from({ length: count }, () => {
+    const [photo, width, height, levels] = [block.number() === 1, block.number(), block.number(), block.block().slice()];
+    const fits = width > 0 && height > 0 && width <= MAX_SIDE && height <= MAX_SIDE;
+    if (!fits || levels.length !== width * height || levels.some((level) => level > MAX_LEVEL)) throw new Error('Unknown plate');
+    return { photo, width, height, levels };
+  });
+  return Promise.all(plates.map(addPlate));
+}
+
 /** Packs a layer into a few bytes. */
 export async function packBytes({ name, strokes }) {
   // Similar numbers are kept together, which compresses much better.
   const shape = new Writer();
   const [xs, ys, levels] = [new Writer(), new Writer(), new Writer()];
+  const drawn = strokes.filter(({ marks }) => marks.length > 0);
+  const plates = platesIn(drawn);
+  const numberOf = (thing) => (isPlate(thing) ? FIRST_PLATE + plates.indexOf(thing) : THING_NAMES.indexOf(thing));
 
-  for (const { tool, marks } of strokes) {
-    if (marks.length === 0) continue;
+  for (const { tool, marks } of drawn) {
     if (tool.startsWith('#')) {
       shape.number(MIXED);
       for (const i of [1, 3, 5]) shape.number(Number.parseInt(tool.slice(i, i + 2), 16));
@@ -187,7 +218,7 @@ export async function packBytes({ name, strokes }) {
       const things = thingsIn(tool);
       shape.number(PENCIL);
       shape.number(things.length);
-      for (const { name, x, y } of things) for (const value of [THING_NAMES.indexOf(name), x, y]) shape.number(value);
+      for (const thing of things) for (const value of [numberOf(thing.name), thing.x, thing.y]) shape.number(value);
     } else {
       shape.number(TOOLS.indexOf(tool));
     }
@@ -210,6 +241,7 @@ export async function packBytes({ name, strokes }) {
   const all = new Writer();
   all.block(new TextEncoder().encode([...name].slice(0, MAX_NAME_LENGTH).join('')));
   for (const { bytes } of [shape, xs, ys, levels]) all.block(bytes);
+  if (plates.length > 0) all.block(packPlates(plates));
   // This format ends with a checksum, which tells when a link was cut off.
   return pump(new Uint8Array(all.bytes), new CompressionStream('deflate'));
 }
@@ -217,22 +249,23 @@ export async function packBytes({ name, strokes }) {
 /** Packs a layer into the part of a link after the `#`. Browsers don't send it to the server. */
 export const pack = async (layer) => PREFIX + toText(await packBytes(layer));
 
-function readPencil(shape) {
+function readPencil(shape, plates) {
   const count = shape.number();
-  if (count > THING_NAMES.length) throw new Error('Too many things');
+  if (count > THING_NAMES.length + MAX_PLATES) throw new Error('Too many things');
   return pencilInk(
     Array.from({ length: count }, () => {
-      const [name, x, y] = [THING_NAMES[shape.number()], shape.number(), shape.number()];
+      const [number, x, y] = [shape.number(), shape.number(), shape.number()];
+      const name = THING_NAMES[number] ?? plates[number - FIRST_PLATE];
       if (!name || x > RESOLUTION.width || y > RESOLUTION.height) throw new Error('Unknown thing');
       return { name, x, y };
     }),
   );
 }
 
-function readTool(shape) {
+function readTool(shape, plates) {
   const index = shape.number();
   if (index >= TOOLS.length) throw new Error('Unknown tool');
-  if (index === PENCIL) return readPencil(shape);
+  if (index === PENCIL) return readPencil(shape, plates);
   if (index !== MIXED) return TOOLS[index];
   const channels = [shape.number(), shape.number(), shape.number()];
   if (channels.some((channel) => channel > 255)) throw new Error('Unknown colour');
@@ -249,12 +282,13 @@ export async function unpackBytes(bytes) {
   const all = new Reader(await pump(bytes, new DecompressionStream('deflate'), MAX_BYTES));
   const name = [...new TextDecoder().decode(all.block())].slice(0, MAX_NAME_LENGTH).join('');
   const [shape, xs, ys, levels] = Array.from({ length: 4 }, () => new Reader(all.block()));
+  const plates = all.done ? [] : await unpackPlates(new Reader(all.block()));
 
   const toUv = (x, y) => new Vector2(x / RESOLUTION.width, 1 - y / RESOLUTION.height);
   const strokes = [];
   let count = 0;
   while (!shape.done) {
-    const tool = readTool(shape);
+    const tool = readTool(shape, plates);
     const marks = [];
     for (let lines = shape.number(); lines > 0; lines--) {
       let [x, y, level] = [0, 0, 0];

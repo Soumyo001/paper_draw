@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { addPlate, Collection, plateNamed } from '../../src/plates.js';
 import { Storage } from '../../src/storage.js';
 import { createLayers, drawStroke, fingerprint, wait } from './helpers.js';
 
@@ -31,8 +32,9 @@ const done = (request) =>
 
 async function start(layers = createLayers()) {
   const storage = new Storage();
-  await storage.start(layers);
-  return { storage, layers };
+  const collection = new Collection();
+  await storage.start(layers, collection);
+  return { storage, layers, collection };
 }
 
 /** What a page that is opened now would show. */
@@ -52,7 +54,62 @@ function hidePage() {
   document.dispatchEvent(new Event('visibilitychange'));
 }
 
+describe("people's own pictures", () => {
+  const plate = { photo: false, width: 2, height: 2, levels: new Uint8Array([0, 15, 15, 0]) };
+
+  test('stay in the drawer', async () => {
+    const { collection } = await start();
+    const name = await addPlate(plate);
+    collection.add(name);
+    await pause();
+    const again = await start();
+    expect(again.collection.names).toEqual([name]);
+    const saved = await editDatabase((_, desk) => done(desk.get('plates')));
+    expect(saved).toEqual([{ name, ...plate }]);
+    again.collection.remove(name);
+    await pause();
+    expect((await start()).collection.names).toEqual([]);
+  });
+
+  test('stay with the drawings that need them when they leave the drawer', async () => {
+    const { layers } = await start();
+    const name = await addPlate({ ...plate, levels: new Uint8Array([1, 2, 3, 4]) });
+    drawStroke(layers.active, `pencil:${name},1000,700`, [0.45, 0.5], [0.55, 0.5], { speed: 9 });
+    layers.markPainted();
+    await pause();
+    const [saved] = await editDatabase((store) => done(store.getAll()));
+    expect(saved.plates).toEqual([{ name, ...plateNamed(name) }]);
+    const copy = await reload();
+    expect(fingerprint(copy.layers[0])).toBe(fingerprint(layers.layers[0]));
+  });
+});
+
+test('large drawings report how far they are', async () => {
+  const { layers } = await start();
+  drawStroke(layers.active, 'red', [0.1, 0.1], [0.9, 0.9], { pieces: 4000 });
+  layers.markPainted();
+  await pause();
+  const progress = [];
+  await new Storage().start(createLayers(), new Collection(), (done) => progress.push(done));
+  expect(progress).toEqual([0.375, 0.75]);
+});
+
 describe('saved layers', () => {
+  test('from before there were plates can still be read', async () => {
+    const { layers } = await start();
+    drawStroke(layers.active, 'red', [0.1, 0.1], [0.9, 0.9]);
+    layers.markPainted();
+    await pause();
+    await editDatabase(async (store, desk) => {
+      desk.delete('plates');
+      const { order } = await done(desk.get('desk'));
+      const { plates, ...old } = await done(store.get(order[0]));
+      expect(plates).toEqual([]);
+      store.put(old, order[0]);
+    });
+    expect(fingerprint((await reload()).layers[0])).toBe(fingerprint(layers.layers[0]));
+  });
+
   test('come back the way they were', async () => {
     const { layers } = await start();
     layers.addSecret();

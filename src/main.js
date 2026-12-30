@@ -1,6 +1,7 @@
 import { loadAssets } from './assets.js';
 import { Bin } from './bin.js';
 import { createDesk } from './desk.js';
+import { Drawer } from './drawer.js';
 import { enableDrawing } from './drawing.js';
 import { Flipbook } from './flipbook.js';
 import { setupHints } from './hints.js';
@@ -9,6 +10,7 @@ import { LayerStack } from './layers.js';
 import { Light } from './light.js';
 import { Mixture } from './mixture.js';
 import { Paper, RESOLUTION } from './paper.js';
+import { Collection } from './plates.js';
 import { setupMenu } from './menu.js';
 import { Replay } from './replay.js';
 import { Sound } from './sound.js';
@@ -30,12 +32,16 @@ try {
 
   const layers = new LayerStack({ ...RESOLUTION, count: 5 });
   const storage = new Storage();
-  await storage.start(layers);
+  const collection = new Collection();
+  await storage.start(layers, collection, (done) => {
+    curtain.textContent = `Unpacking your drawings… ${Math.round(done * 100)}%`;
+  });
   const paper = new Paper(assets.paperImage, layers, stage.uploader);
   const flipbook = new Flipbook(layers);
   const mixture = new Mixture();
   const shelf = new Shelf(mixture);
   const toolbox = new Toolbox(assets, mixture, shelf.well);
+  const drawer = new Drawer(toolbox, assets.desk.color);
   const replay = new Replay(layers, toolbox);
   const bin = new Bin(layers, paper);
   const history = new History(layers, bin);
@@ -43,7 +49,7 @@ try {
   const light = new Light(stage);
   const sound = new Sound();
   const title = new FloatingTitle(assets.font);
-  stage.scene.add(createDesk(assets.desk), paper.group, toolbox.group, shelf.group, bin.group, light.group, plane.group, title.mesh);
+  stage.scene.add(createDesk(assets.desk), paper.group, toolbox.group, shelf.group, drawer.group, bin.group, light.group, plane.group, title.mesh);
 
   function updateScene() {
     paper.update({
@@ -53,7 +59,7 @@ try {
       lamp: toolbox.lamp,
       under: toolbox.under,
     });
-    if (toolbox.moved() || shelf.busy || bin.busy || plane.busy) stage.castShadows();
+    if (toolbox.moved() || drawer.moved() || shelf.busy || bin.busy || plane.busy) stage.castShadows();
   }
 
   function drawReplayFrame(ctx, seconds, width, height) {
@@ -62,7 +68,7 @@ try {
     stage.capture(ctx, width, height);
   }
 
-  setupUI({ canvas, layers, paper, toolbox, mixture, shelf, bin, flipbook, replay, light, sound, plane, history, storage, drawReplayFrame });
+  setupUI({ canvas, layers, paper, toolbox, mixture, shelf, drawer, collection, bin, flipbook, replay, light, sound, plane, history, storage, drawReplayFrame });
   enableDrawing({
     canvas,
     camera: stage.camera,
@@ -70,6 +76,7 @@ try {
     layers,
     toolbox,
     shelf,
+    drawer,
     bin,
     light,
     flipbook,
@@ -87,6 +94,7 @@ try {
     things: [
       ...toolbox.things,
       ...shelf.things,
+      ...drawer.things,
       {
         object: bin.group,
         text: () => (bin.newest ? `Bin: click to take back “${bin.newest.name}”` : 'Bin: layers you delete land here'),
@@ -97,6 +105,7 @@ try {
 
   toolbox.addEventListener('change', () => sound.click());
   light.addEventListener('change', () => sound.click());
+  drawer.addEventListener('change', () => sound.click());
   shelf.addEventListener('drop', () => sound.drop());
   layers.addEventListener('remove', () => sound.rustle());
 

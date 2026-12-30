@@ -68,6 +68,17 @@ describe('a pencil', () => {
 });
 
 describe('a rubbing', () => {
+  test('follows what lies under the paper from one mark to the next', () => {
+    const [mixed, alone] = [createLayer(), createLayer()];
+    const [mark] = lineMarks([0.45, 0.5], [0.5, 0.5], { speed: 9, pieces: 1 });
+    const [other] = lineMarks([0.1, 0.1], [0.15, 0.1], { speed: 9, pieces: 1 });
+    paintMark(mixed, 'pencil', other);
+    paintMark(mixed, 'pencil:lace,1000,717', mark);
+    paintMark(alone, 'pencil:lace,1000,717', mark);
+    paintMark(alone, 'pencil', other);
+    expect(fingerprint(mixed)).toBe(fingerprint(alone));
+  });
+
   test('shows edges dark, and light beside them', () => {
     const layer = createLayer();
     shade(layer, 'pencil:coin,1024,717');
@@ -114,4 +125,14 @@ describe.each(Object.keys(THINGS))('the %s', (name) => {
     expect(bumpOf(name)).toBe(bumpOf(name));
     expect(bumpOf(name).width).toBe(reliefOf(name).size);
   });
+});
+
+// Among the first four, the leaf and the key just touch it. They can't be changed any more.
+test.each(Object.keys(THINGS).slice(4))('the %s is not cut off at the edge of its picture', (name) => {
+  const canvas = heightsOf(name);
+  const { width } = canvas;
+  for (const edge of [[0, 0, width, 1], [0, width - 1, width, 1], [0, 0, 1, width], [width - 1, 0, 1, width]]) {
+    const { data } = canvas.getContext('2d').getImageData(...edge);
+    expect(data.every((value) => value === 0)).toBe(true);
+  }
 });

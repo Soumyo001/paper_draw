@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { pencilRadius } from '../../src/pencil.js';
+import { addPlate, plateNamed } from '../../src/plates.js';
 import { inkRadius } from '../../src/pressure.js';
 import { isPacked, pack, unpack } from '../../src/share.js';
 import { repaint } from '../../src/repaint.js';
@@ -45,11 +46,24 @@ describe('a packed drawing', () => {
   });
 
   test('keeps what lay under the paper', async () => {
-    const inks = ['pencil', 'pencil:coin,612,500', 'pencil:leaf,0,1434;lace,2048,0'];
+    const inks = ['pencil', 'pencil:coin,612,500', 'pencil:leaf,0,1434;lace,2048,0', 'pencil:button,1,2'];
     const strokes = inks.map((ink) => stroke(ink, [0.1, 0.1], [0.2, 0.2], { speed: 5 }));
     const unpacked = (await roundTrip({ name: 'x', strokes })).strokes;
     expect(unpacked.map(({ tool }) => tool)).toEqual(inks);
     expect(pencilRadius(unpacked[0].marks[0].speed)).toBeCloseTo(pencilRadius(5), 0);
+  });
+
+  test("brings people's own pictures along", async () => {
+    const first = await addPlate({ photo: true, width: 3, height: 2, levels: new Uint8Array([0, 15, 7, 1, 2, 3]) });
+    const second = await addPlate({ photo: false, width: 1, height: 1, levels: new Uint8Array([4]) });
+    const inks = [`pencil:${first},5,6;coin,7,8`, `pencil:${second},9,10`, `pencil:${first},1,1`];
+    const strokes = inks.map((ink) => stroke(ink, [0.1, 0.1], [0.2, 0.2]));
+    const { strokes: unpacked } = await roundTrip({ name: 'x', strokes });
+    expect(unpacked.map(({ tool }) => tool)).toEqual(inks);
+    expect(plateNamed(first)).toEqual({ photo: true, width: 3, height: 2, levels: new Uint8Array([0, 15, 7, 1, 2, 3]) });
+    // They only go where they are needed.
+    const link = await pack({ name: 'x', strokes: [stroke('pencil', [0.1, 0.1], [0.2, 0.2])] });
+    expect(link.length).toBeLessThan((await pack({ name: 'x', strokes })).length);
   });
 
   test('keeps changes in thickness', async () => {
@@ -121,7 +135,15 @@ const NAME = [120];
 /** One red line with two points. */
 const LINE = [0, 1, 2];
 
+/** A pencil's line over the first picture of its own, which has the number 1000. */
+const OWN = [8, 1, 232, 7, 5, 5, 1, 2];
+
 describe('a link from a stranger', () => {
+  test('may have a picture of its own', async () => {
+    const { strokes } = await unpack(await forge(NAME, OWN, [2, 20], [2, 20], [0, 0], [1, 0, 1, 1, 1, 9]));
+    expect(strokes[0].tool).toMatch(/^pencil:own-[0-9a-f]{16},5,5$/);
+  });
+
   test('is read if it is fine', async () => {
     const { strokes } = await unpack(await forge(NAME, LINE, [2, 20], [2, 20], [0, 0]));
     expect(strokes[0].marks.length).toBeGreaterThan(0);
@@ -132,9 +154,15 @@ describe('a link from a stranger', () => {
     ['is not a drawing at all', async () => '#plane=1.%%%'],
     ['contains nothing', async () => forge(NAME, [], [], [], [])],
     ['uses an unknown tool', async () => forge(NAME, [99, 1, 2], [2, 20], [2, 20], [0, 0])],
-    ['has too many things', async () => forge(NAME, [8, 5, 1, 2], [2, 20], [2, 20], [0, 0])],
-    ['has a thing that does not exist', async () => forge(NAME, [8, 1, 9, 5, 5, 1, 2], [2, 20], [2, 20], [0, 0])],
+    ['has too many things', async () => forge(NAME, [8, 29, 1, 2], [2, 20], [2, 20], [0, 0])],
+    ['has a thing that does not exist', async () => forge(NAME, [8, 1, 16, 5, 5, 1, 2], [2, 20], [2, 20], [0, 0])],
     ['has a thing beside the paper', async () => forge(NAME, [8, 1, 0, 5, 255, 127, 1, 2], [2, 20], [2, 20], [0, 0])],
+    ['has a picture that is missing', async () => forge(NAME, OWN, [2, 20], [2, 20], [0, 0])],
+    ['has too many pictures', async () => forge(NAME, OWN, [2, 20], [2, 20], [0, 0], [13])],
+    ['has a picture without a size', async () => forge(NAME, OWN, [2, 20], [2, 20], [0, 0], [1, 0, 0, 1, 0])],
+    ['has a picture that is too large', async () => forge(NAME, OWN, [2, 20], [2, 20], [0, 0], [1, 0, 161, 2, 1, 1, 0])],
+    ['has half a picture', async () => forge(NAME, OWN, [2, 20], [2, 20], [0, 0], [1, 0, 2, 1, 1, 0])],
+    ['has an impossibly high picture', async () => forge(NAME, OWN, [2, 20], [2, 20], [0, 0], [1, 0, 1, 1, 1, 16])],
     ['has a colour that does not exist', async () => forge(NAME, [7, 1, 2, 128, 2, 0, 1, 2], [2, 20], [2, 20], [0, 0])],
     ['has too few numbers', async () => forge(NAME, LINE, [2], [2, 20], [0, 0])],
     ['promises more than it has', async () => compress(new Uint8Array([100, 1, 2]))],

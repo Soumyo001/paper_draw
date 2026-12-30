@@ -1,6 +1,9 @@
 import { say } from './message.js';
 import { colorOf, describe } from './mixture.js';
+import { addPlate, carve, MAX_PLATES } from './plates.js';
 import { sendPlane } from './post.js';
+import { THINGS } from './relief.js';
+import { drawThing, labelOf } from './things.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 
@@ -205,21 +208,97 @@ function setupPlayer({ flipbook, replay, paper, drawReplayFrame }) {
   });
 }
 
-/** On small screens the panels are closed until their tab is tapped, one at a time. */
-function setupTabs(canvas) {
+/**
+ * On small screens the panels are closed until their tab is tapped, one at a time. The panel
+ * of the drawer works like this on every screen, as the drawer can be opened on the desk too.
+ */
+function setupTabs(canvas, drawer) {
   const tabs = [...document.querySelectorAll('#tabs [aria-controls]')];
+  const drawerTab = $('#tabs [aria-controls="drawer"]');
 
   function open(tab) {
     for (const other of tabs) {
       other.ariaExpanded = String(other === tab);
       $(`#${other.getAttribute('aria-controls')}`).classList.toggle('open', other === tab);
     }
+    drawer.toggle(tab === drawerTab);
   }
 
   for (const tab of tabs) {
     tab.addEventListener('click', () => open(tab.ariaExpanded === 'true' ? null : tab));
   }
-  canvas.addEventListener('pointerdown', () => open(null));
+  drawer.addEventListener('change', () => {
+    if (drawer.isOpen !== (drawerTab.ariaExpanded === 'true')) open(drawer.isOpen ? drawerTab : null);
+  });
+  // The drawer closes itself, unless it was clicked.
+  canvas.addEventListener('pointerdown', () => !drawer.isOpen && open(null));
+}
+
+/** The things in the drawer as pictures to choose from, and people's own. */
+function setupDrawer({ drawer, collection, toolbox, replay }) {
+  const list = $('#things');
+  const template = $('#thing');
+  const picture = $('#own-picture');
+  const add = $('#add-picture');
+  const PIXELS = 128;
+  const tiles = new Map();
+
+  function take(name) {
+    replay.stop();
+    toolbox.take(toolbox.toolNamed(name));
+    drawer.toggle(false);
+  }
+
+  function createTile(name) {
+    const tile = template.content.firstElementChild.cloneNode(true);
+    const choose = $('.choose', tile);
+    choose.append(drawThing(name, PIXELS));
+    choose.addEventListener('click', () => take(name));
+    const remove = $('.remove', tile);
+    remove.hidden = name in THINGS;
+    remove.addEventListener('click', () => {
+      // It can't stay under the paper when it's gone from the drawer.
+      if (toolbox.under.some((thing) => thing.name === name)) toolbox.take(toolbox.toolNamed(name));
+      toolbox.putAway();
+      collection.remove(name);
+    });
+    tiles.set(name, tile);
+    return tile;
+  }
+
+  function render() {
+    if (!drawer.isOpen) return;
+    const names = [...Object.keys(THINGS), ...collection.names];
+    list.replaceChildren(...names.map((name) => tiles.get(name) ?? createTile(name)), $('#add-tile'));
+    const under = toolbox.under.map(({ name }) => name);
+    for (const name of names) {
+      const choose = $('.choose', tiles.get(name));
+      choose.ariaPressed = String(under.includes(name));
+      choose.title = under.includes(name) ? `${labelOf(name)}: take it out from under the paper` : labelOf(name);
+      choose.ariaLabel = choose.title;
+    }
+    add.disabled = collection.isFull;
+    add.title = collection.isFull ? `There is room for ${MAX_PLATES} pictures. Remove one first.` : 'Add a picture of your own';
+  }
+  for (const target of [drawer, collection, toolbox]) target.addEventListener('change', render);
+  // What is in hand would be in the way.
+  drawer.addEventListener('change', () => drawer.isOpen && toolbox.putAway());
+
+  add.addEventListener('click', () => picture.click());
+  picture.addEventListener('change', async () => {
+    const [file] = picture.files;
+    // The same picture can be chosen again after it was removed.
+    picture.value = '';
+    if (!file) return;
+    try {
+      const name = await addPlate(await carve(file));
+      collection.add(name);
+      if (toolbox.active?.name !== name) take(name);
+    } catch (error) {
+      console.error(error);
+      say(error.message);
+    }
+  });
 }
 
 /** Buttons for the tools, for screens where the pens in the holder are too small to tap. */
@@ -394,11 +473,12 @@ function setupStorageNote(storage) {
   render();
 }
 
-export function setupUI({ canvas, layers, paper, toolbox, mixture, shelf, bin, flipbook, replay, light, sound, plane, history, storage, drawReplayFrame }) {
+export function setupUI({ canvas, layers, paper, toolbox, mixture, shelf, drawer, collection, bin, flipbook, replay, light, sound, plane, history, storage, drawReplayFrame }) {
   setupHistory({ history, replay, flipbook });
   setupStorageNote(storage);
   setupDeskOptions(light, sound);
-  setupTabs(canvas);
+  setupTabs(canvas, drawer);
+  setupDrawer({ drawer, collection, toolbox, replay });
   setupInk({ mixture, shelf, toolbox });
   setupToolButtons(toolbox, replay);
   setupLayerPanel(layers, bin);
