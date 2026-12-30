@@ -30,7 +30,7 @@ export function pointsAlong(path, spacing = 4) {
 export const pen = (color, path, width = 4) => pointsAlong(path).map((points) => ({ color, points, width }));
 
 /** Shades an area with lines from `top(x)` to `bottom(x)`, for every x between two others. */
-export function hatch(color, [start, end, step], top, bottom, width = 2.6, lean = 0) {
+export function hatch(color, [start, end, step], top, bottom, width, lean = 0) {
   const strokes = [];
   for (let x = start, k = 0; x <= end; x += step, k++) {
     const [y0, y1] = [top(x), bottom(x)];
