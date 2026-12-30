@@ -15,6 +15,7 @@
 
     <nav id="tabs" class="panel" aria-label="Panels">
       <button type="button" aria-expanded="false" aria-controls="layers">Layers</button>
+      <button type="button" aria-expanded="false" aria-controls="ink">Ink</button>
       <button type="button" aria-expanded="false" aria-controls="player">Playback</button>
       <button type="button" aria-expanded="false" aria-controls="tools">More</button>
       <button class="undo" type="button" aria-label="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L4 9l4 4M4 9h10a5 5 0 010 10h-4" /></svg></button>
@@ -26,6 +27,25 @@
       <div class="actions">
         <button id="add-layer" type="button">+ Add Layer</button>
         <button id="undo-delete" type="button" hidden>Undo delete</button>
+      </div>
+    </aside>
+
+    <aside id="ink" class="panel ink" aria-label="Ink">
+      <div class="well"><span class="swatch"></span> <output id="mixture"></output> <button id="rinse" type="button">Empty</button></div>
+      <div class="drops" role="group" aria-label="Add a drop">
+        <button type="button" data-ink="red" title="Add a drop of red"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4 5 6 8 6 11a6 6 0 01-12 0c0-3 2-6 6-11z" /></svg><span>Red</span></button>
+        <button type="button" data-ink="yellow" title="Add a drop of yellow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4 5 6 8 6 11a6 6 0 01-12 0c0-3 2-6 6-11z" /></svg><span>Yellow</span></button>
+        <button type="button" data-ink="blue" title="Add a drop of blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4 5 6 8 6 11a6 6 0 01-12 0c0-3 2-6 6-11z" /></svg><span>Blue</span></button>
+        <button type="button" data-ink="black" title="Add a drop of black"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4 5 6 8 6 11a6 6 0 01-12 0c0-3 2-6 6-11z" /></svg><span>Black</span></button>
+        <button type="button" data-ink="water" title="Add a drop of water, which makes the ink lighter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4 5 6 8 6 11a6 6 0 01-12 0c0-3 2-6 6-11z" /></svg><span>Water</span></button>
+      </div>
+      <div id="recent" role="group" aria-label="Used before">
+        <button type="button" hidden></button>
+        <button type="button" hidden></button>
+        <button type="button" hidden></button>
+        <button type="button" hidden></button>
+        <button type="button" hidden></button>
+        <button type="button" hidden></button>
       </div>
     </aside>
 
@@ -96,6 +116,7 @@
       <button type="button" data-tool="green" aria-label="Green pen"></button>
       <button type="button" data-tool="blue" aria-label="Blue pen"></button>
       <button type="button" data-tool="black" aria-label="Black pen"></button>
+      <button type="button" data-tool="mixed" aria-label="Mixing pen"></button>
       <button type="button" data-tool="secret" aria-label="Secret ink pen"></button>
       <button type="button" data-tool="lamp" aria-label="UV lamp">
         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -130,6 +151,7 @@
       </div>
       <dl>
         <div><dt>Click a pen</dt><dd>Pick it up; click the holder to put it back</dd></div>
+        <div><dt>Click an ink bottle</dt><dd>Mix your own colour, then take the pen in the inkwell</dd></div>
         <div><dt>Click the eraser</dt><dd>Pick it up or put it back</dd></div>
         <div><dt>Rub fresh ink</dt><dd>Smudge it, with no tool in hand</dd></div>
         <div><dt>White pen</dt><dd>Secret ink, seen under the UV lamp</dd></div>

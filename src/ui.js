@@ -1,3 +1,5 @@
+import { say } from './message.js';
+import { colorOf, describe } from './mixture.js';
 import { sendPlane } from './post.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -239,6 +241,40 @@ function setupToolButtons(toolbox, replay) {
   }
 }
 
+/** The inks as buttons, and the mixtures that were used before. */
+function setupInk({ mixture, shelf, toolbox }) {
+  const panel = $('#ink');
+  const amounts = $('#mixture');
+  const recent = [...document.querySelectorAll('#recent button')];
+
+  function render() {
+    const { color, drops } = mixture;
+    // Everything that shows the ink takes its colour from here.
+    document.body.style.setProperty('--mixed', color ?? 'transparent');
+    amounts.textContent = describe(drops) || 'Empty';
+    $('#rinse').disabled = mixture.level === 0;
+    recent.forEach((button, i) => {
+      const other = mixture.recent[i];
+      button.hidden = !other;
+      if (!other) return;
+      button.style.setProperty('--mixed', colorOf(other));
+      button.ariaLabel = button.title = `Mix ${describe(other)} again`;
+    });
+  }
+  mixture.addEventListener('change', render);
+  mixture.addEventListener('full', () => say('The inkwell is full. Empty it with the sponge to start again.'));
+  render();
+
+  for (const button of document.querySelectorAll('#ink [data-ink]')) {
+    button.addEventListener('click', () => shelf.add(button.dataset.ink));
+  }
+  recent.forEach((button, i) => button.addEventListener('click', () => mixture.pour(mixture.recent[i])));
+  $('#rinse').addEventListener('click', () => mixture.pour());
+
+  // On large screens, the panel is there while the mixing pen is in hand.
+  toolbox.addEventListener('change', () => panel.classList.toggle('in-use', toolbox.active === toolbox.mixingPen));
+}
+
 function setupDeskOptions(light, sound) {
   const lamp = $('#desk-lamp');
   const showLamp = () => (lamp.checked = light.on);
@@ -358,11 +394,12 @@ function setupStorageNote(storage) {
   render();
 }
 
-export function setupUI({ canvas, layers, paper, toolbox, bin, flipbook, replay, light, sound, plane, history, storage, drawReplayFrame }) {
+export function setupUI({ canvas, layers, paper, toolbox, mixture, shelf, bin, flipbook, replay, light, sound, plane, history, storage, drawReplayFrame }) {
   setupHistory({ history, replay, flipbook });
   setupStorageNote(storage);
   setupDeskOptions(light, sound);
   setupTabs(canvas);
+  setupInk({ mixture, shelf, toolbox });
   setupToolButtons(toolbox, replay);
   setupLayerPanel(layers, bin);
   setupToolsPanel(layers, paper);

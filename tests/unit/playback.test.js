@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { Flipbook } from '../../src/flipbook.js';
 import { Replay } from '../../src/replay.js';
 import { countEvents, createLayers, drawStroke, fingerprint } from './helpers.js';
@@ -143,6 +143,19 @@ describe('a replay', () => {
     replay.stop();
     expect(replay.writing).toBeNull();
     expect(pen.mesh.position.distanceTo(pen.home)).toBeLessThan(0.001);
+  });
+
+  test('shows the mixing pen in the colour it had', () => {
+    const { layers, replay } = createReplay(['#ff0000', ...LINE], ['#0000ff', [0.1, 0.2], [0.9, 0.2]]);
+    const show = vi.spyOn(toolbox.mixingPen, 'show');
+    replay.start();
+    const { canvas } = replay;
+    play(replay);
+    const shown = [...new Set(show.mock.calls.map(([ink]) => ink).filter(Boolean))];
+    expect(shown).toEqual(['#ff0000', '#0000ff']);
+    // Afterwards, it has its own colour again.
+    expect(show).toHaveBeenLastCalledWith();
+    expect(fingerprint({ canvas, ctx: canvas.getContext('2d') })).toBe(fingerprint(layers.active));
   });
 
   test('of a long drawing is sped up', () => {

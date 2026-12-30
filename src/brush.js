@@ -123,7 +123,7 @@ function smudgeLine({ canvas, ctx }, from, to, strength) {
  * Paints one mark, a short piece of a stroke, with UV coordinates `from` and `to`:
  *  - ink and eraser marks have a `speed` in world units per second
  *  - finger marks have the `strength` of the smudge, from 0 to 1
- * `tool` is 'eraser', 'finger', 'secret' or the colour of a pen. Secret ink goes on the
+ * `tool` is 'eraser', 'finger', 'secret' or the colour of a pen: a name, or `#rrggbb` if it was mixed. Secret ink goes on the
  * layer's `secret` surface, and is left out if there is none. Painting the same marks in
  * the same order always gives the same drawing.
  */

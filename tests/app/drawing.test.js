@@ -1,6 +1,9 @@
-import { beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import { Color } from 'three';
+import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { colorOf } from '../../src/mixture.js';
+import { Sound } from '../../src/sound.js';
 import { pixel, wait, waitFor } from '../unit/helpers.js';
-import { $, app, BESIDE_PAPER, BIN, cleanUp, click, drag, ERASER_TRAY, line, onPaper, point, startApp, take } from './start.js';
+import { $, app, BESIDE_PAPER, BIN, cleanUp, click, drag, ERASER_TRAY, line, onPaper, onScreen, point, startApp, take } from './start.js';
 
 beforeAll(() => startApp());
 beforeEach(cleanUp);
@@ -179,6 +182,15 @@ describe('the other tools', () => {
 });
 
 describe('clicking things on the desk', () => {
+  test('adds ink from a bottle, with a sound', async () => {
+    const drop = vi.spyOn(Sound.prototype, 'drop');
+    app.Mixture.pour({ red: 1 });
+    click(onScreen([-0.85 + 0.72 * 2, 0.2, -4.4]));
+    expect(app.Mixture.drops).toEqual({ red: 1, blue: 1 });
+    expect(app.Toolbox.active).toBeNull();
+    await waitFor(() => expect(drop).toHaveBeenCalled());
+  });
+
   test('takes tools', () => {
     click(ERASER_TRAY);
     expect(app.Toolbox.active.name).toBe('eraser');
@@ -239,7 +251,20 @@ describe('labels', () => {
         if (!hint().hidden) labels.add(hint().textContent.split(':')[0]);
       }
     }
-    expect([...labels].sort()).toEqual(['Bin', 'Desk lamp', 'Eraser', 'Pens', 'UV lamp, shows secret ink']);
+    expect([...labels].sort()).toEqual([
+      'Bin',
+      'Bottle of black ink',
+      'Bottle of blue ink',
+      'Bottle of red ink',
+      'Bottle of yellow ink',
+      'Desk lamp',
+      'Eraser',
+      'Inkwell with its own pen',
+      'Pens',
+      'Sponge',
+      'UV lamp, shows secret ink',
+      'Water',
+    ]);
   });
 
   test('tell about wet ink, once, and wherever the mouse finds it', async () => {
@@ -282,4 +307,30 @@ test('one finger turns the view unless it has something to do', async () => {
   app.Toolbox.putAway();
   layer().wet = [];
   expect(await moved(onPaper(0.4, 0.5))).toBe(true);
+});
+
+describe('mixed ink', () => {
+  test('is drawn in its own colour, and remembered', () => {
+    app.Mixture.pour({ yellow: 1, blue: 1 });
+    take('mixed');
+    drag(line());
+    const { color } = app.Mixture;
+    expect(strokes()[0].tool).toBe(color);
+    expect(new Color(color).getHexString()).toBe(
+      pixel(layer(), 0.5, 0.5).slice(0, 3).map((value) => value.toString(16).padStart(2, '0')).join(''),
+    );
+    // Changing the mixture leaves what was drawn alone.
+    app.Mixture.add('black');
+    drag(line(0.7));
+    expect(strokes().map(({ tool }) => tool)).toEqual([color, app.Mixture.color]);
+    expect(app.Mixture.recent.slice(0, 2).map(colorOf)).toEqual([app.Mixture.color, color]);
+  });
+
+  test('has to be mixed first', () => {
+    app.Mixture.pour();
+    take('mixed');
+    drag(line());
+    expect(strokes()).toHaveLength(0);
+    expect($('#message').textContent).toContain('inkwell is empty');
+  });
 });

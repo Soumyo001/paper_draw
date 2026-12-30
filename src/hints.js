@@ -1,7 +1,6 @@
 import * as THREE from 'three';
+import { say } from './message.js';
 import { isWet } from './wet.js';
-
-const MESSAGE_SECONDS = 5;
 
 /**
  * Explains the things on the desk: a label when the mouse is over one, and a message the
@@ -11,7 +10,6 @@ const MESSAGE_SECONDS = 5;
  */
 export function setupHints({ canvas, camera, paper, things, toolbox, layers }) {
   const label = document.querySelector('#hint');
-  const message = document.querySelector('#message');
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   // Testing boxes is much cheaper than testing the thousands of wires of the pen holder.
@@ -62,8 +60,6 @@ export function setupHints({ canvas, camera, paper, things, toolbox, layers }) {
     const wet = layers.active.wet.some(({ secret, erased }) => !secret && !erased);
     if (explained || toolbox.active || !wet) return;
     explained = true;
-    message.textContent = 'The ink is still wet. Drag over it to smudge it.';
-    message.hidden = false;
-    setTimeout(() => (message.hidden = true), MESSAGE_SECONDS * 1000);
+    say('The ink is still wet. Drag over it to smudge it.');
   });
 }

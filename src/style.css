@@ -175,6 +175,98 @@ body {
   }
 }
 
+.ink {
+  inset: 10px 10px auto;
+  display: grid;
+  gap: 8px;
+  width: 330px;
+  margin-inline: auto;
+  padding: 10px;
+
+  /* It belongs to the mixing pen. */
+  &:not(.in-use, .open) {
+    display: none;
+  }
+
+  .well {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .swatch {
+    flex-shrink: 0;
+    width: 30px;
+    height: 30px;
+    background: var(--mixed);
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    transition: background 0.3s;
+  }
+
+  output {
+    flex: 1;
+  }
+
+  .drops {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+
+  .drops button {
+    display: grid;
+    gap: 2px;
+    justify-items: center;
+    padding: 6px 0 5px;
+    font-size: 12px;
+  }
+
+  svg {
+    width: 20px;
+    stroke: var(--line);
+  }
+
+  [data-ink='red'] svg {
+    fill: #e11c59;
+  }
+
+  [data-ink='yellow'] svg {
+    fill: #fde01a;
+  }
+
+  [data-ink='blue'] svg {
+    fill: #2682d2;
+  }
+
+  [data-ink='black'] svg {
+    fill: #1d1d22;
+  }
+
+  [data-ink='water'] svg {
+    fill: #cfe6ee;
+  }
+}
+
+#recent {
+  display: flex;
+  gap: 6px;
+
+  &:not(:has(button:not([hidden]))) {
+    display: none;
+  }
+
+  button {
+    width: 30px;
+    height: 30px;
+    min-height: 0;
+    padding: 0;
+    background: var(--mixed);
+    border: 1px solid var(--line);
+    border-radius: 50%;
+  }
+}
+
 .tools {
   right: 10px;
   width: 205px;
@@ -531,8 +623,8 @@ body {
   #tabs {
     inset: 8px 8px auto;
     display: grid;
-    grid-template-columns: repeat(3, 1fr) 40px 40px;
-    gap: 6px;
+    grid-template-columns: repeat(4, auto) 40px 40px;
+    gap: clamp(3px, 1.5vw, 6px);
     max-width: 440px;
     margin-inline: auto;
     padding: 6px;
@@ -542,6 +634,10 @@ body {
       display: grid;
       place-items: center;
       padding: 0;
+    }
+
+    [aria-expanded] {
+      padding-inline: 4px;
     }
 
     [aria-expanded='true'] {
@@ -561,12 +657,12 @@ body {
   #tool-buttons {
     inset: auto 8px 8px;
     display: flex;
-    gap: 7px;
+    gap: clamp(3px, 1.3vw, 7px);
     align-items: center;
     justify-content: center;
     width: fit-content;
     margin-inline: auto;
-    padding: 8px 12px;
+    padding: 8px clamp(6px, 2vw, 12px);
 
     button {
       height: 44px;
@@ -578,8 +674,8 @@ body {
     }
 
     button:not([data-tool='eraser'], [data-tool='lamp']) {
-      width: 38px;
-      height: 38px;
+      width: clamp(27px, 8.8vw, 38px);
+      height: clamp(27px, 8.8vw, 38px);
       min-height: 0;
       padding: 0;
       border: 0;
@@ -606,6 +702,11 @@ body {
     button[data-tool='secret'] {
       background: white;
       border: 2px dashed #5b2bd6;
+    }
+
+    [data-tool='mixed'] {
+      background: var(--mixed);
+      border: 2px solid var(--line);
     }
 
     [data-tool='red'] {

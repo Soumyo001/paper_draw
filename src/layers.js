@@ -48,7 +48,7 @@ export class LayerStack extends EventTarget {
   createContents() {
     return {
       ...createSurface(this.#size),
-      /** Everything done since the layer was last cleared, as `{ tool, marks }`; see `paintMark`. */
+      /** Everything done since the layer was last cleared, as `{ tool, marks }`, where `tool` is what `paintMark` takes. */
       strokes: [],
     };
   }

@@ -71,6 +71,22 @@ export class Sound {
     this.#burst({ frequency: 1700, volume: 0.12, length: 0.03 });
   }
 
+  /** A drop falling into the inkwell. */
+  drop() {
+    const context = this.#context;
+    if (!context || !this.#enabled) return;
+    const now = context.currentTime;
+    const tone = new OscillatorNode(context, { frequency: 420 });
+    const envelope = new GainNode(context, { gain: 0 });
+    // The pitch rises as the bubble closes.
+    tone.frequency.exponentialRampToValueAtTime(1150, now + 0.07);
+    envelope.gain.setValueAtTime(0.13, now);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+    tone.connect(envelope).connect(context.destination);
+    tone.start(now);
+    tone.stop(now + 0.12);
+  }
+
   /** A sheet of paper being crumpled up, or folded, which takes longer and is less wild. */
   rustle({ bursts = 16, seconds = 0.72 } = {}) {
     for (let i = 0; i < bursts; i++) {

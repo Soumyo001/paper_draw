@@ -31,6 +31,8 @@ Modules don't reach for each other through globals; what they need is passed in.
 - **Ink** — `brush.js`: stamps ink, erases or smudges on a layer's 2D canvas. No state, no scene access.
   `surface.js` creates those canvases, in main memory on purpose; `smooth.js` turns pointer positions
   into curves. `wet.js`: which ink in `layer.wet` is still wet, its shine, and how strongly a finger smudges it.
+- **Mixed ink** — `mixture.js` knows what is in the inkwell and calculates its colour, without the scene.
+  `shelf.js` has the bottles, the inkwell and the sponge. The mixing pen in `tools.js` stands in the inkwell.
 - **Scene** — `stage.js` (renderer, camera, orbit controls), `light.js` (daylight and desk lamp), `desk.js`, `paper.js`,
   `tools.js` (pens, holder, eraser, trays), `lamp.js` (UV lamp), `bin.js` (deleted layers as crumpled sheets), `title.js`.
 - **Input** — `drawing.js`: turns pointer events into tool changes and strokes.
@@ -41,7 +43,7 @@ Modules don't reach for each other through globals; what they need is passed in.
 - **Playback** — `flipbook.js` steps through the layers from the render loop. `replay.js` plans a
   timeline from a layer's strokes, moves the tools and paints on its own canvas. `video.js` encodes
   frames with Mediabunny and is imported on demand, so keep it out of the main bundle.
-- **Interface** — `ui.js` (layers and tools panels), `menu.js` (start page), `hints.js` (labels and
+- **Interface** — `ui.js` (layers and tools panels), `menu.js` (start page), `message.js` (`say`), `hints.js` (labels and
   one-time messages), `sound.js` (generated sounds). Markup lives in
   `draw/index.html` and styling in `style.css`; don't build static markup or inline styles in JS.
 
@@ -117,7 +119,10 @@ To drive the app from a script of your own:
 - **Links people have shared must keep working.** Never change what version 1 of the format in `share.js`
   means, nor version 2 in `post.js`, which is the same, encrypted: only add to the end of `TOOLS`, and use a
   new version number for anything else. A new tool that
-  paints must be added to `TOOLS`.
+  paints must be added to `TOOLS`. `mixed` is followed by its colour; the drops aren't shared.
+- **A stroke's `tool` is what `paintMark` takes**: `eraser`, `finger`, `secret`, the name of a pen's colour, or
+  `#rrggbb` for mixed ink. The colour is stored, never the drops, so changing how inks mix can't change a drawing.
+- **Inks mix by absorbing light** (`colorOf`), as on paper. Don't average colours: yellow and blue would give grey.
 - **Links from before the app moved to `/draw/`** point to `/#plane=…`. The script in the head of the landing page
   passes them on; never remove it, nor use `#plane=` there for anything else.
 - **`/draw/#desk` opens the desk without the menu.** The landing page links there, as it is the menu already.

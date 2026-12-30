@@ -1,3 +1,4 @@
+import { say } from './message.js';
 import { isPlane, openPlane, Unreachable } from './post.js';
 import { repaintGently } from './repaint.js';
 
@@ -6,23 +7,14 @@ const MESSAGE_SECONDS = 7;
 /** Lands the paper plane in the page's address, if there is one: now, or whenever one is opened. */
 export function receivePlane({ menu, layers, plane, sound, storage }) {
   const intro = document.querySelector('#menu > p');
-  const message = document.querySelector('#message');
   const usual = { start: menu.start.textContent, intro: intro.textContent };
   let waiting = null;
-  let hiding;
-
-  function say(text) {
-    message.textContent = text;
-    message.hidden = false;
-    clearTimeout(hiding);
-    hiding = setTimeout(() => (message.hidden = true), MESSAGE_SECONDS * 1000);
-  }
 
   const deskIsOpen = () => !document.body.classList.contains('in-menu');
 
   function announce(text) {
     intro.textContent = text;
-    if (deskIsOpen()) say(text);
+    if (deskIsOpen()) say(text, MESSAGE_SECONDS);
   }
 
   async function open() {
@@ -69,6 +61,7 @@ export function receivePlane({ menu, layers, plane, sound, storage }) {
       layer.secret
         ? 'Press Replay to watch it being drawn. There may be more than meets the eye.'
         : 'Press Replay to watch it being drawn.',
+      MESSAGE_SECONDS,
     );
   }
 

@@ -59,6 +59,20 @@ describe('sound', () => {
     expect(start).toHaveBeenCalledTimes(20);
   });
 
+  test('of a drop is a short tone', () => {
+    const tone = vi.spyOn(OscillatorNode.prototype, 'start');
+    const sound = new Sound();
+    sound.drop();
+    expect(tone).not.toHaveBeenCalled();
+    touch();
+    sound.drop();
+    expect(tone).toHaveBeenCalledOnce();
+    sound.enabled = false;
+    sound.drop();
+    expect(tone).toHaveBeenCalledOnce();
+    sound.enabled = true;
+  });
+
   test('can be switched off, which is remembered', () => {
     const sound = new Sound();
     expect(sound.enabled).toBe(true);
