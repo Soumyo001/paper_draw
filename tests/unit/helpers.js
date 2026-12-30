@@ -81,6 +81,8 @@ export function fakeStore(trouble = {}) {
 export function speedUp(times) {
   // Not returned: it looks like a promise, and tests would wait for it.
   gsap.globalTimeline.timeScale(times);
+  // Otherwise, animations wait for slow frames, and take minutes without a graphics card.
+  gsap.ticker.lagSmoothing(0);
 }
 
 /** Waits until a check passes. The limit is generous, as frames take long without a graphics card. */
