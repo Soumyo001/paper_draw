@@ -1,28 +1,15 @@
-@import '@fontsource-variable/caveat';
+@import './shared.css';
 
 :root {
-  --paper: #fbf8f2;
-  --backdrop: #f3e9da;
-  --ink: #23252b;
-  --red: #c8102e;
   --control: rgb(35 37 43 / 0.07);
   --control-hover: rgb(35 37 43 / 0.14);
   --line: rgb(35 37 43 / 0.2);
 
-  /* `only` keeps browsers from darkening the page by themselves. */
-  color-scheme: only light;
   color: var(--ink);
   font: 14px/1.4 system-ui, sans-serif;
 }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
-
 body {
-  margin: 0;
   overflow: hidden;
 }
 
@@ -273,51 +260,22 @@ body {
   justify-content: safe center;
   padding: 32px clamp(24px, 8vw, 120px);
   overflow-y: auto;
-  color: var(--ink);
   font-size: 17px;
   background: linear-gradient(90deg, var(--backdrop) 20%, transparent 58%);
   animation: menu-in 0.6s both;
 
-  h1 {
-    margin: 0;
-    font: 700 clamp(64px, 11vw, 136px) / 0.9 'Caveat Variable', cursive;
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+    align-items: center;
+    margin-top: 24px;
   }
 
-  .stroke {
-    flex-shrink: 0;
-    width: min(100%, clamp(280px, 44vw, 540px));
-    fill: none;
-    stroke: var(--red);
-    stroke-width: 5;
-    stroke-linecap: round;
-    stroke-dasharray: 1;
-    animation: draw 1.4s 0.5s ease-out both;
-  }
-
-  p {
-    max-width: 30ch;
-    margin: 20px 0 24px;
-    font-size: 20px;
-  }
-
-  button {
-    padding: 14px 28px;
-    color: white;
-    font: 600 18px system-ui, sans-serif;
-    background: var(--ink);
-    border: 0;
-    border-radius: 8px;
-    cursor: pointer;
-    transition: background 0.2s;
-
-    &:hover {
-      background: var(--red);
-    }
-
-    &:focus-visible {
-      outline: 3px solid var(--red);
-      outline-offset: 3px;
-    }
+  a {
+    padding: 12px 0;
+    color: inherit;
+    text-underline-offset: 4px;
   }
 
   dl {
@@ -341,16 +299,6 @@ body {
   }
 }
 
-/* The menu lies on the backdrop, which is dark at night. */
-.dark #menu {
-  --ink: #f6eee2;
-  --red: #ff5a6e;
-
-  button {
-    color: #23252b;
-  }
-}
-
 #share {
   width: min(420px, calc(100vw - 32px));
   padding: 20px;
@@ -366,7 +314,7 @@ body {
 
   h2 {
     margin: 0;
-    font: 700 34px / 1 'Caveat Variable', cursive;
+    font: 700 34px / 1 var(--handwriting);
   }
 
   input {
@@ -442,12 +390,6 @@ body {
 @keyframes menu-in {
   from {
     opacity: 0;
-  }
-}
-
-@keyframes draw {
-  from {
-    stroke-dashoffset: 1;
   }
 }
 
@@ -549,8 +491,7 @@ body {
     transition: none;
   }
 
-  #menu,
-  #menu .stroke {
+  #menu {
     animation: none;
   }
 }

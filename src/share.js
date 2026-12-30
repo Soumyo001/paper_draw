@@ -1,5 +1,5 @@
 import { Vector2 } from 'three';
-import { eraserPressure, eraserSpeed, inkRadius, inkSpeed } from './brush.js';
+import { eraserPressure, eraserSpeed, inkRadius, inkSpeed } from './pressure.js';
 import { RESOLUTION } from './paper.js';
 
 /** Links start with this. The number is the version of the format. */

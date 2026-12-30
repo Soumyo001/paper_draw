@@ -1,4 +1,5 @@
-import { inkRadius, ERASER_RADIUS, FINGER_RADIUS, REFERENCE_WIDTH } from './brush.js';
+import { ERASER_RADIUS, FINGER_RADIUS, REFERENCE_WIDTH } from './brush.js';
+import { inkRadius } from './pressure.js';
 
 /** Fresh ink stays fully wet for half of this time, then dries. Secret ink disappears sooner. */
 const DRYING_SECONDS = { normal: 20, secret: 8 };

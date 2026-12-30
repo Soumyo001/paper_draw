@@ -3,157 +3,213 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <!-- The app has its own night mode. Dark mode extensions would only recolour the panels. -->
+    <!-- Night falls on this page by itself. Dark mode extensions would recolour it a second time. -->
     <meta name="darkreader-lock" />
-    <meta name="description" content="Pick up a pen and draw on a sheet of paper in 3D." />
-    <title>Pen and Paper - Three.js</title>
-    <link rel="stylesheet" href="/src/style.css" />
-    <script type="module" src="/src/main.js"></script>
+    <meta name="description" content="A real desk in your browser. Take a pen from the holder and draw. Nothing to install, no account." />
+    <title>Pen &amp; Paper</title>
+    <script>
+      // The desk used to live at this address. Paper planes that were sent back then still land on it.
+      const forward = () => location.hash.startsWith('#plane=') && location.replace(`draw/${location.hash}`);
+      forward();
+      addEventListener('hashchange', forward);
+    </script>
+    <link rel="stylesheet" href="/src/landing/landing.css" />
+    <script type="module" src="/src/landing/main.js"></script>
   </head>
   <body>
-    <canvas id="stage"></canvas>
+    <header id="top">
+      <nav aria-label="Main">
+        <a class="name" href="#top">Pen &amp; Paper</a>
+        <div class="links">
+          <a href="#pens">Pens</a>
+          <a href="#secret">Secret ink</a>
+          <a href="#flipbook">Flipbook</a>
+          <a href="https://github.com/Soumyo001/paper_draw">GitHub</a>
+        </div>
+      </nav>
 
-    <nav id="tabs" class="panel" aria-label="Panels">
-      <button type="button" aria-expanded="false" aria-controls="layers">Layers</button>
-      <button type="button" aria-expanded="false" aria-controls="player">Playback</button>
-      <button type="button" aria-expanded="false" aria-controls="tools">More</button>
-      <button class="undo" type="button" aria-label="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L4 9l4 4M4 9h10a5 5 0 010 10h-4" /></svg></button>
-      <button class="redo" type="button" aria-label="Redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5l4 4-4 4M20 9H10a5 5 0 000 10h4" /></svg></button>
-    </nav>
-
-    <aside id="layers" class="panel layers" aria-label="Layers">
-      <ul id="layer-list"></ul>
-      <div class="actions">
-        <button id="add-layer" type="button">+ Add Layer</button>
-        <button id="undo-delete" type="button" hidden>Undo delete</button>
+      <div id="scene">
+        <img data-photo="night" src="/landing/desk-night.webp" alt="" />
+        <img data-photo="morning" src="/landing/desk-morning.webp" alt="" />
+        <img data-photo="evening" src="/landing/desk-evening.webp" alt="" />
+        <img data-photo="noon" src="/landing/desk-noon.webp" alt="An oak desk in window light, with pens in a wire holder, a pink eraser, a UV lamp, a green desk lamp and a sheet of paper" />
+        <canvas id="ink" class="flat" width="2000" height="1400" role="img" aria-label="Live sheet of paper you can draw on, showing a sailing boat in four pen colours"></canvas>
+        <canvas id="fresh" class="flat" width="1000" height="700" aria-hidden="true"></canvas>
+        <div id="glow" class="flat" aria-hidden="true"><canvas width="1000" height="700"></canvas></div>
+        <div id="touch" class="flat"></div>
+        <button id="lamp" type="button" aria-label="Desk lamp" aria-pressed="false"></button>
+        <div id="held" aria-hidden="true">
+          <img data-tool="red" src="/landing/pen-red.webp" alt="" />
+          <img data-tool="green" src="/landing/pen-green.webp" alt="" />
+          <img data-tool="blue" src="/landing/pen-blue.webp" alt="" />
+          <img data-tool="black" src="/landing/pen-black.webp" alt="" />
+          <img data-tool="secret" src="/landing/pen-secret.webp" alt="" />
+          <img data-tool="lamp" src="/landing/lamp.webp" alt="" />
+          <img data-tool="eraser" src="/landing/eraser.webp" alt="" />
+        </div>
       </div>
-    </aside>
+      <div class="wash" aria-hidden="true"></div>
 
-    <aside id="tools" class="panel tools" aria-label="Tools">
-      <h2>Tools</h2>
-      <div class="history">
-        <button class="undo" type="button" title="Undo (Ctrl+Z or ⌘Z)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L4 9l4 4M4 9h10a5 5 0 010 10h-4" /></svg> Undo</button>
-        <button class="redo" type="button" title="Redo (Ctrl+Shift+Z or ⇧⌘Z)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5l4 4-4 4M20 9H10a5 5 0 000 10h4" /></svg> Redo</button>
+      <div class="copy intro">
+        <!-- intro -->
+        <p>A real desk in your browser. Take a pen from the holder and draw. This sheet is live, so go ahead. The lamp works too.</p>
+        <a class="start" href="draw/#desk">Start drawing</a>
+        <p class="small">Nothing to install, no account.</p>
       </div>
-      <button id="clear-layer" class="danger" type="button">Clear Current Layer</button>
-      <hr />
-      <form id="export-form">
-        <h3>Export Drawing</h3>
-        <select name="format" aria-label="Export format">
-          <option value="png">PNG</option>
-          <option value="jpg">JPG</option>
-        </select>
-        <select name="scale" aria-label="Export scale">
-          <option value="1">x1</option>
-          <option value="2">x2</option>
-          <option value="3">x3</option>
-          <option value="4">x4</option>
-        </select>
-        <button class="primary">Export Layer</button>
-        <p id="export-error" role="alert" hidden></p>
-      </form>
-      <button id="send-plane" type="button" title="Fold this layer into a plane and share it as a link">Send as paper plane</button>
-      <p id="plane-error" role="alert" hidden></p>
-      <hr />
-      <div class="options">
-        <label><input id="desk-lamp" type="checkbox" /> Lamp</label>
-        <label><input id="sound" type="checkbox" /> Sound</label>
+
+      <div class="tray">
+        <div id="tray-tools" role="group" aria-label="Tool">
+          <button type="button" data-tool="red" aria-pressed="false"><img src="/landing/pen-red.webp" alt="" />Red</button>
+          <button type="button" data-tool="green" aria-pressed="false"><img src="/landing/pen-green.webp" alt="" />Green</button>
+          <button type="button" data-tool="blue" aria-pressed="false"><img src="/landing/pen-blue.webp" alt="" />Blue</button>
+          <button type="button" data-tool="black" aria-pressed="true"><img src="/landing/pen-black.webp" alt="" />Black</button>
+          <button type="button" data-tool="secret" aria-pressed="false"><img src="/landing/pen-secret.webp" alt="" />Secret</button>
+          <button type="button" data-tool="lamp" aria-pressed="false"><img src="/landing/lamp.webp" alt="" />UV lamp</button>
+          <button type="button" data-tool="eraser" aria-pressed="false"><img src="/landing/eraser.webp" alt="" />Eraser</button>
+        </div>
+        <button id="new-sheet" type="button">New sheet</button>
+        <div class="hour">
+          <label for="hour">Light on the desk <output id="clock" for="hour"></output></label>
+          <input id="hour" type="range" min="5" max="22" step="0.1" />
+        </div>
       </div>
-      <button id="open-menu" type="button">Menu</button>
-      <p id="storage-note" role="status"></p>
-    </aside>
+    </header>
 
-    <section id="player" class="panel player" aria-label="Playback">
-      <div role="group" aria-label="Flipbook">
-        <button id="play" class="primary" type="button" title="Play the layers as pages">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path class="play-icon" d="M7 4l13 8-13 8z" />
-            <path class="pause-icon" d="M6 4h4v16H6zM14 4h4v16h-4z" />
-          </svg>
-          <span>Play</span>
-        </button>
-        <label>Speed <input id="speed" type="range" min="1" max="24" /> <output id="speed-value" for="speed"></output></label>
-        <label title="Show the previous layer faintly, to trace from">
-          <input id="onion-skin" type="checkbox" /> Onion skin
-        </label>
-        <button id="save-flipbook" type="button">Save flipbook</button>
-      </div>
-      <div role="group" aria-label="Replay">
-        <button id="replay" class="primary" type="button" title="Watch this layer being drawn again">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path class="play-icon" d="M7 4l13 8-13 8z" />
-            <path class="pause-icon" d="M6 6h12v12H6z" />
-          </svg>
-          <span>Replay</span>
-        </button>
-        <button id="save-replay" type="button">Save replay</button>
-      </div>
-      <p id="player-message" role="status"></p>
-    </section>
+    <main>
+      <section id="pens">
+        <div class="heading">
+          <h2>Every tool leaves its own kind of mark.</h2>
+          <p>You take the red pen out, draw with it, and put it back before you reach for the blue one. Each one leans and wobbles as it moves.</p>
+        </div>
+        <ul>
+          <li>
+            <div class="sample">
+              <canvas data-mark="pens" width="600" height="680" role="img" aria-label="Four pen lines in red, green, blue and black"></canvas>
+              <img class="pen" src="/landing/pen-red.webp" alt="" loading="lazy" />
+            </div>
+            <h3>Four pens</h3>
+            <p>Red, green, blue and black, picked up from the holder by hand.</p>
+          </li>
+          <li>
+            <div class="sample">
+              <canvas data-mark="speed" width="600" height="680" role="img" aria-label="A line that goes from thick to thin"></canvas>
+              <img class="pen" src="/landing/pen-black.webp" alt="" loading="lazy" />
+            </div>
+            <h3>Slow and fast</h3>
+            <p>Lines come out thick when you move slowly and thin when you hurry.</p>
+          </li>
+          <li>
+            <div class="sample">
+              <canvas data-mark="wet" width="600" height="680" role="img" aria-label="Wet blue ink, smudged downwards"></canvas>
+              <img class="pen" src="/landing/pen-blue.webp" alt="" loading="lazy" />
+            </div>
+            <h3>Wet ink</h3>
+            <p>Fresh ink shines and takes about 20 seconds to dry. Rub it before then and it smudges.</p>
+          </li>
+          <li>
+            <div class="sample">
+              <canvas data-mark="eraser" width="600" height="680" role="img" aria-label="Pen shading with a path rubbed out"></canvas>
+              <img class="eraser" src="/landing/eraser.webp" alt="" loading="lazy" />
+            </div>
+            <h3>Eraser</h3>
+            <p>Rub slowly to clear the ink, or sweep quickly to soften it.</p>
+          </li>
+        </ul>
+      </section>
 
-    <div id="tool-buttons" class="panel" role="toolbar" aria-label="Tools">
-      <button type="button" data-tool="red" aria-label="Red pen"></button>
-      <button type="button" data-tool="green" aria-label="Green pen"></button>
-      <button type="button" data-tool="blue" aria-label="Blue pen"></button>
-      <button type="button" data-tool="black" aria-label="Black pen"></button>
-      <button type="button" data-tool="secret" aria-label="Secret ink pen"></button>
-      <button type="button" data-tool="lamp" aria-label="UV lamp">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M9 2h6v8l3 4H6l3-4zM12 17v4M7 17l-2 3M17 17l2 3" />
-        </svg>
-      </button>
-      <button type="button" data-tool="eraser">Eraser</button>
-    </div>
+      <section id="secret">
+        <div class="text">
+          <h2>This sheet isn't empty.</h2>
+          <p>The white pen writes in secret ink, which disappears as it dries. Move the UV lamp over the paper to find it again.</p>
+          <p>It never shows up in exports, flipbooks or replays.</p>
+        </div>
+        <div id="dark">
+          <div class="sheet">
+            <div class="beam" aria-hidden="true"><canvas width="1500" height="1050"></canvas></div>
+            <i class="spot" aria-hidden="true"></i>
+          </div>
+          <img class="torch" src="/landing/lamp.webp" alt="" />
+        </div>
+      </section>
 
-    <div id="hint" class="label" hidden></div>
-    <p id="message" class="label" role="status" hidden></p>
+      <section id="flipbook">
+        <div class="text">
+          <h2>Stack up sheets, then flip them.</h2>
+          <p>Every layer is a separate drawing. Play them as pages, up to 24 a second, and save the flipbook as a video.</p>
+          <div class="controls">
+            <button id="play" type="button">Play</button>
+            <label><input id="onion" type="checkbox" checked /> Onion skin</label>
+            <label for="speed">Speed, <output id="speed-value" for="speed">8</output>/s</label>
+            <input id="speed" type="range" min="1" max="24" value="8" />
+            <label for="gap">Pull apart</label>
+            <input id="gap" type="range" min="3" max="92" value="50" />
+          </div>
+        </div>
+        <div id="book">
+          <div class="stack" aria-hidden="true">
+            <div class="pages">
+              <div class="page"><canvas width="700" height="490"></canvas><span>Layer 1</span></div>
+              <div class="page"><canvas width="700" height="490"></canvas><span>Layer 2</span></div>
+              <div class="page"><canvas width="700" height="490"></canvas><span>Layer 3</span></div>
+              <div class="page"><canvas width="700" height="490"></canvas><span>Layer 4</span></div>
+              <div class="page"><canvas width="700" height="490"></canvas><span>Layer 5</span></div>
+              <div class="page"><canvas width="700" height="490"></canvas><span>Layer 6</span></div>
+              <div class="page"><canvas width="700" height="490"></canvas><span>Layer 7</span></div>
+              <div class="page"><canvas width="700" height="490"></canvas><span>Layer 8</span></div>
+            </div>
+          </div>
+          <div class="player"><canvas width="1000" height="700" role="img" aria-label="A flipbook of a sailing boat rocking on the waves"></canvas></div>
+        </div>
+      </section>
 
-    <dialog id="share">
-      <h2>Your plane is on its way</h2>
-      <p>Anyone who opens this link sees it land and unfold. The drawing is in the link itself, so it isn't stored anywhere.</p>
-      <input id="share-link" type="text" readonly aria-label="Link to your drawing" />
-      <p id="share-note" hidden></p>
-      <div class="actions">
-        <button id="copy-link" class="primary" type="button">Copy link</button>
-        <button id="share-link-with" type="button" hidden>Share…</button>
-        <button id="close-share" type="button">Close</button>
-      </div>
-    </dialog>
+      <section id="plane">
+        <div class="text">
+          <h2>Send it as a paper plane.</h2>
+          <p>The sheet folds itself up and flies off as a link. Whoever opens it sees it land, unfold, and can replay how it was drawn.</p>
+          <p>The drawing is inside the link, so nothing is stored anywhere.</p>
+        </div>
+        <div class="flight">
+          <svg viewBox="0 0 800 520" aria-hidden="true"><path d="M-30 500C120 500 210 440 190 370C172 312 96 340 130 404C160 456 250 430 330 340" /></svg>
+          <img src="/landing/plane.webp" alt="A paper plane folded from a drawing" loading="lazy" />
+        </div>
+      </section>
 
-    <main id="menu" hidden>
-      <h1>Pen &amp; Paper</h1>
-      <svg class="stroke" viewBox="0 0 400 24" aria-hidden="true">
-        <path pathLength="1" d="M4 15C70 5 130 6 190 12s120 8 206-5" />
-      </svg>
-      <p>Take a pen from the holder and start drawing on the sheet.</p>
-      <button id="start" type="button">Start drawing</button>
-      <dl>
-        <div><dt>Click a pen</dt><dd>Pick it up; click the holder to put it back</dd></div>
-        <div><dt>Click the eraser</dt><dd>Pick it up or put it back</dd></div>
-        <div><dt>Rub fresh ink</dt><dd>Smudge it, with no tool in hand</dd></div>
-        <div><dt>White pen</dt><dd>Secret ink, seen under the UV lamp</dd></div>
-        <div><dt>Click the lamp</dt><dd>Switch the light; it also follows your clock</dd></div>
-        <div><dt>Click the bin</dt><dd>Take back a deleted layer</dd></div>
-        <div><dt>Left drag</dt><dd>Draw or erase (one finger on touch)</dd></div>
-        <div><dt>Right drag</dt><dd>Look around (on touch, drag the desk)</dd></div>
-        <div><dt>Scroll</dt><dd>Zoom</dd></div>
-        <div><dt>Two fingers</dt><dd>Zoom and move</dd></div>
-      </dl>
+      <section id="bin">
+        <img src="/landing/bin.webp" width="1100" height="1000" alt="A black bin full of crumpled drawings, two more on the floor beside it" loading="lazy" />
+        <div class="text">
+          <h2>Or crumple it up.</h2>
+          <p>A deleted layer gets balled up and tossed in the bin. Changed your mind? Click the bin and take it back out. The last eight are kept.</p>
+        </div>
+      </section>
+
+      <section id="drawings">
+        <h2>Draw the cat. Draw the house. Draw a fish for no reason.</h2>
+        <div class="gallery">
+          <div class="sheet"><canvas data-picture="cat" width="800" height="960" role="img" aria-label="A cat in red and black pen"></canvas></div>
+          <div class="sheet"><canvas data-picture="flower" width="800" height="960" role="img" aria-label="A flower in a pot in red, green and black pen"></canvas></div>
+          <div class="sheet"><canvas data-picture="house" width="800" height="960" role="img" aria-label="A house with a red roof, in four pen colours"></canvas></div>
+          <div class="sheet"><canvas data-picture="fish" width="800" height="960" role="img" aria-label="A fish in blue, red and black pen"></canvas></div>
+        </div>
+      </section>
+
+      <section id="blank">
+        <div class="text">
+          <h2>The next sheet is blank.</h2>
+          <dl>
+            <div><dt>Replay</dt><dd>Watch the pens draw it again, stroke by stroke, and save it as a video.</dd></div>
+            <div><dt>Autosave</dt><dd>Your layers stay in this browser, ready when you come back.</dd></div>
+            <div><dt>Export</dt><dd>PNG or JPG on its paper, up to 8192 × 5736 pixels.</dd></div>
+            <div><dt>Phones too</dt><dd>One finger draws. Two fingers zoom and move the sheet.</dd></div>
+          </dl>
+          <a class="start" href="draw/#desk">Start drawing</a>
+        </div>
+        <img src="/landing/holder.webp" width="1100" height="1200" alt="A black wire holder with red, green, blue, black and white pens" loading="lazy" />
+      </section>
     </main>
 
-    <div id="curtain" role="status">Loading…</div>
-
-    <template id="layer-row">
-      <li>
-        <button class="select" type="button" title="Double-click to rename"></button>
-        <input type="text" aria-label="Layer name" hidden />
-        <button class="rename icon" type="button" title="Rename layer" aria-label="Rename layer">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM13.5 7.5l3 3" /></svg>
-        </button>
-        <button class="delete icon" type="button" title="Delete layer" aria-label="Delete layer">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" /></svg>
-        </button>
-      </li>
-    </template>
+    <footer>
+      <a href="https://github.com/Soumyo001/paper_draw#credits">Credits for the models, textures and fonts</a>
+      <a href="https://github.com/Soumyo001/paper_draw">Source on GitHub</a>
+    </footer>
   </body>
 </html>

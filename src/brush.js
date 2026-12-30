@@ -1,4 +1,5 @@
 import { Color, MathUtils } from 'three';
+import { eraserPressure, inkRadius } from './pressure.js';
 
 // Brush sizes below are in pixels of a 1024px wide drawing.
 /** The colour secret ink glows in under the UV lamp. */
@@ -9,15 +10,6 @@ const INK_SPACING = 0.5;
 export const ERASER_RADIUS = 20;
 export const FINGER_RADIUS = 16;
 const SMUDGE_SPACING = 2;
-
-/** The faster the pen moves, the thinner the line. */
-export const inkRadius = (speed) => MathUtils.clamp(6 / (speed + 1), 1.5, 4);
-/** The speed that gives a line of this radius. */
-export const inkSpeed = (radius) => 6 / radius - 1;
-
-/** The faster the eraser moves, the less it removes. */
-export const eraserPressure = (speed) => MathUtils.clamp(1.2 - speed / 50, 0.1, 1);
-export const eraserSpeed = (pressure) => (1.2 - pressure) * 50;
 
 /** Stamps a soft round dab at regular intervals between two UV coordinates. */
 function stampLine({ canvas, ctx }, from, to, { radius, core, spacing, color = 'black', alpha = 1, erase = false }) {

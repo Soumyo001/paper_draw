@@ -1,9 +1,13 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { Color, Fog, Raycaster, Scene, Vector3 } from 'three';
+import { chooseLight } from '../../src/daylight.js';
 import { Light } from '../../src/light.js';
 import { countEvents, setReducedMotion, speedUp, waitFor } from './helpers.js';
 
-beforeEach(() => vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] }));
+beforeEach(() => {
+  sessionStorage.clear();
+  vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+});
 afterEach(() => {
   vi.useRealTimers();
   speedUp(1);
@@ -78,6 +82,16 @@ describe('the desk lamp', () => {
     setClock(20);
     waitAMinute();
     expect(light.on).toBe(false);
+  });
+
+  test('is the way it was left, here or on the landing page', () => {
+    createLight(12).light.toggle();
+    expect(createLight(12).light.on).toBe(true);
+
+    chooseLight({ hour: 18, lamp: false });
+    const { light, scene } = createLight(23);
+    expect(light.on).toBe(false);
+    expect(scene.background.r).toBeGreaterThan(scene.background.b);
   });
 
   test('casts shadows where its light falls, also after it fades in', async () => {

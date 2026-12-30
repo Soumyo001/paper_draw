@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
-import { eraserPressure, eraserSpeed, inkRadius, inkSpeed, paintMark } from '../../src/brush.js';
+import { paintMark } from '../../src/brush.js';
 import { RESOLUTION } from '../../src/paper.js';
+import { eraserPressure, eraserSpeed, inkRadius, inkSpeed } from '../../src/pressure.js';
 import { createSurface } from '../../src/surface.js';
 import { fingerprint, lineMarks, pixel, uv } from './helpers.js';
 

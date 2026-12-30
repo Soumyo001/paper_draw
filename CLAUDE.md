@@ -4,9 +4,24 @@ A 3D desk in the browser: pick up a pen, draw on a sheet of paper, export the re
 Vanilla JavaScript + Three.js + GSAP, built with Vite. No framework, no backend.
 User docs: `README.md`. Live at https://paper-draw.vercel.app (Vercel deploys `main`).
 
+There are two pages: the landing page at `/` (`index.html`, `src/landing/`) and the app at `/draw/`
+(`draw/index.html`, everything else in `src/`). Below, "the app" is the second one.
+
 ## Architecture
 
-`src/main.js` loads the assets, creates one object per concern and wires them together.
+**What both pages share** exists once, so they can't drift apart:
+
+- `intro.html` is the title and tagline, put into both pages at `<!-- intro -->` by `vite.config.js`.
+- `shared.css` has the colours, fonts, the title's look and the Start button.
+- `daylight.js` has the light at every hour. It also keeps the light that was chosen on either page in
+  `sessionStorage`, so the desk looks the same on both, until the tab is closed.
+- `pressure.js` turns speed into the thickness of a line.
+
+**The landing page** in `src/landing/`: `main.js` wires it up, `ink.js` draws strokes, `pictures.js` holds the
+drawings, `sheet.js` is the live sheet on the photo of the desk (`perspective.js` lays it there), `hours.js`
+fades the photos through the day, `torch.js` is the UV lamp and `book.js` the flipbook.
+
+**The app:** `src/main.js` loads the assets, creates one object per concern and wires them together.
 Modules don't reach for each other through globals; what they need is passed in.
 
 - **State** — `layers.js`: `LayerStack`, an `EventTarget` that owns the layers and the active one.
@@ -26,7 +41,7 @@ Modules don't reach for each other through globals; what they need is passed in.
   frames with Mediabunny and is imported on demand, so keep it out of the main bundle.
 - **Interface** — `ui.js` (layers and tools panels), `menu.js` (start page), `hints.js` (labels and
   one-time messages), `sound.js` (generated sounds). Markup lives in
-  `index.html` and styling in `style.css`; don't build static markup or inline styles in JS.
+  `draw/index.html` and styling in `style.css`; don't build static markup or inline styles in JS.
 
 **How a stroke flows:** pointer event → `drawing.js` raycasts the paper to a UV → the tool in hand
 (`Pen`, `Eraser`, `Lamp`, or `Finger` with empty hands, same interface: `pickUp`, `putBack`, `press`,
@@ -55,6 +70,7 @@ Vitest runs the tests in a real Chromium, as canvas, WebGL, sound and storage ca
 GitHub builds the app and runs `npm run coverage` on every pull request (`.github/workflows/tests.yml`).
 
 - `tests/unit/` tests modules on their own; `helpers.js` draws strokes and compares pixels.
+- `tests/landing/` does the same for the landing page, through `openPage`.
 - `tests/app/` starts the whole app through `startApp` in `start.js`, once per file, and sends it pointer
   and keyboard events. `app` holds the objects that `main.js` creates, by the name of their class.
 - **Coverage stays at 100%**, but it only shows that code ran. Test what the user would notice, and check
@@ -97,11 +113,15 @@ To drive the app from a script of your own:
 - **Links people have shared must keep working.** Never change what version 1 of the format in `share.js`
   means: only add to the end of `TOOLS`, and use a new version number for anything else. A new tool that
   paints must be added to `TOOLS`.
+- **Links from before the app moved to `/draw/`** point to `/#plane=…`. The script in the head of the landing page
+  passes them on; never remove it, nor use `#plane=` there for anything else.
+- **`/draw/#desk` opens the desk without the menu.** The landing page links there, as it is the menu already.
+- **The landing page must stay light.** Never import Three.js there, not even through a module of the app.
 - **Links are untrusted.** `unpack` checks and limits everything; show the name in them as text only.
 - **The drawing stays behind the `#`** of a link, so it is never sent to a server.
 - **There is one light source.** The sun and the desk lamp are the same spotlight, moved. A second one
   costs every pixel more and needs its own shadow map.
-- **The backdrop can be dark.** Text on it must follow `.dark` in `style.css`; panels stay light. The page
+- **The backdrop can be dark.** Text on it must follow `.dark` in `shared.css`; panels stay light. The page
   opts out of automatic dark modes, which would recolour the panels but not the scene.
 - **Colour:** textures holding colours need `colorSpace = SRGBColorSpace`; normal and roughness maps
   must not have it.

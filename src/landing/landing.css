@@ -1,0 +1,873 @@
+@import '../shared.css';
+
+:root {
+  --soft: #4a4b50;
+  --shadow: rgb(74 48 20 / 0.25);
+  --gutter: clamp(24px, 5vw, 80px);
+
+  color: var(--ink);
+  font: 16px/1.55 var(--text);
+  background: var(--paper);
+}
+
+img,
+canvas,
+svg {
+  display: block;
+}
+
+a {
+  color: inherit;
+
+  &:hover {
+    color: #c8102e;
+  }
+
+  .dark &:hover,
+  #secret &:hover {
+    color: #ff8a98;
+  }
+}
+
+a,
+button,
+input {
+  &:focus-visible {
+    outline: 3px solid var(--red);
+    outline-offset: 3px;
+  }
+}
+
+button {
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  border: 0;
+}
+
+input[type='range'] {
+  width: 100%;
+  margin: 0;
+  cursor: pointer;
+  accent-color: var(--ink);
+}
+
+h2,
+h3 {
+  margin: 0;
+  font: 700 clamp(50px, 6vw, 88px) / 0.92 var(--handwriting);
+  text-wrap: balance;
+}
+
+h3 {
+  margin: 8px 0 4px;
+  font-size: 36px;
+  line-height: 1;
+}
+
+section,
+footer {
+  /* The width of the content, centred, while the background goes from edge to edge. */
+  --side: max(clamp(24px, 4vw, 48px), 50vw - 612px);
+
+  padding: 104px var(--side);
+}
+
+section {
+  /* Tilted sheets may stick out at the side. */
+  overflow-x: clip;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 48px 64px;
+  align-items: center;
+}
+
+.text {
+  display: flex;
+  flex: 1 1 340px;
+  flex-direction: column;
+  gap: 20px;
+  align-items: flex-start;
+  min-width: 0;
+
+  p {
+    max-width: 26em;
+    margin: 0;
+    font-size: 18px;
+  }
+}
+
+/* The desk: photos of it at four times of day, with a sheet on top that can be drawn on. */
+header {
+  position: relative;
+  overflow: hidden;
+  color: var(--ink);
+  background: var(--backdrop);
+
+  &.dark {
+    --ink: #f6eee2;
+  }
+
+  nav {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 3;
+    display: flex;
+    gap: 24px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 22px var(--gutter);
+  }
+
+  nav a {
+    padding: 12px 0;
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  .name {
+    padding: 8px 0;
+    font: 700 32px/1 var(--handwriting);
+  }
+
+  .links {
+    display: flex;
+    gap: 30px;
+  }
+}
+
+#scene {
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 2000 / 1250;
+  overflow: hidden;
+
+  [data-photo] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+  }
+
+  /* Until the script knows what time it is. */
+  [data-photo='noon'] {
+    opacity: 1;
+  }
+
+  /* Things that lie on the sheet. The script puts them in perspective. */
+  .flat {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 3;
+    width: 1000px;
+    height: 700px;
+    transform-origin: 0 0;
+  }
+}
+
+#ink {
+  mix-blend-mode: multiply;
+}
+
+/* Secret ink that was just written, fading as it dries. */
+#fresh {
+  opacity: 0;
+  transition: opacity 6s ease-in;
+
+  &.wet {
+    opacity: 1;
+    transition: none;
+  }
+}
+
+#glow {
+  background: rgb(74 31 192 / 0.78);
+  opacity: 0;
+  transition: opacity 0.3s;
+  mask-image: radial-gradient(circle 165px at var(--x) var(--y), black 35%, transparent);
+
+  &.on {
+    opacity: 1;
+  }
+
+  canvas {
+    width: 100%;
+    height: 100%;
+  }
+}
+
+#touch {
+  cursor: crosshair;
+  touch-action: none;
+
+  /* The tool itself is the cursor. */
+  &.ready {
+    cursor: none;
+  }
+}
+
+#lamp {
+  position: absolute;
+  top: 9.5%;
+  left: 72%;
+  z-index: 3;
+  width: 8%;
+  height: 11%;
+  background: none;
+  border-radius: 50%;
+}
+
+#held {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  filter: drop-shadow(-9px 15px 7px rgb(48 28 8 / 0.36));
+  transform-origin: 0 0;
+
+  img {
+    position: absolute;
+    width: 15.5%;
+    opacity: 0;
+    /* The tip is where the pointer is. */
+    transform: translate(-0.8%, -99.7%);
+
+    &.active {
+      opacity: 1;
+    }
+  }
+
+  [data-tool='lamp'] {
+    width: 14%;
+    transform: translate(-18.1%, -90.5%);
+  }
+
+  [data-tool='eraser'] {
+    width: 5.7%;
+    transform: translate(-44.9%, -97%);
+  }
+}
+
+/* Keeps the text readable where it lies on the photo. */
+.wash {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(ellipse 50% 86% at 0% 34%, var(--backdrop) 52%, transparent);
+}
+
+.copy {
+  position: absolute;
+  top: 11.5%;
+  left: var(--gutter);
+  z-index: 2;
+  width: 33%;
+  pointer-events: none;
+
+  p:not(.tagline) {
+    max-width: 24em;
+    margin: 12px 0 0;
+    font-size: 17px;
+  }
+
+  .start {
+    margin-top: 24px;
+    pointer-events: auto;
+  }
+
+  p.small {
+    margin-top: 14px;
+    font-size: 15px;
+  }
+}
+
+.tray {
+  --ink: #23252b;
+
+  position: absolute;
+  right: 4%;
+  bottom: 3.2%;
+  left: min(34%, 96% - 830px);
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  color: var(--ink);
+  background: var(--paper);
+  border-radius: 12px;
+  box-shadow:
+    0 1px 2px var(--shadow),
+    0 10px 30px rgb(74 48 20 / 0.3);
+}
+
+#tray-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+
+  button {
+    display: grid;
+    gap: 5px;
+    justify-items: center;
+    width: 60px;
+    padding: 10px 0 7px;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.2;
+    background: none;
+    border-radius: 8px;
+    transition: background 0.2s;
+
+    &:hover {
+      background: rgb(35 37 43 / 0.09);
+    }
+
+    &[aria-pressed='true'] {
+      background: rgb(35 37 43 / 0.13);
+    }
+
+    &:hover img,
+    &[aria-pressed='true'] img {
+      transform: translateY(-7px);
+    }
+  }
+
+  img {
+    height: 40px;
+    transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+  }
+}
+
+#new-sheet {
+  height: 44px;
+  padding: 0 16px;
+  font-size: 15px;
+  font-weight: 500;
+  background: rgb(35 37 43 / 0.07);
+  border-radius: 7px;
+
+  &:hover {
+    background: rgb(35 37 43 / 0.14);
+  }
+}
+
+.hour {
+  flex: 1 1 170px;
+  max-width: 250px;
+
+  label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  output {
+    font-variant-numeric: tabular-nums;
+  }
+
+  input {
+    height: 34px;
+  }
+}
+
+#pens {
+  .heading {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    gap: 20px 64px;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+
+  h2 {
+    flex: 1 1 460px;
+    max-width: 9.5em;
+  }
+
+  p {
+    margin: 0;
+    color: var(--soft);
+  }
+
+  .heading p {
+    flex: 0 1 420px;
+    font-size: 18px;
+  }
+
+  ul {
+    display: grid;
+    flex: 1 1 100%;
+    grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
+    gap: 56px 32px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .sample {
+    position: relative;
+    aspect-ratio: 300 / 340;
+  }
+
+  canvas {
+    width: 100%;
+    height: 100%;
+  }
+
+  img {
+    position: absolute;
+    bottom: 14.6%;
+    left: 41%;
+    width: 57%;
+    filter: drop-shadow(-9px 15px 8px var(--shadow));
+    transition: transform 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  }
+
+  .eraser {
+    bottom: 13%;
+    left: 33%;
+    width: 34%;
+  }
+
+  li:hover img {
+    transform: translate(4%, -6%) rotate(2deg);
+  }
+}
+
+#secret {
+  color: #f6eee2;
+  background:
+    linear-gradient(rgb(20 20 38 / 0.86), rgb(20 20 38 / 0.8)),
+    #1b2030 url('/landing/oak.webp') 0 0 / 900px;
+}
+
+#dark {
+  position: relative;
+  flex: 1.7 1 520px;
+  aspect-ratio: 10 / 7.4;
+  min-width: min(100%, 300px);
+  cursor: none;
+  perspective: 1600px;
+  touch-action: pan-y;
+
+  .sheet {
+    position: absolute;
+    inset: 4% 2% 2%;
+    background:
+      linear-gradient(120deg, rgb(38 36 66 / 0.72), rgb(24 24 46 / 0.86)),
+      #6e6c86 url('/landing/paper.webp') center / cover;
+    transform: rotateX(24deg) rotateZ(-3deg);
+    transform-style: preserve-3d;
+
+    /* The shadow, and a second sheet underneath. */
+    &::before,
+    &::after {
+      position: absolute;
+      inset: 0;
+      background: black;
+      opacity: 0.5;
+      filter: blur(24px);
+      content: '';
+      transform: translate3d(-14px, 34px, -30px);
+    }
+
+    &::after {
+      background: #4b4a60;
+      opacity: 1;
+      filter: none;
+      transform: translateZ(-10px) rotate(1.2deg);
+    }
+  }
+
+  .beam {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle, #6b3bf0, #4a1fc0);
+    mask-image: radial-gradient(circle 190px at var(--x) var(--y), black 30%, transparent);
+  }
+
+  canvas {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Marks the middle of the beam, so the lamp can be held over it. */
+  .spot {
+    position: absolute;
+    top: var(--y);
+    left: var(--x);
+  }
+
+  .torch {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 27%;
+    pointer-events: none;
+    filter: drop-shadow(-12px 24px 12px rgb(0 0 0 / 0.5));
+  }
+}
+
+#flipbook {
+  color: var(--paper);
+  background: #2f5d50;
+
+  .controls {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0 16px;
+    align-items: center;
+    width: 100%;
+    max-width: 440px;
+    padding: 16px 18px;
+    color: var(--ink);
+    background: var(--paper);
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgb(10 30 24 / 0.35);
+  }
+
+  .controls input {
+    height: 44px;
+  }
+
+  .controls [type='checkbox'] {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--ink);
+  }
+
+  label:has([type='checkbox']) {
+    display: flex;
+    gap: 9px;
+    align-items: center;
+    min-height: 44px;
+    cursor: pointer;
+  }
+
+  output {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+#play {
+  width: 96px;
+  height: 44px;
+  color: white;
+  font-weight: 600;
+  background: var(--ink);
+  border-radius: 7px;
+  transition: background 0.2s;
+
+  &:hover,
+  &.playing {
+    background: var(--red);
+  }
+}
+
+#book {
+  position: relative;
+  flex: 1.7 1 540px;
+  min-width: min(100%, 300px);
+  height: clamp(420px, 48vw, 690px);
+  container-type: size;
+
+  canvas {
+    width: 100%;
+    height: 100%;
+  }
+
+  .stack {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 62%;
+    height: 100%;
+    perspective: 2200px;
+  }
+
+  .pages {
+    position: absolute;
+    top: 72%;
+    left: 50%;
+    width: 60cqw;
+    max-width: 460px;
+    aspect-ratio: 10 / 7;
+    transform: translate(-50%, -50%) rotateX(58deg) rotateZ(-38deg);
+    transform-style: preserve-3d;
+
+    &::before {
+      position: absolute;
+      inset: 0;
+      background: #0d2a22;
+      opacity: 0.7;
+      filter: blur(22px);
+      content: '';
+      transform: translate3d(-24px, 24px, -12px);
+    }
+  }
+
+  .page {
+    position: absolute;
+    inset: 0;
+    background: #fdfbf7;
+    box-shadow: 0 0 0 1px rgb(35 37 43 / 0.16);
+    transition: transform 0.22s ease-out;
+  }
+
+  .page span {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    padding: 4px 12px;
+    color: white;
+    font-size: 17px;
+    font-weight: 500;
+    background: var(--ink);
+  }
+
+  .player {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 46%;
+    aspect-ratio: 10 / 7;
+    background: #fdfbf7;
+    box-shadow:
+      -3px 3px 0 #e4dfd5,
+      -6px 6px 0 #cfc9bd,
+      -26px 36px 44px rgb(8 30 23 / 0.5);
+    transform: perspective(1200px) rotateY(12deg) rotateX(6deg) rotateZ(-3deg);
+  }
+}
+
+#plane {
+  padding-block: 96px 40px;
+  background: linear-gradient(#f3e9da, #f7f1e6);
+
+  .flight {
+    position: relative;
+    flex: 1.7 1 520px;
+    min-width: min(100%, 280px);
+  }
+
+  svg {
+    width: 100%;
+    overflow: visible;
+    fill: none;
+    stroke: var(--red);
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-dasharray: 2 15;
+  }
+
+  img {
+    position: absolute;
+    top: -4%;
+    left: 24%;
+    width: 80%;
+    filter: drop-shadow(-26px 60px 26px rgb(74 48 20 / 0.24));
+    animation: glide 7s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes glide {
+  from {
+    transform: translate(-1.5%, 3%) rotate(-1.5deg);
+  }
+
+  to {
+    transform: translate(1.5%, -3%) rotate(1.5deg);
+  }
+}
+
+#bin {
+  padding-block: 24px 104px;
+  background: linear-gradient(#f7f1e6, var(--paper));
+
+  img {
+    flex: 1.15 1 420px;
+    width: 100%;
+    min-width: 0;
+    max-width: 640px;
+    height: auto;
+    margin: 0 auto;
+  }
+}
+
+#drawings {
+  background:
+    linear-gradient(
+      105deg,
+      rgb(255 240 216 / 0.62) 0 34%,
+      rgb(255 240 216 / 0.3) 36% 38%,
+      rgb(255 240 216 / 0.6) 40% 71%,
+      rgb(255 240 216 / 0.26) 74%
+    ),
+    #c49a68 url('/landing/oak.webp') 0 0 / 1100px;
+
+  h2 {
+    max-width: 11em;
+  }
+
+  .gallery {
+    display: grid;
+    flex: 1 1 100%;
+    grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+    gap: 56px 40px;
+  }
+
+  .sheet {
+    --turn: rotateX(16deg) rotateY(18deg) rotateZ(-3deg);
+
+    aspect-ratio: 400 / 480;
+    background: #fdfbf7 url('/landing/paper.webp') center / cover;
+    box-shadow:
+      -3px 3px 0 #e9e4da,
+      -6px 6px 0 #d5cec1,
+      -30px 40px 36px rgb(66 38 10 / 0.45);
+    transform: perspective(1100px) var(--turn);
+    transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.3, 1);
+
+    &:nth-child(2) {
+      --turn: rotateX(14deg) rotateY(-13deg) rotateZ(2deg);
+    }
+
+    &:nth-child(3) {
+      --turn: rotateX(18deg) rotateY(11deg) rotateZ(3deg);
+    }
+
+    &:nth-child(4) {
+      --turn: rotateX(14deg) rotateY(-18deg) rotateZ(-2deg);
+    }
+
+    &:hover {
+      transform: perspective(1100px) translateZ(60px);
+    }
+  }
+
+  canvas {
+    width: 100%;
+    height: 100%;
+    mix-blend-mode: multiply;
+  }
+}
+
+#blank {
+  padding-bottom: 48px;
+  background: #f3e9da;
+
+  .text {
+    flex: 1.25 1 460px;
+    gap: 34px;
+  }
+
+  h2 {
+    font-size: clamp(64px, 8.4vw, 124px);
+    line-height: 0.86;
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+    gap: 18px 40px;
+    width: 100%;
+    margin: 0;
+  }
+
+  dt {
+    font-weight: 600;
+  }
+
+  dd {
+    margin: 2px 0 0;
+    color: var(--soft);
+  }
+
+  img {
+    flex: 1 1 380px;
+    width: 100%;
+    min-width: 0;
+    max-width: 600px;
+    height: auto;
+    margin: 0 auto;
+  }
+}
+
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  justify-content: space-between;
+  padding-block: 20px 36px;
+  color: var(--soft);
+  font-size: 15px;
+  background: #f3e9da;
+
+  a {
+    padding: 10px 0;
+  }
+}
+
+/* No room for text beside the sheet: it goes underneath, and the photo moves the sheet into view. */
+@media (max-width: 980px) {
+  header nav {
+    position: relative;
+  }
+
+  #scene {
+    width: 152%;
+    margin: -14% 0 0 -52%;
+  }
+
+  .wash {
+    display: none;
+  }
+
+  .copy {
+    position: relative;
+    top: 0;
+    left: 0;
+    width: auto;
+    padding: 8px 24px 24px;
+  }
+
+  .tray {
+    position: relative;
+    inset: 0;
+    margin: 0 12px 24px;
+  }
+}
+
+@media (max-width: 620px) {
+  header .links {
+    display: none;
+  }
+
+  /* The stack is as high as on large screens, but its pages are smaller. */
+  #book .pages {
+    top: 82%;
+    scale: 0.8;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #plane img {
+    animation: none;
+  }
+
+  #pens img,
+  #tray-tools img,
+  #drawings .sheet,
+  #book .page {
+    transition: none;
+  }
+}

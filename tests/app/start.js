@@ -1,7 +1,8 @@
 import { PerspectiveCamera, Vector3 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { vi } from 'vitest';
-import html from '../../index.html?raw';
+import html from '../../draw/index.html?raw';
+import intro from '../../src/intro.html?raw';
 import '../../src/style.css';
 import { uvToPoint } from '../../src/paper.js';
 import { nextFrame, setReducedMotion, uv } from '../unit/helpers.js';
@@ -28,13 +29,14 @@ const deleteDrawings = () =>
 
 /** Puts the page of the app into the test page. */
 export function loadPage() {
-  const page = new DOMParser().parseFromString(html, 'text/html');
+  const page = new DOMParser().parseFromString(html.replace('<!-- intro -->', intro), 'text/html');
   document.body.replaceChildren(...page.body.childNodes);
 }
 
 /** Starts the app with an empty desk. This works once per test file, as in a browser tab. */
 export async function startApp({ reducedMotion = true, hash = '', inMenu = false } = {}) {
   localStorage.clear();
+  sessionStorage.clear();
   await deleteDrawings();
   window.history.replaceState(null, '', `#${hash}`);
   loadPage();

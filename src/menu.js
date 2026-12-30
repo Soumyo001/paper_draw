@@ -26,6 +26,8 @@ export function setupMenu(stage) {
   start.addEventListener('click', closeMenu);
   openButton.addEventListener('click', openMenu);
 
-  openMenu();
+  // The landing page has greeted its visitors already.
+  if (window.location.hash === '#desk') closeMenu();
+  else openMenu();
   return { close: closeMenu, start };
 }
