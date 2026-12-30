@@ -186,6 +186,44 @@ describe('the mixing pen', () => {
   });
 });
 
+describe('things to slip under the paper', () => {
+  test('are held like tools, and return to their place', async () => {
+    const toolbox = await createToolbox();
+    speedUp(10);
+    const { text } = toolbox.things[5];
+    expect(text()).toContain('slip it under');
+    expect(toolbox.handleClick(rayAt(-2.2, 4.95))).toBe(true);
+    const leaf = toolbox.active;
+    expect(leaf.name).toBe('leaf');
+    expect(toolbox.holdsThing).toBe(true);
+    expect(text()).toContain('put it back');
+    leaf.hover(new Vector3(1, 0, 2));
+    expect(leaf.mesh.position.x).toBe(1);
+    expect(leaf.mesh.position.y).toBeGreaterThan(0);
+    toolbox.group.updateMatrixWorld(true);
+    expect(toolbox.handleClick(rayAt(-2.2, 4.95))).toBe(true);
+    expect(toolbox.active).toBeNull();
+    await waitFor(() => expect(leaf.mesh.position.distanceTo(leaf.home)).toBeLessThan(0.001));
+  });
+
+  test('disappear under the paper, and can be taken out again', async () => {
+    const toolbox = await createToolbox();
+    expect(toolbox.slipUnder({ x: 0.5, y: 0.5 })).toBe(false);
+    const key = toolbox.toolNamed('key');
+    toolbox.take(key);
+    expect(toolbox.slipUnder({ x: 0.25, y: 0.75 })).toBe(true);
+    expect(toolbox.under).toEqual([{ name: 'key', x: 512, y: 359 }]);
+    expect(key.mesh.visible).toBe(false);
+    expect(toolbox.toolNamed('pencil').ink).toBe('pencil:key,512,359');
+    expect(toolbox.thingUnder({ x: 0.27, y: 0.75 })).toBe(key);
+    expect(toolbox.thingUnder({ x: 0.75, y: 0.25 })).toBeUndefined();
+    toolbox.take(key);
+    expect(key.mesh.visible).toBe(true);
+    expect(toolbox.toolNamed('pencil').ink).toBe('pencil');
+    expect(toolbox.toolNamed('pencil:coin,1,2').name).toBe('pencil');
+  });
+});
+
 test('a finger touches the paper, but cannot be seen', async () => {
   const { finger, group } = await createToolbox();
   const point = new Vector3(1, 0, 1);

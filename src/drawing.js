@@ -3,7 +3,8 @@ import { paintMark } from './brush.js';
 import { say } from './message.js';
 import { RESOLUTION } from './paper.js';
 import { Smoother } from './smooth.js';
-import { addWetInk, rub, wipeWetInk } from './wet.js';
+import { isPencil } from './pencil.js';
+import { addWetInk, isWet, rub, wipeWetInk } from './wet.js';
 
 // Bounds on the time between two pointer events, to keep the speed sensible:
 // a pause before moving on shouldn't count as moving slowly.
@@ -15,6 +16,8 @@ const TOUCH_DELAY = 90;
 const MIN_SMUDGE = 0.03;
 /** A finger feels for wet ink at least this often, in pixels of the drawing. */
 const FINGER_STEP = 12;
+/** A finger that moves further than this, in pixels of the screen, turns the view instead of tapping. */
+const TAP_DISTANCE = 10;
 
 /** Adds points to a path, so that none are further apart than a finger's step. */
 function splitPath(path) {
@@ -34,6 +37,11 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, shelf, b
   const pointer = new Vector2();
   /** The stroke in progress: `uv` is null while the pointer is off the paper. */
   let stroke = null;
+  /** Where a finger touched the desk, until it's clear whether that was a tap. */
+  let tap = null;
+
+  /** Clicks what the ray hits, if that's possible. Returns whether it was. */
+  const clickThing = () => [toolbox, shelf, bin, light].some((thing) => thing.handleClick(raycaster));
 
   function aim({ clientX, clientY }) {
     pointer.set((clientX / window.innerWidth) * 2 - 1, 1 - (clientY / window.innerHeight) * 2);
@@ -73,7 +81,7 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, shelf, b
         if (mark.strength < MIN_SMUDGE) continue;
       } else if (tool.name === 'eraser') {
         wipeWetInk(layer, mark.to);
-      } else {
+      } else if (!isPencil(ink)) {
         addWetInk(layer, mark, now, ink === 'secret');
       }
       marks.push(mark);
@@ -123,29 +131,39 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, shelf, b
     'pointerdown',
     (event) => {
       if (!event.isPrimary || event.pointerType !== 'touch') return;
-      const busy = toolbox.active || layers.active.wet.length > 0;
-      turnWithOneFinger(!busy || !hitPaper(event));
+      const hit = hitPaper(event);
+      const busy = toolbox.active || layers.active.wet.length > 0 || (hit && toolbox.thingUnder(hit.uv));
+      turnWithOneFinger(!busy || !hit);
     },
     { capture: true },
   );
 
   canvas.addEventListener('pointerdown', (event) => {
     // A second finger means the user is moving the camera.
-    if (!event.isPrimary) return endStroke();
+    if (!event.isPrimary) {
+      tap = null;
+      return endStroke();
+    }
     if (event.button !== 0) return;
     // The tools are busy during a replay: a click only stops it.
     if (replay.mode) return replay.stop();
 
-    aim(event);
-    if ([toolbox, shelf, bin, light].some((thing) => thing.handleClick(raycaster))) return;
-
+    const hit = hitPaper(event);
+    // A finger on the desk may also want to turn the view.
+    if (!hit && event.pointerType === 'touch') {
+      tap = event;
+      return;
+    }
+    if (clickThing()) return;
+    if (!hit || toolbox.slipUnder(hit.uv)) return;
     const layer = layers.active;
     const tool = toolbox.active ?? toolbox.finger;
-    // A finger does nothing to dry ink.
-    if (tool === toolbox.finger && layer.wet.length === 0) return;
-
-    const hit = hitPaper(event);
-    if (!hit) return;
+    if (tool === toolbox.finger && !isWet(layer, hit.uv, performance.now() / 1000)) {
+      const thing = toolbox.thingUnder(hit.uv);
+      if (thing) return toolbox.take(thing);
+      // A finger does nothing to dry ink.
+      if (layer.wet.length === 0) return;
+    }
     const { ink } = tool;
     if (ink === null) return say('The inkwell is empty. Click a bottle to add a drop.');
     if (tool !== toolbox.lamp) flipbook.pause();
@@ -199,6 +217,11 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, shelf, b
   });
 
   canvas.addEventListener('pointerup', (event) => {
+    if (tap && Math.hypot(event.clientX - tap.clientX, event.clientY - tap.clientY) < TAP_DISTANCE) {
+      aim(tap);
+      clickThing();
+    }
+    tap = null;
     if (event.pointerId !== stroke?.pointerId) return;
     // A quick flick can be over before its first moves were drawn.
     const { held, uv } = stroke;
@@ -206,5 +229,8 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, shelf, b
     endStroke();
     hover(event);
   });
-  canvas.addEventListener('pointercancel', endStroke);
+  canvas.addEventListener('pointercancel', () => {
+    tap = null;
+    endStroke();
+  });
 }

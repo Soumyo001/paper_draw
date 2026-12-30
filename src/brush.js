@@ -1,4 +1,5 @@
 import { Color, MathUtils } from 'three';
+import { isPencil, pencilLine } from './pencil.js';
 import { eraserPressure, inkRadius } from './pressure.js';
 
 // Brush sizes below are in pixels of a 1024px wide drawing.
@@ -123,7 +124,8 @@ function smudgeLine({ canvas, ctx }, from, to, strength) {
  * Paints one mark, a short piece of a stroke, with UV coordinates `from` and `to`:
  *  - ink and eraser marks have a `speed` in world units per second
  *  - finger marks have the `strength` of the smudge, from 0 to 1
- * `tool` is 'eraser', 'finger', 'secret' or the colour of a pen: a name, or `#rrggbb` if it was mixed. Secret ink goes on the
+ * `tool` is 'eraser', 'finger', 'secret' or the colour of a pen: a name, or `#rrggbb` if it was mixed,
+ * or 'pencil' with what lay under the paper; see `pencilInk`. Secret ink goes on the
  * layer's `secret` surface, and is left out if there is none. Painting the same marks in
  * the same order always gives the same drawing.
  */
@@ -136,6 +138,8 @@ export function paintMark(layer, tool, { from, to, speed, strength }) {
     const alpha = eraserPressure(speed);
     const eraser = { radius: ERASER_RADIUS, core: 0.1, spacing: ERASER_RADIUS / 2, alpha, erase: true };
     for (const surface of surfaces) stampLine(surface, from, to, eraser);
+  } else if (isPencil(tool)) {
+    pencilLine(layer, from, to, speed, tool);
   } else {
     const secret = tool === 'secret';
     if (secret && !layer.secret) return;

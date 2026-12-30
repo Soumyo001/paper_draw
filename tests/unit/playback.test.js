@@ -158,6 +158,15 @@ describe('a replay', () => {
     expect(fingerprint({ canvas, ctx: canvas.getContext('2d') })).toBe(fingerprint(layers.active));
   });
 
+  test('brings a rubbing back as it was', () => {
+    const ink = 'pencil:coin,1024,717';
+    const { layers, replay } = createReplay([ink, [0.4, 0.5], [0.6, 0.5], { speed: 9 }], ['pencil', ...LINE]);
+    replay.start();
+    const { canvas } = replay;
+    play(replay);
+    expect(fingerprint({ canvas, ctx: canvas.getContext('2d') })).toBe(fingerprint(layers.active));
+  });
+
   test('of a long drawing is sped up', () => {
     const { replay } = createReplay(['red', ...LINE, { seconds: 5 }]);
     replay.start();

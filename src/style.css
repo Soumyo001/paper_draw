@@ -673,7 +673,7 @@ body {
       }
     }
 
-    button:not([data-tool='eraser'], [data-tool='lamp']) {
+    button:not([data-tool='eraser'], [data-tool='lamp'], [data-tool='pencil']) {
       width: clamp(27px, 8.8vw, 38px);
       height: clamp(27px, 8.8vw, 38px);
       min-height: 0;
@@ -682,11 +682,16 @@ body {
       border-radius: 50%;
     }
 
+    [data-tool='eraser'],
+    [data-tool='pencil'],
     [data-tool='lamp'] {
       display: grid;
       place-items: center;
-      width: 40px;
+      width: clamp(30px, 9.4vw, 40px);
       padding: 0;
+    }
+
+    [data-tool='lamp'] {
       color: #5b2bd6;
     }
 

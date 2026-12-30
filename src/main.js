@@ -51,6 +51,7 @@ try {
       replay: replay.canvas,
       replayed: replay.takePainted(),
       lamp: toolbox.lamp,
+      under: toolbox.under,
     });
     if (toolbox.moved() || shelf.busy || bin.busy || plane.busy) stage.castShadows();
   }

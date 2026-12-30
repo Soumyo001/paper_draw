@@ -33,18 +33,22 @@ export function setupHints({ canvas, camera, paper, things, toolbox, layers }) {
     return nearest;
   }
 
-  /** Wet ink under the mouse is worth a label too, when there is no tool in hand. */
-  function findWetInk() {
-    if (toolbox.active || layers.active.wet.length === 0) return null;
+  /** Wet ink, or a thing under the paper, is worth a label too, when there is no tool in hand. */
+  function findOnPaper() {
+    if (toolbox.active) return null;
     const hit = raycaster.intersectObject(paper.mesh)[0];
-    return hit && isWet(layers.active, hit.uv, performance.now() / 1000) ? wetInk : null;
+    if (!hit) return null;
+    if (isWet(layers.active, hit.uv, performance.now() / 1000)) return wetInk;
+    return toolbox.thingUnder(hit.uv) ? somethingUnder : null;
   }
   const wetInk = { text: () => 'Wet ink: hold the mouse button and rub to smudge it', cursor: 'grab' };
+
+  const somethingUnder = { text: () => 'Something is under the paper: shade over it with the pencil, or click to take it out' };
 
   canvas.addEventListener('pointermove', (event) => {
     // While a tool replaces the cursor, the user is busy on the paper.
     const free = event.pointerType === 'mouse' && event.buttons === 0 && canvas.style.cursor !== 'none';
-    const thing = free ? (findThing(event) ?? findWetInk()) : null;
+    const thing = free ? (findThing(event) ?? findOnPaper()) : null;
     label.hidden = !thing;
     if (!thing) return;
     canvas.style.cursor = thing.cursor ?? 'pointer';
@@ -54,6 +58,17 @@ export function setupHints({ canvas, camera, paper, things, toolbox, layers }) {
   for (const type of ['pointerdown', 'pointerleave']) {
     canvas.addEventListener(type, () => (label.hidden = true));
   }
+
+  // What nobody would guess: how things get under the paper, and what they are good for.
+  const tips = {
+    holding: 'Click the paper to slip it underneath.',
+    under: 'Take the pencil and shade over it with quick strokes.',
+  };
+  toolbox.addEventListener('change', () => {
+    const now = toolbox.under.length > 0 ? 'under' : toolbox.holdsThing && 'holding';
+    if (tips[now]) say(tips[now]);
+    delete tips[now];
+  });
 
   let explained = false;
   toolbox.addEventListener('change', () => {

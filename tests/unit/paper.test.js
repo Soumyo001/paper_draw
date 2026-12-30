@@ -15,7 +15,7 @@ function createPaper() {
   const layers = createLayers();
   const uploader = { upload: vi.fn(), finish: vi.fn() };
   const paper = new Paper(blank.canvas, layers, uploader);
-  const update = (options) => paper.update({ ghost: null, replay: null, replayed: [], lamp: NO_LAMP, ...options });
+  const update = (options) => paper.update({ ghost: null, replay: null, replayed: [], lamp: NO_LAMP, under: [], ...options });
   const shown = { canvas: paper.mesh.material.map.image, ctx: paper.mesh.material.map.image.getContext('2d') };
   return { layers, uploader, paper, update, shown };
 }
@@ -53,6 +53,25 @@ describe('the paper', () => {
     const [value] = pixel(shown, 0.5, 0.5);
     expect(value).toBeGreaterThan(190);
     expect(value).toBeLessThan(215);
+  });
+
+  test('has a faint bump where something lies underneath', () => {
+    const { update, shown, uploader } = createPaper();
+    const under = [{ name: 'coin', x: 1000, y: 700 }];
+    const isFlat = () => {
+      const { data } = shown.ctx.getImageData(800, 500, 400, 400);
+      return data.every((value) => value === 255);
+    };
+    update();
+    expect(isFlat()).toBe(true);
+    update({ under });
+    expect(isFlat()).toBe(false);
+    expect(shown.ctx.getImageData(800, 500, 400, 400).data.every((value) => value > 200)).toBe(true);
+    // It's only drawn again when it changes.
+    update({ under: [...under] });
+    expect(uploader.upload).not.toHaveBeenCalled();
+    update({ under: [{ ...under[0], x: 1700 }] });
+    expect(isFlat()).toBe(true);
   });
 
   test('shows a replay instead of the layer', () => {

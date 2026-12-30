@@ -257,9 +257,13 @@ describe('labels', () => {
       'Bottle of blue ink',
       'Bottle of red ink',
       'Bottle of yellow ink',
+      'Coin',
       'Desk lamp',
       'Eraser',
       'Inkwell with its own pen',
+      'Key',
+      'Lace',
+      'Leaf',
       'Pens',
       'Sponge',
       'UV lamp, shows secret ink',
@@ -332,5 +336,101 @@ describe('mixed ink', () => {
     drag(line());
     expect(strokes()).toHaveLength(0);
     expect($('#message').textContent).toContain('inkwell is empty');
+  });
+});
+
+describe('rubbings', () => {
+  const COIN = onScreen([-4.7, 0, 5]);
+  const message = () => $('#message').textContent;
+  const shade = () => {
+    for (let y = 0.35; y < 0.65; y += 0.02) drag([[0.4, y], [0.5, y + 0.004], [0.6, y + 0.008]], { after: 4 });
+  };
+
+  test('show what was slipped under the paper', () => {
+    click(COIN);
+    expect(app.Toolbox.active.name).toBe('coin');
+    expect(message()).toContain('Click the paper');
+    click(onPaper(0.5, 0.5));
+    expect(app.Toolbox.active).toBeNull();
+    const [{ name, x }] = app.Toolbox.under;
+    expect(name).toBe('coin');
+    expect(x).toBeCloseTo(1024, -1);
+    expect(message()).toContain('shade over it');
+    expect(strokes()).toHaveLength(0);
+
+    take('pencil');
+    shade();
+    expect(strokes()[0].tool).toMatch(/^pencil:coin,\d+,\d+$/);
+    // Graphite is dry.
+    expect(layer().wet).toHaveLength(0);
+    // The rim of the coin is darker than the paper beside it.
+    const darkness = (from) => {
+      const { data } = layer().ctx.getImageData(from, 700, 20, 60);
+      return data.filter((_, i) => i % 4 === 3).reduce((sum, value) => sum + value, 0);
+    };
+    expect(darkness(1024 - 191)).toBeGreaterThan(0);
+  });
+
+  test('need the thing, which can be found again', () => {
+    click(COIN);
+    click(onPaper(0.5, 0.5));
+    point('move', onPaper(0.5, 0.5));
+    expect($('#hint').textContent).toContain('Something is under the paper');
+    point('move', onPaper(0.9, 0.9));
+    expect($('#hint').hidden).toBe(true);
+    point('move', COIN);
+    expect($('#hint').textContent).toContain('lies under the paper');
+    click(onPaper(0.9, 0.9));
+    expect(app.Toolbox.active).toBeNull();
+    click(onPaper(0.5, 0.5));
+    expect(app.Toolbox.active.name).toBe('coin');
+    expect(app.Toolbox.under).toEqual([]);
+    app.Toolbox.putAway();
+    take('pencil');
+    drag(line());
+    expect(strokes()[0].tool).toBe('pencil');
+  });
+
+  test('leave a finger free to smudge wet ink above them', () => {
+    click(COIN);
+    click(onPaper(0.5, 0.5));
+    take('red');
+    drag(line());
+    app.Toolbox.putAway();
+    drag([[0.5, 0.5], [0.5, 0.46]]);
+    expect(strokes().at(-1).tool).toBe('finger');
+    layer().wet = [];
+    point('down', onPaper(0.5, 0.5), touch);
+    point('up', onPaper(0.5, 0.5), touch);
+    expect(app.Toolbox.active.name).toBe('coin');
+  });
+});
+
+describe('a finger on the desk', () => {
+  const leaf = onScreen([-2.2, 0, 5]);
+  const next = { clientX: leaf.clientX + 40, clientY: leaf.clientY };
+
+  test('takes things with a tap', () => {
+    click(leaf, touch);
+    expect(app.Toolbox.active.name).toBe('leaf');
+    click(leaf, touch);
+    expect(app.Toolbox.active).toBeNull();
+  });
+
+  test('leaves them alone while it turns the view', () => {
+    point('down', leaf, touch);
+    point('move', next, touch);
+    point('up', next, touch);
+    expect(app.Toolbox.active).toBeNull();
+  });
+
+  test('leaves them alone if a second one follows, or if it is interrupted', () => {
+    point('down', leaf, touch);
+    point('down', next, { ...touch, pointerId: 2, isPrimary: false });
+    point('up', next, { ...touch, pointerId: 2, isPrimary: false });
+    point('up', leaf, touch);
+    point('down', leaf, touch);
+    point('cancel', leaf, touch);
+    expect(app.Toolbox.active).toBeNull();
   });
 });
