@@ -2,6 +2,7 @@ import { Color, MathUtils } from 'three';
 import { isPaint, paintLine } from './paint.js';
 import { isPencil, pencilLine } from './pencil.js';
 import { eraserPressure, inkRadius } from './pressure.js';
+import { isCut, isScrap, paintCut, paintScrap } from './scrap.js';
 
 // Brush sizes below are in pixels of a 1024px wide drawing.
 /** The colour secret ink glows in under the UV lamp. */
@@ -126,8 +127,9 @@ function smudgeLine({ canvas, ctx }, from, to, strength) {
  *  - ink and eraser marks have a `speed` in world units per second
  *  - finger marks have the `strength` of the smudge, from 0 to 1
  * `tool` is 'eraser', 'finger', 'secret' or the colour of a pen: a name, or `#rrggbb` if it was mixed,
- * or 'pencil' with what lay under the paper; see `pencilInk`, or one of the art supplies with its
- * colour; see `paintInk`. These also need the mark `before` it in the stroke, if there is one. Secret ink goes on the
+ * or 'graphite' with what lay under the paper; see `pencilInk`, or one of the art supplies with its
+ * colour; see `paintInk`. These also need the mark `before` it in the stroke, if there is one.
+ * Cutting a piece out and gluing it down are single marks; see `scrap.js`. Secret ink goes on the
  * layer's `secret` surface, and is left out if there is none. Painting the same marks in
  * the same order always gives the same drawing.
  */
@@ -141,6 +143,10 @@ export function paintMark(layer, tool, mark, before) {
     const alpha = eraserPressure(speed);
     const eraser = { radius: ERASER_RADIUS, core: 0.1, spacing: ERASER_RADIUS / 2, alpha, erase: true };
     for (const surface of surfaces) stampLine(surface, from, to, eraser);
+  } else if (isCut(tool)) {
+    for (const surface of surfaces) paintCut(surface, tool);
+  } else if (isScrap(tool)) {
+    paintScrap(layer, tool);
   } else if (isPaint(tool)) {
     paintLine(layer, tool, mark, before);
   } else if (isPencil(tool)) {

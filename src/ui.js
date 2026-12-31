@@ -359,6 +359,31 @@ function setupPalette(toolbox) {
   render();
 }
 
+/** What can be done with the piece that was cut out, while there is one. */
+function setupLoosePiece(loose) {
+  const panel = $('#scrap');
+  const turn = $('#turn');
+  const angle = $('#turn-value');
+  const showAngle = () => (angle.value = `${turn.value}°`);
+
+  function render() {
+    panel.classList.toggle('in-use', loose.exists);
+    if (!loose.exists) return;
+    turn.value = loose.angle;
+    showAngle();
+  }
+  loose.addEventListener('change', render);
+  render();
+
+  turn.addEventListener('input', () => {
+    loose.turn(turn.valueAsNumber);
+    showAngle();
+  });
+  $('#glue').addEventListener('click', () => loose.glue());
+  $('#glue-copy').addEventListener('click', () => loose.glue({ keep: true }));
+  $('#discard-scrap').addEventListener('click', () => loose.discard());
+}
+
 /** The inks as buttons, and the mixtures that were used before. */
 function setupInk({ mixture, shelf, toolbox }) {
   const panel = $('#ink');
@@ -525,7 +550,7 @@ function setupStorageNote(storage) {
   render();
 }
 
-export function setupUI({ canvas, layers, paper, toolbox, mixture, shelf, drawer, instruments, collection, bin, flipbook, replay, light, sound, plane, history, storage, drawReplayFrame }) {
+export function setupUI({ canvas, layers, paper, toolbox, mixture, shelf, drawer, instruments, loose, collection, bin, flipbook, replay, light, sound, plane, history, storage, drawReplayFrame }) {
   setupHistory({ history, replay, flipbook });
   setupStorageNote(storage);
   setupDeskOptions(light, sound);
@@ -533,6 +558,12 @@ export function setupUI({ canvas, layers, paper, toolbox, mixture, shelf, drawer
   setupDrawer({ drawer, collection, toolbox, replay });
   setupInk({ mixture, shelf, toolbox });
   setupPalette(toolbox);
+  setupLoosePiece(loose);
+  // What is loose belongs to the drawing for everything that shows or sends it.
+  for (const id of ['#send-plane', '#send-reply', '#replay', '#save-replay', '#play', '#save-flipbook']) {
+    $(id).addEventListener('click', () => loose.glue(), { capture: true });
+  }
+  $('#export-form').addEventListener('submit', () => loose.glue(), { capture: true });
   setupToolButtons({ toolbox, instruments, replay });
   setupLayerPanel(layers, bin);
   setupToolsPanel(layers, paper);

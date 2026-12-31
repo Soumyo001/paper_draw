@@ -48,6 +48,9 @@ Modules don't reach for each other through globals; what they need is passed in.
 - **Ruler and compass** — `instruments.js` lays them on the paper and lets them be dragged; `ruler.js` and `compass.js` are
   one each. They aren't tools: `drawing.js` asks `guideAt` at the start of a stroke, and then every point of it goes
   through the `guide`. The drawing only gets the marks, so it knows nothing of them.
+- **Scissors and glue** — `scrap.js` cuts pieces out and paints them, without Three.js: a cut and a glued piece are strokes of
+  a single mark (`cut:…`, `scrap:…`), and what is on a piece is a JPEG. `loose.js` is the piece that lies loose on the
+  paper, and `scissors.js` has the scissors, a tool, and the glue stick, which only a replay moves.
 - **Scene** — `stage.js` (renderer, camera, orbit controls), `light.js` (daylight and desk lamp), `desk.js`, `paper.js`,
   `tools.js` (pens, holder, eraser, trays), `lamp.js` (UV lamp), `bin.js` (deleted layers as crumpled sheets), `title.js`.
 - **Input** — `drawing.js`: turns pointer events into tool changes and strokes.
@@ -59,6 +62,7 @@ Modules don't reach for each other through globals; what they need is passed in.
 - **Playback** — `flipbook.js` steps through the layers from the render loop. `replay.js` plans a
   timeline from a layer's strokes, moves the tools and paints on its own canvas. `video.js` encodes
   frames with Mediabunny and is imported on demand, so keep it out of the main bundle.
+- **Trouble** — `trouble.js` says why the desk can't be shown: no 3D graphics, a file that is missing, or something else.
 - **Interface** — `ui.js` (layers and tools panels), `menu.js` (start page), `message.js` (`say`), `hints.js` (labels and
   one-time messages), `sound.js` (generated sounds). Markup lives in
   `draw/index.html` and styling in `style.css`; don't build static markup or inline styles in JS.
@@ -138,12 +142,19 @@ To drive the app from a script of your own:
   new version number for anything else. A new tool that
   paints must be added to `TOOLS`. `mixed` is followed by its colour; the drops aren't shared.
   `paint` is followed by one of `KINDS` in `paint.js` (only add to its end), its colour and the things under the paper.
+  `cut` is followed by its corners, `scrap` by the number of the piece, its middle and its angle.
 - **A stroke's `tool` is what `paintMark` takes**: `eraser`, `finger`, `secret`, the name of a pen's colour, or
-  `#rrggbb` for mixed ink, or `pencil:coin,612,500;…` with the things under the paper and their middle in pixels,
+  `#rrggbb` for mixed ink, or `graphite:coin,612,500;…` with the things under the paper and their middle in pixels,
   or `brush#2f6bff` for art supplies (`paintInk`), of which crayon and pencil can be followed by things in the same way. The colour is stored, never the drops, so changing how inks mix can't change a drawing.
 - **Never change a thing in `relief.js`, or how graphite works in `pencil.js`**: drawings only remember which
   thing lay where, so old rubbings would change. Add another thing to the end of `THINGS` instead. The same goes
   for how `relief.js` feels plates. How `carve` makes them may change, as finished plates are saved.
+- **`pencil` is what `graphite` was called before it showed on marker, paint and glued paper.** Old drawings have it, so both stay.
+- **Pieces are like plates**: a drawing carries the ones it needs, in the database (`scraps`) and in links (a sixth block), and
+  they must be known (`rememberScrap`, `addScrap`) before it's painted. `usesSecret` tells which strokes need `addSecret`.
+  Never change how `paintScrap` paints, nor decode a stranger's picture before `sizeOfJpeg` has checked its size.
+- **A loose piece must never get lost.** It isn't in `layer.strokes`, but `layers.loose` is what gluing it down would paint, and
+  is saved with the active layer. Whatever shows or sends the drawing glues it down first (`setupUI`).
 - **Never change what the tools in `paint.js` leave behind**, for the same reason: not the grain, the bristles or a radius.
 - **A brush needs the mark before**, to turn a corner. Whatever calls `paintMark` passes it, as a drawing would
   otherwise look different after an undo, a replay or a reload.

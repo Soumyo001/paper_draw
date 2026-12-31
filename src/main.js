@@ -10,6 +10,7 @@ import { History } from './history.js';
 import { Instruments } from './instruments.js';
 import { LayerStack } from './layers.js';
 import { Light } from './light.js';
+import { LoosePiece } from './loose.js';
 import { say } from './message.js';
 import { Mixture } from './mixture.js';
 import { Paper, RESOLUTION } from './paper.js';
@@ -25,6 +26,7 @@ import { createStage } from './stage.js';
 import { Storage } from './storage.js';
 import { FloatingTitle } from './title.js';
 import { Toolbox } from './tools.js';
+import { explain } from './trouble.js';
 import { setupUI } from './ui.js';
 
 const canvas = document.querySelector('#stage');
@@ -50,13 +52,16 @@ try {
   const replay = new Replay(layers, toolbox);
   const bin = new Bin(layers, paper);
   const history = new History(layers, bin);
+  const loose = new LoosePiece(layers, history, paper);
   const plane = new PaperPlane(paper);
   const light = new Light(stage);
   const sound = new Sound();
   const title = new FloatingTitle(assets.font);
-  stage.scene.add(createDesk(assets.desk), paper.group, toolbox.group, shelf.group, drawer.group, instruments.group, bin.group, light.group, plane.group, title.mesh);
+  stage.scene.add(createDesk(assets.desk), paper.group, toolbox.group, shelf.group, drawer.group, instruments.group, loose.group, bin.group, light.group, plane.group, title.mesh);
 
   function updateScene() {
+    // It isn't part of any page.
+    loose.group.visible = !replay.mode && !flipbook.playing;
     paper.update({
       ghost: replay.mode ? null : flipbook.ghost,
       replay: replay.canvas,
@@ -64,7 +69,7 @@ try {
       lamp: toolbox.lamp,
       under: toolbox.under,
     });
-    if (toolbox.moved() || drawer.moved() || instruments.moved() || shelf.busy || bin.busy || plane.busy) stage.castShadows();
+    if (toolbox.moved() || drawer.moved() || instruments.moved() || loose.moved() || shelf.busy || bin.busy || plane.busy) stage.castShadows();
   }
 
   function drawReplayFrame(ctx, seconds, width, height) {
@@ -73,7 +78,7 @@ try {
     stage.capture(ctx, width, height);
   }
 
-  setupUI({ canvas, layers, paper, toolbox, mixture, shelf, drawer, instruments, collection, bin, flipbook, replay, light, sound, plane, history, storage, drawReplayFrame });
+  setupUI({ canvas, layers, paper, toolbox, mixture, shelf, drawer, instruments, loose, collection, bin, flipbook, replay, light, sound, plane, history, storage, drawReplayFrame });
   const { reading } = enableDrawing({
     canvas,
     camera: stage.camera,
@@ -83,6 +88,7 @@ try {
     shelf,
     drawer,
     instruments,
+    loose,
     bin,
     light,
     flipbook,
@@ -103,6 +109,7 @@ try {
       ...shelf.things,
       ...drawer.things,
       ...instruments.things,
+      ...loose.things,
       {
         object: bin.group,
         text: () => (bin.newest ? `Bin: click to take back “${bin.newest.name}”` : 'Bin: layers you delete land here'),
@@ -115,11 +122,20 @@ try {
   light.addEventListener('change', () => sound.click());
   drawer.addEventListener('change', () => sound.click());
   instruments.addEventListener('change', () => sound.click());
-  instruments.addEventListener('change', () => say('Drag it where you need it, then draw along it. A click puts it away.'), { once: true });
+  const tips = {
+    ruler: 'Drag the middle of the ruler to move it, and the arrows at its ends to turn it. Then draw along its edge.',
+    compass: 'Drag the compass to move it, and its other leg to open it. Then draw along the circle.',
+  };
+  instruments.addEventListener('change', ({ laid }) => {
+    if (tips[laid]) say(tips[laid], 8);
+    delete tips[laid];
+  });
   // They would be in the way of the pens, or of a sheet that folds itself.
   for (const show of [replay, plane]) {
     show.addEventListener('change', () => (replay.mode || plane.busy) && instruments.putAway());
   }
+  toolbox.addEventListener('glue', () => loose.useGlue());
+  loose.addEventListener('change', () => sound.rustle({ bursts: 3, seconds: 0.25 }));
   shelf.addEventListener('drop', () => sound.drop());
   layers.addEventListener('remove', () => sound.rustle());
 
@@ -135,5 +151,5 @@ try {
   curtain.classList.add('open');
 } catch (error) {
   console.error(error);
-  curtain.textContent = 'The scene could not be loaded. Please reload the page to try again.';
+  curtain.textContent = explain(error);
 }

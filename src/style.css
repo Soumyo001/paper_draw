@@ -281,6 +281,43 @@ body {
   }
 }
 
+.scrap {
+  inset: 10px 10px auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  /* Between the panels at the sides. */
+  max-width: max(230px, 100vw - 520px);
+  margin-inline: auto;
+  padding: 10px 12px;
+
+  &:not(.in-use) {
+    display: none;
+  }
+
+  label {
+    min-width: 70px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  input {
+    flex: 1 1 70px;
+    min-width: 0;
+    max-width: 160px;
+  }
+
+  button {
+    padding-inline: 10px;
+  }
+
+  .palette.in-use ~ & {
+    top: 70px;
+  }
+}
+
 .drawer {
   inset: 10px 10px auto;
   width: 430px;
@@ -612,8 +649,10 @@ body {
   position: fixed;
   inset: 0;
   display: grid;
-  place-items: center;
-  padding: 2rem;
+  place-content: center;
+  justify-items: center;
+  padding: 2rem max(2rem, 50vw - 17rem);
+  text-align: center;
   background: var(--backdrop);
   transition:
     opacity 2s,
@@ -733,7 +772,12 @@ body {
 
 /* Small screens: panels open from tabs at the top, tools are buttons at the bottom. */
 @media (max-width: 700px), (max-height: 480px) {
-  .panel:not(#tabs, #tool-buttons, .open, .palette.in-use) {
+  :root {
+    /* How much room the tools take at the bottom. */
+    --tools: 76px;
+  }
+
+  .panel:not(#tabs, #tool-buttons, .open, .palette.in-use, .scrap.in-use) {
     display: none;
   }
 
@@ -778,6 +822,9 @@ body {
   }
 
   #tool-buttons {
+    --round: clamp(27px, 8.8vw, 38px);
+    --square: clamp(30px, 9.4vw, 40px);
+
     inset: auto 8px 8px;
     display: flex;
     gap: clamp(3px, 1.3vw, 7px);
@@ -796,9 +843,9 @@ body {
       }
     }
 
-    button:not([data-tool='eraser'], [data-tool='lamp'], [data-instrument], .paint) {
-      width: clamp(27px, 8.8vw, 38px);
-      height: clamp(27px, 8.8vw, 38px);
+    button:not([data-tool='eraser'], [data-tool='lamp'], [data-tool='cut'], [data-instrument], .paint) {
+      width: var(--round);
+      height: var(--round);
       min-height: 0;
       padding: 0;
       border: 0;
@@ -806,12 +853,13 @@ body {
     }
 
     [data-tool='eraser'],
+    [data-tool='cut'],
     [data-instrument],
     .paint,
     [data-tool='lamp'] {
       display: grid;
       place-items: center;
-      width: clamp(30px, 9.4vw, 40px);
+      width: var(--square);
       padding: 0;
     }
 
@@ -860,9 +908,29 @@ body {
     }
   }
 
+  /* The panel for it is where messages would be. */
+  body:has(.scrap.in-use) #message {
+    inset: 68px 0 auto;
+  }
+
+  /* Above the tools, and above the colours if they are there. */
+  .scrap {
+    --colours: 0px;
+
+    max-width: 330px;
+    padding: 6px 10px;
+    inset: auto 8px calc(var(--tools) + var(--colours));
+
+    .palette.in-use ~ & {
+      --colours: 58px;
+
+      top: auto;
+    }
+  }
+
   /* Above the tools. */
   .palette {
-    inset: auto 8px 76px;
+    inset: auto 8px var(--tools);
 
     button {
       min-height: 0;
@@ -902,8 +970,8 @@ body {
 @media (max-width: 560px) {
   #tool-buttons {
     display: grid;
-    grid-template-columns: repeat(7, 1fr);
-    gap: 4px clamp(5px, 2.4vw, 12px);
+    grid-template-columns: repeat(8, 1fr);
+    gap: 4px clamp(3px, 1.8vw, 10px);
     place-items: center;
     padding: 6px 12px;
 
@@ -912,13 +980,38 @@ body {
     }
   }
 
-  .palette {
-    bottom: 120px;
+  :root {
+    --tools: 120px;
   }
 }
 
 /* Too low for a row of colours above the tools: there is room beside the paper. */
 @media (max-height: 480px) {
+  /* All of them have to fit next to each other. */
+  #tool-buttons {
+    --round: min(38px, 4.8vw);
+    --square: min(40px, 4.8vw);
+  }
+
+  .scrap {
+    --colours: 0px !important;
+
+    inset: auto 8px 76px auto;
+    flex-direction: column;
+    gap: 4px;
+    width: 132px;
+
+    input {
+      flex: none;
+      width: 100%;
+    }
+
+    button {
+      width: 100%;
+      min-height: 34px;
+    }
+  }
+
   .palette {
     inset: auto auto 76px 8px;
     flex-direction: column;

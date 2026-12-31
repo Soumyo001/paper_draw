@@ -91,6 +91,8 @@ the time of day, and the paper you throw away stays in the bin until you want it
   shows its bristles and runs dry when you hurry, marker lets darker lines show through, and wax skips over the grain.
 - **Rubbings.** Take one of 16 things from the drawer, such as a coin, a leaf or a butterfly, or a picture of
   your own (PNG, JPG, WebP or SVG). Slip it under the paper and shade over it with the pencil or a crayon: its pattern appears. Slow strokes of the pencil are fine lines, quick ones shade.
+- **Scissors and glue.** Cut a piece out of a drawing, drag and turn it, and glue it down on the same sheet or another.
+  It's real paper: it covers what is below. Glue copies onto several sheets to move a figure through a flipbook.
 - **Ruler and compass.** Click them to lay them on the paper, drag them where you need them, and draw along them with
   anything: pens, brush, crayon, even the eraser. The sheet is as large as A4, so they measure in real centimetres.
 - **A pen that follows your hand.** It is your cursor, curves come out smooth, and slow strokes are thicker than quick ones.
@@ -111,6 +113,7 @@ the time of day, and the paper you throw away stays in the bin until you want it
 | Mix a colour | Click the bottles; the sponge empties the inkwell | Open the Ink tab |
 | Make a rubbing | Click the chest, choose a thing, then click the paper; shade over it with the pencil or a crayon | The same, by tapping, or with the Drawer tab |
 | Use the ruler or the compass | Click it; drag it, turn the ruler at an end, open the compass at its leg; start a stroke beside it to follow it | The same, or with its button at the bottom |
+| Cut something out | Take the scissors and draw around it; drag the piece, turn it with the slider, and click the glue stick | The same, with the Scissors button and the panel that appears |
 | Put it back | Click the holder, its tray or the cup; click the ruler or the compass itself | Tap its button again |
 | Draw, erase or shine the lamp | Drag on the paper | Drag on the paper |
 | Smudge wet ink | Drag over it with no tool in hand | The same |

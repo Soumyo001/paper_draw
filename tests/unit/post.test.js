@@ -1,3 +1,4 @@
+import { cutOut, scrapInk } from '../../src/scrap.js';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { findReply, isPlane, openPlane, sendPlane, Unreachable } from '../../src/post.js';
 import { pack } from '../../src/share.js';
@@ -137,6 +138,17 @@ describe('without the store', () => {
     trouble.status = 'offline';
     await expect(sendPlane(scribble(40_000))).rejects.toThrow('Check your connection');
   });
+});
+
+test('a drawing that is too large for the store is not sent', async () => {
+  const noise = (ctx) => {
+    const image = ctx.createImageData(1400, 1400);
+    for (let i = 0; i < image.data.length; i++) image.data[i] = i % 4 === 3 ? 255 : Math.random() * 255;
+    ctx.putImageData(image, 0, 0);
+  };
+  const name = await cutOut([[0, 0], [1400, 0], [1400, 1400], [0, 1400]], noise, null);
+  const strokes = [{ tool: scrapInk({ name, x: 900, y: 700, angle: 0 }), marks: lineMarks([0.1, 0.9], [0.9, 0.1], { pieces: 1 }) }];
+  await expect(sendPlane({ name: 'Noise', strokes })).rejects.toThrow('too much detail');
 });
 
 test('a drawing that could not be opened again is not sent', async () => {

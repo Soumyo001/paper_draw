@@ -2,6 +2,7 @@ import { Vector2 } from 'three';
 import { plateNamed, rememberPlate } from './plates.js';
 import { platesIn } from './pencil.js';
 import { repaintGently } from './repaint.js';
+import { rememberScrap, scrapNamed, scrapsIn, usesSecret } from './scrap.js';
 
 const DATABASE = 'paper-draw';
 /** Changes are saved once the user has paused for this long, in ms, */
@@ -53,6 +54,13 @@ function decode({ tool, data }) {
 /** Plates as they are saved, with their names. */
 const toPlates = (names) => names.map((name) => ({ name, ...plateNamed(name) }));
 
+/** Pieces that were glued down, as they are saved. What they are painted with is made again. */
+const toScraps = (names) =>
+  names.map((name) => {
+    const { width, height, outline, image, secret } = scrapNamed(name);
+    return { name, width, height, outline, image, secret };
+  });
+
 /**
  * Keeps the layers in the browser's own database, so they are still there after the page
  * was closed. Dispatches `change` when `state` changes.
@@ -92,7 +100,7 @@ export class Storage extends EventTarget {
       return this.#setState('failed');
     }
 
-    for (const type of ['change', 'paint', 'rename']) layers.addEventListener(type, () => this.#schedule());
+    for (const type of ['change', 'paint', 'rename', 'loose']) layers.addEventListener(type, () => this.#schedule());
     collection.addEventListener('change', () => this.#schedule());
     // This is the last chance before a page is closed, or put away on a phone.
     document.addEventListener('visibilitychange', () => {
@@ -135,9 +143,10 @@ export class Storage extends EventTarget {
       const layer = this.#layers.create(saved.name);
       // Drawings from before there were plates have none.
       saved.plates?.forEach(rememberPlate);
+      await Promise.all((saved.scraps ?? []).map(rememberScrap));
       layer.origin = saved.origin ?? null;
       layer.strokes = saved.strokes.map(decode);
-      if (layer.strokes.some(({ tool }) => tool === 'secret')) this.#layers.addSecret(layer);
+      if (layer.strokes.some(({ tool }) => usesSecret(tool))) this.#layers.addSecret(layer);
       await repaintGently(layer, count);
       layers.push(layer);
       this.#keys.set(layer, desk.order[i]);
@@ -179,11 +188,11 @@ export class Storage extends EventTarget {
       const signature = this.#signature(layer);
       const before = this.#saved.get(layer);
       if (!before || Object.keys(signature).some((part) => signature[part] !== before[part])) {
-        const strokes = layer.strokes.filter(({ marks }) => marks.length > 0);
+        const strokes = this.#strokesOf(layer).filter(({ marks }) => marks.length > 0);
         // Every drawing has its own copy of the plates it needs, so they can leave the drawer.
         const plates = toPlates(platesIn(strokes));
         const { name, origin } = layer;
-        store.put({ name, origin, strokes: strokes.map((stroke) => this.#encode(stroke)), plates }, key);
+        store.put({ name, origin, strokes: strokes.map((stroke) => this.#encode(stroke)), plates, scraps: toScraps(scrapsIn(strokes)) }, key);
         signatures.push([layer, signature]);
       }
       return key;
@@ -214,6 +223,12 @@ export class Storage extends EventTarget {
     this.#setState('saved');
   }
 
+  /** The strokes of a layer, and what lies loose on it, as if that were glued down. */
+  #strokesOf(layer) {
+    const { active, loose } = this.#layers;
+    return loose && layer === active ? [...layer.strokes, loose] : layer.strokes;
+  }
+
   /** Finished strokes never change, so they are only converted once. */
   #encode(stroke) {
     const known = this.#encoded.get(stroke);
@@ -224,8 +239,9 @@ export class Storage extends EventTarget {
   }
 
   /** Two signatures of a layer are equal if nothing about it has changed in between. */
-  #signature({ name, strokes }) {
-    const last = strokes.at(-1);
+  #signature(layer) {
+    const { name, strokes } = layer;
+    const last = this.#strokesOf(layer).at(-1);
     return { name, strokes, count: strokes.length, last, marks: last?.marks.length };
   }
 

@@ -8,7 +8,7 @@ export const CM = SHEET.width / 29.7;
 /**
  * The ruler and the compass. A click lays them on the paper and takes them away again. There,
  * they can be dragged, and strokes that start beside them follow them, whatever draws.
- * Dispatches `change` when one is laid down or put away.
+ * Dispatches `change` when one is laid down or put away, with its name as `laid` in the first case.
  */
 export class Instruments extends EventTarget {
   #all;
@@ -49,7 +49,7 @@ export class Instruments extends EventTarget {
       overwrite: true,
       onUpdate: () => instrument.pose(),
     });
-    this.dispatchEvent(new Event('change'));
+    this.dispatchEvent(Object.assign(new Event('change'), { laid: isOut ? null : name }));
   }
 
   putAway() {
@@ -108,7 +108,7 @@ export class Instruments extends EventTarget {
   /** What `hints.js` should know about. */
   get things() {
     const texts = {
-      ruler: ['Ruler: click to lay it on the paper', 'Ruler: drag it, or turn it at an end. Draw along its edge. Click to put it away'],
+      ruler: ['Ruler: click to lay it on the paper', 'Ruler: drag its middle to move it, and the arrows at its ends to turn it. Draw along its edge. Click to put it away'],
       compass: ['Compass: click to put it on the paper', 'Compass: drag it, or open it at its leg. Draw along the circle. Click to put it away'],
     };
     return this.#all.map((instrument) => ({

@@ -13,7 +13,9 @@ beforeEach(async () => {
 
 test('they explain themselves the first time', () => {
   button('ruler').click();
-  expect($('#message').textContent).toContain('draw along it');
+  expect($('#message').textContent).toContain('arrows at its ends');
+  button('compass').click();
+  expect($('#message').textContent).toContain('draw along the circle');
 });
 
 const strokes = () => app.LayerStack.active.strokes;
@@ -58,6 +60,19 @@ describe('the ruler', () => {
     app.Instruments.putAway();
     drag(wobbly);
     expect(spread(path(strokes().at(-1)).map(({ z }) => z))).toBeGreaterThan(0.2);
+  });
+
+  test('leaves no dots where a hand wobbles sideways', async () => {
+    await lay('ruler');
+    take('red');
+    const places = [];
+    for (let i = 0; i <= 20; i++) places.push(spot(-2 + i * 0.15, 2.2), spot(-2 + i * 0.15, 2.45), spot(-2 + i * 0.15 + 0.005, 2.2));
+    drag(places);
+    const { marks } = strokes()[0];
+    const lengths = marks.map(({ from, to }) => (to.x - from.x) * 10);
+    expect(Math.min(...lengths)).toBeGreaterThan(0.01);
+    // It's as thick all the way, apart from its beginning.
+    expect(spread(marks.slice(marks.length / 3).map(({ speed }) => speed))).toBeLessThan(1.5);
   });
 
   test('shows its length while something is drawn along it, and its angle when it is turned', async () => {

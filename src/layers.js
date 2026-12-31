@@ -1,7 +1,7 @@
 import { createSurface } from './surface.js';
 
 /** Tools that leave nothing anyone can see. */
-const UNSEEN = ['eraser', 'finger', 'secret'];
+const UNSEEN = ['eraser', 'finger', 'secret', 'cut'];
 
 /**
  * The stack of drawing layers. Only the active layer is shown and edited.
@@ -12,6 +12,7 @@ const UNSEEN = ['eraser', 'finger', 'secret'];
  *  - `restore`: `event.layer` was put back, or added from elsewhere
  *  - `clear`: `event.layer` was cleared; `event.before` is what it contained
  *  - `rename`: a layer got another name
+ *  - `loose`: something was cut out, moved, or glued down
  *  - `paint`: the pixels on show are out of date, only around `event.mark` if there is one
  */
 export class LayerStack extends EventTarget {
@@ -20,6 +21,8 @@ export class LayerStack extends EventTarget {
 
   layers = [];
   active = null;
+  /** The stroke that would glue down what lies loose on the active layer, or null; see `loose.js`. */
+  loose = null;
 
   constructor({ width, height, count }) {
     super();
@@ -40,7 +43,7 @@ export class LayerStack extends EventTarget {
       /** The key of the paper plane it came with, which a reply needs, or null. */
       origin: null,
       get hasInk() {
-        return this.strokes.some(({ tool, marks }) => !UNSEEN.includes(tool) && marks.length > 0);
+        return this.strokes.some(({ tool, marks }) => !UNSEEN.includes(tool.split(':')[0]) && marks.length > 0);
       },
     };
     return layer;
@@ -112,6 +115,13 @@ export class LayerStack extends EventTarget {
   /** Gives a layer a surface for secret ink. */
   addSecret(layer = this.active) {
     layer.secret ??= createSurface(this.#size);
+  }
+
+  /** Remembers what lies loose on the active layer, so that it's saved too. */
+  setLoose(stroke) {
+    if (stroke === this.loose) return;
+    this.loose = stroke;
+    this.dispatchEvent(new Event('loose'));
   }
 
   /** Call this after painting. Without the `mark` that was painted, the whole layer is redrawn. */

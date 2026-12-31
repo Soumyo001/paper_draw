@@ -69,6 +69,14 @@
       <button type="button" data-color="green" aria-label="Green" title="Green"></button>
     </aside>
 
+    <aside id="scrap" class="panel scrap" aria-label="The piece you cut out">
+      <label for="turn">Turn <output id="turn-value" for="turn"></output></label>
+      <input id="turn" type="range" min="-180" max="180" />
+      <button id="glue" type="button" class="primary">Glue down</button>
+      <button id="glue-copy" type="button">Glue a copy</button>
+      <button id="discard-scrap" type="button">Discard</button>
+    </aside>
+
     <aside id="drawer" class="panel drawer" aria-label="Drawer">
       <ul id="things">
         <li id="add-tile"><button id="add-picture" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg> Your own</button></li>
@@ -157,6 +165,7 @@
         </svg>
       </button>
       <button type="button" data-tool="eraser" aria-label="Eraser"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 20L3.5 14.5 14 4l6.5 6.5L11 20zM8.5 9.5L15 16M9 20h11" /></svg></button>
+      <button type="button" data-tool="cut" aria-label="Scissors"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2.6" /><circle cx="18" cy="18" r="2.6" /><path d="M7.5 16L16 3M16.5 16L8 3" /></svg></button>
       <button type="button" data-instrument="ruler" aria-label="Ruler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16L16 3l5 5L8 21zM7 12l2 2M10 9l3 3M13 6l2 2" /></svg></button>
       <button type="button" data-instrument="compass" aria-label="Compass"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v3M11 8L5 21M13 8l6 13M7.5 15.5c3 1.5 6 1.5 9 0" /><circle cx="12" cy="6.5" r="1.7" /></svg></button>
     </div>
@@ -192,6 +201,7 @@
         <div><dt>Ink bottles</dt><dd>Mix your own colour, then take the pen in the inkwell</dd></div>
         <div><dt>Click the chest</dt><dd>Slip a thing under the paper and shade over it</dd></div>
         <div><dt>Ruler, compass</dt><dd>Click to lay them on the paper, drag them, and draw along them</dd></div>
+        <div><dt>Scissors</dt><dd>Draw around something to cut it out, drag it, and glue it down</dd></div>
         <div><dt>Click the eraser</dt><dd>Pick it up or put it back</dd></div>
         <div><dt>Rub fresh ink</dt><dd>Smudge it, with no tool in hand</dd></div>
         <div><dt>White pen</dt><dd>Secret ink, seen under the UV lamp</dd></div>

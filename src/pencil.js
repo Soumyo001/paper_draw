@@ -14,13 +14,17 @@ export const pencilRadius = (speed) => Math.min(Math.max(POINT + (speed - 1) * 1
 export const pencilSpeed = (radius) => (radius - POINT) / 1.2 + 1;
 
 /**
- * What a pencil stroke is recorded as: `pencil`, followed by the things under the paper, with
- * the pixels of the drawing they are centred on: `pencil:coin,612,500;leaf,1400,700`.
+ * What a pencil stroke is recorded as: `graphite`, followed by the things under the paper, with
+ * the pixels of the drawing they are centred on: `graphite:coin,612,500;leaf,1400,700`.
+ *
+ * Older strokes are recorded as `pencil`. That left nothing on what covers the paper completely,
+ * like marker or a piece that was glued on, and they must still look as they did.
  */
-export const pencilInk = (things) =>
-  ['pencil', things.map(({ name, x, y }) => `${name},${x},${y}`).join(';')].filter(Boolean).join(':');
+export const pencilInk = (things, kind = 'graphite') =>
+  [kind, things.map(({ name, x, y }) => `${name},${x},${y}`).join(';')].filter(Boolean).join(':');
 
-export const isPencil = (ink) => ink.startsWith('pencil');
+export const isGraphite = (ink) => ink.startsWith('graphite');
+export const isPencil = (ink) => ink.startsWith('pencil') || isGraphite(ink);
 
 /** The things in the ink of a pencil or crayon. */
 export function thingsIn(ink) {
@@ -107,6 +111,7 @@ export function pencilLine({ canvas, ctx }, from, to, speed, ink) {
   const { data } = image;
 
   const things = reliefsIn(ink);
+  const covers = isGraphite(ink);
   const squared = length * length || 1;
   const farthest = reach * reach;
 
@@ -134,6 +139,13 @@ export function pencilLine({ canvas, ctx }, from, to, speed, ink) {
 
       const i = (row * width + column) * 4;
       const before = data[i + 3] / 255;
+      if (covers && before > 0) {
+        // It darkens what is there already, as far as it would darken white paper.
+        for (let c = 0; c < 3; c++) {
+          const darkest = 255 - most * (255 - GRAPHITE[c]);
+          if (data[i + c] > darkest) data[i + c] = Math.max(Math.floor(data[i + c] + (darkest - data[i + c]) * share), darkest);
+        }
+      }
       if (most <= before) continue;
       const after = before + (most - before) * share;
       const fresh = (after - before) / (1 - before);

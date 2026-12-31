@@ -12,7 +12,8 @@ const surfacesOf = (layer) => (layer.secret ? [layer, layer.secret] : [layer]);
 
 /**
  * Undoes and redoes strokes, cleared layers and deleted layers, in the order in which they
- * happened. Dispatches `change` when there is something else to undo or redo.
+ * happened. Dispatches `change` when there is something else to undo or redo, and `undo` or `redo`
+ * with the `stroke`, after that has happened to one.
  *
  * Entries are one of
  *  - `{ kind: 'stroke', layer, stroke, tiles }`, with the pixels of the tiles it changed
@@ -87,6 +88,7 @@ export class History extends EventTarget {
       else if (entry.kind === 'clear') this.#swap(entry);
       else this.#bin.takeOut(entry.layer);
     });
+    this.#announce('undo', entry);
   }
 
   redo() {
@@ -98,6 +100,11 @@ export class History extends EventTarget {
       else if (entry.kind === 'clear') this.#swap(entry);
       else this.#layers.remove(entry.layer);
     });
+    this.#announce('redo', entry);
+  }
+
+  #announce(type, { stroke }) {
+    if (stroke) this.dispatchEvent(Object.assign(new Event(type), { stroke }));
   }
 
   #work(entry, change) {

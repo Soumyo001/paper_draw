@@ -23,6 +23,42 @@ function darkness({ ctx }, x, y, width, height) {
   return data.reduce((sum, value, i) => (i % 4 === 3 ? sum + value : sum), 0) / (width * height);
 }
 
+describe('graphite', () => {
+  const pixels = ({ ctx }) => ctx.getImageData(700, 500, 600, 400).data;
+  const cover = (color) => {
+    const layer = createLayer();
+    layer.ctx.fillStyle = color;
+    layer.ctx.fillRect(0, 0, 2048, 1434);
+    return layer;
+  };
+  const brightness = (layer) => pixels(layer).reduce((sum, value, i) => (i % 4 === 3 ? sum : sum + value), 0) / (600 * 400 * 3);
+
+  test('looks on blank paper as it always did', () => {
+    const [before, now] = [createLayer(), createLayer()];
+    shade(before, 'pencil:coin,1024,717');
+    shade(now, 'graphite:coin,1024,717');
+    const old = pixels(before);
+    expect(pixels(now).every((value, i) => Math.abs(value - old[i]) <= 3)).toBe(true);
+  });
+
+  test('shows on what covers the paper, unlike in older drawings', () => {
+    const [before, now] = [cover('#ff7db8'), cover('#ff7db8')];
+    const bare = brightness(now);
+    shade(before, 'pencil');
+    shade(now, 'graphite');
+    expect(brightness(before)).toBe(bare);
+    expect(brightness(now)).toBeLessThan(bare * 0.95);
+  });
+
+  test('gets no darker than on white paper, and does not lighten ink', () => {
+    const [white, black] = [cover('white'), cover('black')];
+    for (let i = 0; i < 4; i++) for (const layer of [white, black]) shade(layer, 'graphite');
+    expect(pixels(white).every((value) => value >= 52)).toBe(true);
+    expect(brightness(white)).toBeGreaterThan(130);
+    expect(brightness(black)).toBe(0);
+  });
+});
+
 describe('a pencil', () => {
   test('makes fine, dark lines slowly, and broad, light ones in a hurry', () => {
     const [slow, fast] = [createLayer(), createLayer()];
@@ -102,8 +138,10 @@ describe('a rubbing', () => {
 
 test('the ink of a pencil says what lies under the paper', () => {
   const things = [{ name: 'coin', x: 612, y: 500 }, { name: 'lace', x: 1, y: 2 }];
-  expect(pencilInk([])).toBe('pencil');
-  expect(pencilInk(things)).toBe('pencil:coin,612,500;lace,1,2');
+  expect(pencilInk([])).toBe('graphite');
+  expect(pencilInk(things)).toBe('graphite:coin,612,500;lace,1,2');
+  expect(pencilInk([], 'pencil')).toBe('pencil');
+  expect(isPencil('graphite')).toBe(true);
   expect(thingsIn(pencilInk(things))).toEqual(things);
   expect(thingsIn('pencil')).toEqual([]);
   expect(isPencil('pencil:coin,612,500')).toBe(true);
