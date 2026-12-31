@@ -1,6 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { colorOf } from '../../src/mixture.js';
-import { $, inked, openPage, pixel } from './start.js';
+import { waitFor } from '../unit/helpers.js';
+import { $, inked, openPage, pixel, setMotion } from './start.js';
 
 beforeAll(async () => {
   localStorage.clear();
@@ -57,5 +58,53 @@ describe('mixing ink', () => {
     localStorage.setItem('mixture', JSON.stringify({ drops: { red: 1 }, recent: [] }));
     window.dispatchEvent(new Event('pageshow'));
     expect(mixed()).toBe(colorOf({ red: 1 }));
+  });
+});
+
+describe('drops', () => {
+  const drops = () => [...document.querySelectorAll('.drop')];
+  beforeAll(async () => {
+    // The pictures are only loaded, and have a height, once they are on the screen.
+    $('.bench').scrollIntoView();
+    await waitFor(() => expect($('.inside').offsetHeight).toBeGreaterThan(50));
+  });
+  beforeEach(() => {
+    for (const drop of drops()) drop.remove();
+    $('#rinse').click();
+    setMotion(true);
+  });
+
+  test.each(['red', 'yellow', 'blue', 'black', 'water'])('of %s fall into the inkwell', async (name) => {
+    add(name);
+    const [drop] = drops();
+    const [fall] = drop.getAnimations();
+    fall.pause();
+    const middle = () => {
+      const { x, y, width, height } = drop.getBoundingClientRect();
+      return [x + width / 2, y + height / 2];
+    };
+    const bottle = $(`[data-ink="${name}"]`).getBoundingClientRect();
+    fall.currentTime = 0;
+    expect(middle()[0]).toBeCloseTo(bottle.x + bottle.width / 2, 0);
+    fall.currentTime = fall.effect.getTiming().duration - 1;
+    const [x, y] = middle();
+    const { left, right, top, bottom } = $('.inside').getBoundingClientRect();
+    expect(Math.abs(x - (left + right) / 2)).toBeLessThan(5);
+    expect(y).toBeGreaterThan(top);
+    expect(y).toBeLessThan(bottom);
+    fall.play();
+    await waitFor(() => expect(drops()).toHaveLength(0));
+  });
+
+  test('stop when the inkwell is full', () => {
+    add(...Array(30).fill('blue'));
+    expect(drops()).toHaveLength(24);
+  });
+
+  test('are not shown if less motion is wanted', () => {
+    setMotion(false);
+    add('red');
+    expect(drops()).toHaveLength(0);
+    expect(saved()).toEqual({ red: 1 });
   });
 });

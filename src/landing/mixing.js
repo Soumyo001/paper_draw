@@ -4,9 +4,13 @@ import { penFish } from './pictures.js';
 
 /** Clean water still has to be seen in the inkwell. */
 const WATER = '#d4e6ea';
+/** How long a drop is in the air. The ink in the well rises when it lands; see its transition. */
+const FALL_MILLISECONDS = 420;
 
 /** The inkwell, which is the one on the visitor's desk, and a fish drawn with what is in it. */
-export function setupMixing(section) {
+export function setupMixing(section, { animate }) {
+  const bench = section.querySelector('.bench');
+  const inside = section.querySelector('.inside');
   const bottles = [...section.querySelectorAll('[data-ink]')];
   const rinse = section.querySelector('#rinse');
   const amounts = section.querySelector('#amounts');
@@ -28,9 +32,25 @@ export function setupMixing(section) {
     if (color) drawStrokes(ctx, fish.map((stroke) => ({ ...stroke, color: stroke.color === INKS.black ? INKS.black : color })));
   }
 
+  /** Lets a drop fall from a bottle into the inkwell, wherever they are on this screen. */
+  function drip(bottle) {
+    const origin = bench.getBoundingClientRect();
+    const from = bottle.querySelector('img').getBoundingClientRect();
+    const to = inside.getBoundingClientRect();
+    const [x0, y0] = [from.x + from.width / 2 - origin.x, from.bottom - origin.y];
+    const [x1, y1] = [to.x + to.width / 2 - origin.x, to.y + to.height * 0.6 - origin.y];
+
+    const drop = Object.assign(document.createElement('i'), { className: 'drop' });
+    drop.style.background = colorOf({ [bottle.dataset.ink]: 1 }) ?? WATER;
+    drop.style.offsetPath = `path("M${x0} ${y0} Q${x1} ${y0} ${x1} ${y1}")`;
+    bench.append(drop);
+    const fall = drop.animate({ offsetDistance: ['0%', '100%'] }, { duration: FALL_MILLISECONDS, easing: 'ease-in' });
+    fall.onfinish = () => drop.remove();
+  }
+
   for (const bottle of bottles) {
-    bottle.style.setProperty('--ink', colorOf({ [bottle.dataset.ink]: 1 }) ?? WATER);
     bottle.addEventListener('click', () => {
+      if (animate.matches) drip(bottle);
       mixture.add(bottle.dataset.ink);
       render();
     });

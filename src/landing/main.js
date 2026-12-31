@@ -27,7 +27,7 @@ for (const canvas of document.querySelectorAll('[data-mark]')) {
 for (const canvas of document.querySelectorAll('[data-picture]')) {
   whenNear(canvas, () => drawStrokes(contextOf(canvas, 400), PICTURES[canvas.dataset.picture]()));
 }
-setupMixing($('#mixing'));
+setupMixing($('#mixing'), { animate });
 setupRubbing($('#rubbing'), { animate });
 setupTorch($('#dark'), { animate });
 setupPile($('#layers'));
