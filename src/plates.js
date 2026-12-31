@@ -34,7 +34,8 @@ export async function addPlate(plate) {
   return name;
 }
 
-async function load(file) {
+/** Opens a picture that someone has chosen. */
+export async function loadPicture(file) {
   const image = new Image();
   image.src = URL.createObjectURL(file);
   try {
@@ -126,7 +127,7 @@ function bringOut({ width, height, heights }) {
 
 /** Makes a plate of a picture. What is dark in a photo, or stands out in a drawing, gets dark in a rubbing. */
 export async function carve(file) {
-  const image = await load(file);
+  const image = await loadPicture(file);
   const drawing = measure(image, DRAWING_SIDE);
   const background = findBackground(drawing);
   const photo = background === null;

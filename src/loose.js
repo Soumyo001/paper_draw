@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { paintMark } from './brush.js';
 import { say } from './message.js';
 import { pointToUv, RESOLUTION, SHEET, uvToPoint } from './paper.js';
+import { largestPrint, printPhoto, USUAL_SIZE } from './print.js';
 import { boundsOf, cutInk, cutOut, outlineOf, scrapInk, scrapNamed } from './scrap.js';
 
 const UNIT = SHEET.width / RESOLUTION.width;
@@ -11,19 +12,24 @@ const HEIGHT = { lying: 0.035, held: 0.16 };
 /** The line that the scissors follow has room for this many points. */
 const MAX_POINTS = 4000;
 
+/** Keeps the middle of a piece on the sheet. */
+const onSheet = (value, length) => THREE.MathUtils.clamp(value, -length / 2, length / 2);
 const clamp = (value) => Math.min(Math.max(value, 0), 1);
 const toPixels = ({ x, y }) => [x * RESOLUTION.width, (1 - y) * RESOLUTION.height];
 const toUv = ([x, y]) => new THREE.Vector2(clamp(x / RESOLUTION.width), clamp(1 - y / RESOLUTION.height));
 
 /**
- * The piece of paper that was cut out last. It lies on top of whichever sheet is shown, where it can
+ * The piece of paper that was cut out last, or a photo. It lies on top of whichever sheet is shown, where it can
  * be dragged and turned, until it's glued down. Dispatches `change` when there is one, or none anymore.
  */
 export class LoosePiece extends EventTarget {
   #layers;
   #history;
   #paper;
-  /** `{ name, x, z, angle, cut }`, with the angle in degrees and the stroke that made the hole. */
+  /**
+   * `{ name, x, z, angle, cut }`, with the angle in degrees and the stroke that made the hole. A photo
+   * has no `cut`, but the `photo` itself and its `size` in centimetres, to print it again.
+   */
   #piece = null;
   #mesh = null;
   #grip = null;
@@ -107,6 +113,32 @@ export class LoosePiece extends EventTarget {
     this.#cuts.set(cut, piece);
     this.#set(piece);
     return true;
+  }
+
+  /** Lays a photo on the paper, as a print. What is still loose stays where it lies. */
+  async layPhoto(photo, { x, z, angle }) {
+    const size = Math.min(USUAL_SIZE, largestPrint(photo));
+    const name = await printPhoto(photo, size);
+    this.glue();
+    this.#set({ name, x: onSheet(x, SHEET.width), z: onSheet(z, SHEET.height), angle, cut: null, photo, size });
+  }
+
+  /** The size of a photo, and how large it can be, in centimetres. Null for other pieces. */
+  get size() {
+    const { photo, size } = this.#piece;
+    return photo ? { now: size, largest: largestPrint(photo) } : null;
+  }
+
+  /** Shows a photo in another size, until `print` makes it so. */
+  resize(size) {
+    this.#mesh.scale.setScalar(size / this.#piece.size);
+  }
+
+  async print(size) {
+    const piece = this.#piece;
+    const name = await printPhoto(piece.photo, size);
+    // It may have been glued down in the meantime.
+    if (this.#piece === piece) this.#set({ ...piece, name, size });
   }
 
   /** Paints a stroke of a single mark that covers an area in pixels, and remembers it. */
@@ -220,13 +252,15 @@ export class LoosePiece extends EventTarget {
   }
 
   drag({ x, z }) {
-    const limit = (value, length) => THREE.MathUtils.clamp(value, -length / 2, length / 2);
-    this.#piece.x = limit(x - this.#grip.x, SHEET.width);
-    this.#piece.z = limit(z - this.#grip.z, SHEET.height);
+    // It may have been glued down under the hand.
+    if (!this.#piece) return;
+    this.#piece.x = onSheet(x - this.#grip.x, SHEET.width);
+    this.#piece.z = onSheet(z - this.#grip.z, SHEET.height);
     this.#pose();
   }
 
   drop() {
+    if (!this.#piece) return;
     this.#lift(false);
     this.#remember();
   }
@@ -247,7 +281,7 @@ export class LoosePiece extends EventTarget {
 
   /** Clicking the glue stick. */
   useGlue() {
-    if (!this.glue()) say('Glue: cut something out with the scissors first.');
+    if (!this.glue()) say('Glue: cut something out with the scissors first, or lay down a photo.');
   }
 }
 

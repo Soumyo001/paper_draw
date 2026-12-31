@@ -73,7 +73,8 @@ export function onScreen(point) {
 export const onPaper = (x, y) => onScreen(uvToPoint(uv(x, y)).toArray());
 export const BESIDE_PAPER = onScreen([6, 0, -1]);
 export const BIN = onScreen([-6.35, 0, 2.2]);
-export const CHEST = onScreen([-3.7, 0.3, 4.75]);
+/** Its front, as photos lie on top. */
+export const CHEST = onScreen([-3.52, 0.2, 5.33]);
 export const ERASER_TRAY = onScreen([-6, 0, -3]);
 
 let clock = 1000;

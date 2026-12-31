@@ -18,6 +18,7 @@ import { Collection } from './plates.js';
 import { setupMenu } from './menu.js';
 import { Replay } from './replay.js';
 import { Sound } from './sound.js';
+import { enablePhotos, Photos } from './photos.js';
 import { PaperPlane } from './plane.js';
 import { receivePlane } from './receive.js';
 import { Ruler } from './ruler.js';
@@ -54,11 +55,12 @@ try {
   const bin = new Bin(layers, paper);
   const history = new History(layers, bin);
   const loose = new LoosePiece(layers, history, paper);
+  const photos = new Photos(() => document.querySelector('#photo-file').click());
   const plane = new PaperPlane(paper);
   const light = new Light(stage);
   const sound = new Sound();
   const title = new FloatingTitle(assets.font);
-  stage.scene.add(createDesk(assets.desk), paper.group, toolbox.group, shelf.group, drawer.group, instruments.group, loose.group, bin.group, light.group, plane.group, title.mesh);
+  stage.scene.add(createDesk(assets.desk), paper.group, toolbox.group, shelf.group, drawer.group, photos.group, instruments.group, loose.group, bin.group, light.group, plane.group, title.mesh);
 
   function updateScene() {
     // It isn't part of any page.
@@ -80,7 +82,7 @@ try {
   }
 
   setupUI({ canvas, layers, paper, toolbox, mixture, shelf, drawer, instruments, loose, collection, bin, flipbook, replay, light, sound, plane, history, storage, drawReplayFrame });
-  const { reading } = enableDrawing({
+  const { reading, pointAt } = enableDrawing({
     canvas,
     camera: stage.camera,
     paper,
@@ -88,6 +90,7 @@ try {
     toolbox,
     shelf,
     drawer,
+    photos,
     instruments,
     loose,
     bin,
@@ -98,6 +101,7 @@ try {
     history,
     turnWithOneFinger: stage.turnWithOneFinger,
   });
+  enablePhotos({ loose, replay, pointAt });
   setupHints({
     canvas,
     camera: stage.camera,
@@ -111,6 +115,7 @@ try {
       ...drawer.things,
       ...instruments.things,
       ...loose.things,
+      ...photos.things,
       {
         object: bin.group,
         text: () => (bin.newest ? `Bin: click to take back “${bin.newest.name}”` : 'Bin: layers you delete land here'),

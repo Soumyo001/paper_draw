@@ -50,7 +50,7 @@ function splitPath(path) {
 }
 
 /** Turns pointer input on the canvas into tool changes and strokes on the paper. */
-export function enableDrawing({ canvas, camera, paper, layers, toolbox, shelf, drawer, instruments, loose, bin, light, flipbook, replay, sound, history, turnWithOneFinger }) {
+export function enableDrawing({ canvas, camera, paper, layers, toolbox, shelf, drawer, photos, instruments, loose, bin, light, flipbook, replay, sound, history, turnWithOneFinger }) {
   const raycaster = new Raycaster();
   const pointer = new Vector2();
   /** The stroke in progress: `uv` is null while the pointer is off the paper. */
@@ -65,7 +65,7 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, shelf, d
   let tap = null;
 
   /** Clicks what the ray hits, if that's possible. Returns whether it was. */
-  const clickThing = () => [drawer, toolbox, shelf, bin, light, instruments].some((thing) => thing.handleClick(raycaster));
+  const clickThing = () => [photos, drawer, toolbox, shelf, bin, light, instruments].some((thing) => thing.handleClick(raycaster));
 
   function aim({ clientX, clientY }) {
     pointer.set((clientX / window.innerWidth) * 2 - 1, 1 - (clientY / window.innerHeight) * 2);
@@ -372,5 +372,12 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, shelf, d
   });
 
   /** What can be read while something is dragged, or followed. */
-  return { reading: () => (grip ? grip.thing.reading : stroke?.guide?.reading) ?? null };
+  const reading = () => (grip ? grip.thing.reading : stroke?.guide?.reading) ?? null;
+
+  /** Where on the paper something is that isn't a pointer, like a file that is dropped. */
+  function pointAt(event) {
+    aim(event);
+    return meetLevel();
+  }
+  return { reading, pointAt };
 }

@@ -32,6 +32,11 @@ async function cut(path = AROUND, options) {
   await nextFrame();
   await nextFrame();
 }
+/** Gluing waits for a photo to be printed, even if there is none. */
+async function press(button) {
+  $(button).click();
+  await wait(0);
+}
 const GLUE_STICK = onScreen([-1.55, 0.25, 5.2]);
 
 describe('the scissors', () => {
@@ -45,7 +50,7 @@ describe('the scissors', () => {
     expect(layer().wet.some(({ mark }) => mark.to.x > 0.42 && mark.to.x < 0.58)).toBe(false);
 
     drag([[0.5, 0.45], [0.6, 0.6], [0.7, 0.75]]);
-    $('#glue').click();
+    await press('#glue');
     expect(panel()).toBe(false);
     expect(kinds()).toEqual(['red', 'cut', 'scrap']);
     expect(isRed(inkAt(0.7, 0.8))).toBe(true);
@@ -74,7 +79,7 @@ describe('the scissors', () => {
     expect($('#hint').textContent).toContain('Loose piece');
     drag([[0.5, 0.5], [0.6, 0.6]]);
     expect(kinds()).toEqual(['red', 'cut']);
-    $('#glue').click();
+    await press('#glue');
     expect(isRed(inkAt(0.6, 0.6))).toBe(true);
   });
 
@@ -82,7 +87,7 @@ describe('the scissors', () => {
     take('cut');
     drag(AROUND);
     await waitFor(() => expect(panel()).toBe(true));
-    $('#glue').click();
+    await press('#glue');
     const [before] = inkAt(0.5, 0.5);
     take('pencil');
     for (let i = 0; i < 6; i++) drag([[0.45, 0.49 + i * 0.004], [0.55, 0.49 + i * 0.004]]);
@@ -146,10 +151,10 @@ describe('a loose piece', () => {
 
   test('can be copied onto other sheets', async () => {
     await cut();
-    $('#glue-copy').click();
+    await press('#glue-copy');
     expect(panel()).toBe(true);
     app.LayerStack.add();
-    $('#glue-copy').click();
+    await press('#glue-copy');
     expect(kinds()).toEqual(['scrap']);
     expect(isRed(inkAt(0.5, 0.5))).toBe(true);
     $('#discard-scrap').click();
@@ -167,7 +172,7 @@ describe('a loose piece', () => {
   test('comes and goes with undo and redo', async () => {
     await cut();
     const { undo, redo } = { undo: () => app.History.undo(), redo: () => app.History.redo() };
-    $('#glue').click();
+    await press('#glue');
     undo();
     expect(panel()).toBe(true);
     undo();
@@ -181,7 +186,7 @@ describe('a loose piece', () => {
     expect(isRed(inkAt(0.5, 0.5))).toBe(true);
     // While something else is loose, that stays.
     undo();
-    $('#glue-copy').click();
+    await press('#glue-copy');
     undo();
     expect(panel()).toBe(true);
   });
@@ -220,7 +225,7 @@ test('pieces can be sent, with their secret ink', async () => {
   take('secret');
   drag(line());
   await cut();
-  $('#glue').click();
+  await press('#glue');
   const { link } = await sendPlane(layer());
   const { strokes: sent } = await openPlane(`#${link}`);
   expect(sent.map(({ tool }) => tool.split(':')[0])).toEqual(['secret', 'red', 'cut', 'scrap']);
