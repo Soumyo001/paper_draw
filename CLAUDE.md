@@ -12,6 +12,8 @@ There are two pages: the landing page at `/` (`index.html`, `src/landing/`) and 
 **What both pages share** exists once, so they can't drift apart:
 
 - `intro.html` is the title and tagline, put into both pages at `<!-- intro -->` by `vite.config.js`.
+- `preview.html` is what messengers show for a link, put in at `<!-- preview -->`. Its picture is `public/preview.jpg`,
+  a screenshot of the landing page's desk without its buttons, 1200 by 630 pixels.
 - `shared.css` has the colours, fonts, the title's look and the Start button.
 - `daylight.js` has the light at every hour. It also keeps the light that was chosen on either page in
   `sessionStorage`, so the desk looks the same on both, until the tab is closed.
