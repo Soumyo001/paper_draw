@@ -1,4 +1,5 @@
 import { findReply } from './post.js';
+import { findNewer } from './update.js';
 
 /*
  * Remembers the planes that were sent from this browser, and looks for replies to them. Nobody
@@ -56,7 +57,10 @@ export function expectReply(key, saved) {
   write([{ key, since: Date.now(), checked: Date.now(), seen: 0, desk: DESK, saved }, ...read()]);
 }
 
-/** Fetches the replies that haven't landed yet, one by one. Each counts as landed when the next one is asked for. */
+/**
+ * Fetches the replies that haven't landed yet, one by one. Each counts as landed when the next one is
+ * asked for. One without `strokes` can only be read by a newer version of the app, and is the last.
+ */
 export async function* replies(saved, patience = PATIENCE) {
   const isDue = ({ since, checked }) => Date.now() - checked >= Math.min((checked - since) * patience, MAX_PAUSE);
   const due = read().filter(isDue);
@@ -78,6 +82,10 @@ export async function* replies(saved, patience = PATIENCE) {
         return;
       }
       if (!reply) break;
+      if (!reply.strokes && (await findNewer())) {
+        yield reply;
+        return;
+      }
       if (reply.strokes && !isOwn(reply)) yield reply;
       update(key, { seen: number });
     }
