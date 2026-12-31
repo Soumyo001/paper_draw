@@ -145,7 +145,51 @@ const LINE = [0, 1, 2];
 /** A pencil's line over the first picture of its own, which has the number 1000. */
 const OWN = [8, 1, 232, 7, 5, 5, 1, 2];
 
+/** A cut around three corners, and a piece with the number 0, turned by 1 degree. */
+const CUT = [10, 3, 1, 1, 90, 1, 90, 90, 1, 2];
+const GLUE = [11, 0, 5, 5, 10, 1, 2];
+const number = (value) => (value > 127 ? [(value & 127) | 128, value >> 7] : [value]);
+/** A block with one piece of 60 by 60 pixels. */
+async function piece({ width = 60, corners = [0, 0, 60, 0, 60, 60], secret = [] } = {}) {
+  const canvas = Object.assign(document.createElement('canvas'), { width: 60, height: 60 });
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg'));
+  const image = [...new Uint8Array(await blob.arrayBuffer())];
+  return [1, ...number(width), 60, corners.length / 2, ...corners, ...number(image.length), ...image, secret.length, ...secret];
+}
+/** As `forge`, for a block that is longer than 127 bytes. */
+async function forgeScrap(shape, block) {
+  const blocks = [NAME, shape, [2, 20], [2, 20], [0, 0], [0], block];
+  return compress(new Uint8Array(blocks.flatMap((each) => [...number(each.length), ...each])));
+}
+
 describe('a link from a stranger', () => {
+  test('may have pieces that were cut out', async () => {
+    const { strokes } = await unpack(await forgeScrap(GLUE, await piece()));
+    expect(strokes[0].tool).toMatch(/^scrap:[0-9a-f]{16},5,5,10$/);
+    expect(strokes[0].marks).toHaveLength(1);
+    const cut = await unpack(await forge(NAME, CUT, [2, 20], [2, 20], [0, 0]));
+    expect(cut.strokes[0].tool).toBe('cut:1,1;90,1;90,90');
+  });
+
+  test.each([
+    ['is missing', async () => forge(NAME, GLUE, [2, 20], [2, 20], [0, 0])],
+    ['lies beside the paper', async () => forgeScrap([11, 0, 255, 127, 5, 10, 1, 2], await piece())],
+    ['is turned too far', async () => forgeScrap([11, 0, 5, 5, 144, 28, 1, 2], await piece())],
+    ['says a wrong size', async () => forgeScrap(GLUE, await piece({ width: 50, corners: [0, 0, 50, 0, 50, 50] }))],
+    ['is larger than the paper', async () => forgeScrap(GLUE, await piece({ width: 3000 }))],
+    ['has an outline beyond its size', async () => forgeScrap(GLUE, await piece({ corners: [0, 0, 61, 0, 60, 60] }))],
+    ['has no outline', async () => forgeScrap(GLUE, await piece({ corners: [0, 0, 1, 1] }))],
+    ['has no real picture of secret ink', async () => forgeScrap(GLUE, await piece({ secret: [1, 2, 3] }))],
+    ['is one of too many', async () => forgeScrap(GLUE, [61])],
+    ['is glued down endlessly', async () => {
+      const [lines, zeros] = [Array(1001).fill([1, 2]).flat(), Array(2002).fill(0)];
+      const blocks = [NAME, [11, 0, 5, 5, 10, ...number(1001), ...lines], Array(1001).fill([2, 20]).flat(), Array(1001).fill([2, 20]).flat(), zeros, [0], await piece()];
+      return compress(new Uint8Array(blocks.flatMap((each) => [...number(each.length), ...each])));
+    }],
+  ])('is refused if a piece %s', async (_, link) => {
+    await expect(unpack(await link())).rejects.toThrow();
+  });
+
   test('may have a picture of its own', async () => {
     const { strokes } = await unpack(await forge(NAME, OWN, [2, 20], [2, 20], [0, 0], [1, 0, 1, 1, 1, 9]));
     expect(strokes[0].tool).toMatch(/^pencil:own-[0-9a-f]{16},5,5$/);

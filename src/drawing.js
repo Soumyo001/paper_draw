@@ -47,13 +47,17 @@ function splitPath(path) {
 }
 
 /** Turns pointer input on the canvas into tool changes and strokes on the paper. */
-export function enableDrawing({ canvas, camera, paper, layers, toolbox, shelf, drawer, instruments, bin, light, flipbook, replay, sound, history, turnWithOneFinger }) {
+export function enableDrawing({ canvas, camera, paper, layers, toolbox, shelf, drawer, instruments, loose, bin, light, flipbook, replay, sound, history, turnWithOneFinger }) {
   const raycaster = new Raycaster();
   const pointer = new Vector2();
   /** The stroke in progress: `uv` is null while the pointer is off the paper. */
   let stroke = null;
-  /** Where the ruler or the compass was taken, and whether it has moved since. */
+  /** What can be dragged about on the paper, from top to bottom. */
+  const movables = [instruments, loose];
+  /** Which of them was taken, where, and whether it has moved since. */
   let grip = null;
+  /** Where the scissors have been so far, as UVs, while they cut. */
+  let snip = null;
   /** Where a finger touched the desk, until it's clear whether that was a tap. */
   let tap = null;
 
@@ -70,6 +74,8 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, shelf, d
     return raycaster.intersectObject(paper.mesh)[0];
   }
 
+  const findGrip = (point) => movables.find((movable) => movable.findGrip(raycaster, canFollow(), point));
+
   /** Where the ray meets the paper, or would if it were larger. Null if it points at the sky. */
   const meetLevel = () => raycaster.ray.intersectPlane(LEVEL, new Vector3());
 
@@ -82,7 +88,7 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, shelf, d
   }
 
   /** Whether the tool in hand leaves something on the paper, so the ruler and the compass can lead it. */
-  const canFollow = () => Boolean(toolbox.active) && !toolbox.holdsThing && toolbox.active !== toolbox.lamp;
+  const canFollow = () => Boolean(toolbox.active) && !toolbox.holdsThing && ![toolbox.lamp, toolbox.scissors].includes(toolbox.active);
 
   /** Follows the pointer through a list of UVs, ending at a point in the scene. */
   function draw(path, point, seconds) {
@@ -172,7 +178,7 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, shelf, d
     // Fingers don't hover, and dragging with another button moves the camera.
     let hit = tool && event.pointerType !== 'touch' && event.buttons === 0 && hitPaper(event);
     // What it's over can be dragged instead.
-    if (hit && instruments.findGrip(raycaster, canFollow(), hit.point)) hit = null;
+    if (hit && findGrip(hit.point)) hit = null;
     if (hit) {
       const guide = canFollow() && instruments.guideAt(hit.point, reachOf(tool));
       tool.hover(guide ? guide.project(hit.point) : hit.point);
@@ -180,10 +186,21 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, shelf, d
     canvas.style.cursor = hit ? 'none' : '';
   }
 
-  /** Lets go of the ruler or the compass. */
+  /** Lets go of what is dragged. */
   function letGo(wasClick) {
-    if (grip) instruments.drop(wasClick);
+    grip?.thing.drop(wasClick);
     grip = null;
+  }
+
+  /** Ends a cut. Unless it was given up, what the scissors went around comes loose. */
+  async function finishCut(path) {
+    snip = null;
+    toolbox.scissors.release();
+    if (!path) return loose.showCut([]);
+    if (!(await loose.cut(path))) return say('Draw all the way around what you want to cut out.');
+    // Now both hands are needed for the piece.
+    if (toolbox.active === toolbox.scissors) toolbox.putAway();
+    say('Drag the piece where you want it, on this sheet or another, and glue it down.');
   }
 
   toolbox.addEventListener('change', () => (canvas.style.cursor = ''));
@@ -196,8 +213,7 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, shelf, d
       if (!event.isPrimary || event.pointerType !== 'touch') return;
       const hit = hitPaper(event);
       const point = meetLevel();
-      const held = point && instruments.findGrip(raycaster, canFollow(), point);
-      if (held) return turnWithOneFinger(false);
+      if (point && findGrip(point)) return turnWithOneFinger(false);
       const busy = toolbox.active || layers.active.wet.length > 0 || (hit && toolbox.thingUnder(hit.uv));
       turnWithOneFinger(!busy || !hit);
     },
@@ -209,6 +225,7 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, shelf, d
     if (!event.isPrimary) {
       tap = null;
       letGo(false);
+      if (snip) finishCut(null);
       return endStroke();
     }
     if (event.button !== 0) return;
@@ -217,8 +234,9 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, shelf, d
 
     const hit = hitPaper(event);
     const level = meetLevel();
-    if (level && instruments.grab(raycaster, canFollow(), level)) {
-      grip = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
+    const thing = level && movables.find((movable) => movable.grab(raycaster, canFollow(), level));
+    if (thing) {
+      grip = { thing, pointerId: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
       canvas.setPointerCapture(event.pointerId);
       return;
     }
@@ -236,6 +254,12 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, shelf, d
       if (thing) return toolbox.take(thing);
       // A finger does nothing to dry ink.
       if (layer.wet.length === 0) return;
+    }
+    if (tool === toolbox.scissors) {
+      flipbook.pause();
+      canvas.setPointerCapture(event.pointerId);
+      snip = { pointerId: event.pointerId, path: [hit.uv], time: event.timeStamp };
+      return tool.press(hit.point);
     }
     const { ink } = tool;
     if (ink === null) return say('The inkwell is empty. Click a bottle to add a drop.');
@@ -267,7 +291,19 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, shelf, d
       grip.moved ||= Math.hypot(event.clientX - grip.x, event.clientY - grip.y) > CLICK_DISTANCE;
       aim(event);
       const point = grip.moved && meetLevel();
-      if (point) instruments.drag(point);
+      if (point) grip.thing.drag(point);
+      return;
+    }
+    if (snip) {
+      if (event.pointerId !== snip.pointerId) return;
+      const seconds = Math.max((event.timeStamp - snip.time) / 1000, MIN_SECONDS);
+      snip.time = event.timeStamp;
+      const between = (event.getCoalescedEvents?.() ?? []).slice(0, -1);
+      const hits = [...between, event].map(hitPaper).filter(Boolean);
+      if (hits.length === 0) return;
+      snip.path.push(...hits.map(({ uv }) => uv));
+      sound.rub('cut', toolbox.scissors.move(hits.at(-1).point, seconds));
+      loose.showCut(snip.path);
       return;
     }
     if (!stroke) return hover(event);
@@ -311,6 +347,7 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, shelf, d
     }
     tap = null;
     if (event.pointerId === grip?.pointerId) return letGo(!grip.moved);
+    if (event.pointerId === snip?.pointerId) return finishCut(snip.path);
     if (event.pointerId !== stroke?.pointerId) return;
     // A quick flick can be over before its first moves were drawn.
     const { held, uv } = stroke;
@@ -321,9 +358,10 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, shelf, d
   canvas.addEventListener('pointercancel', () => {
     tap = null;
     letGo(false);
+    if (snip) finishCut(null);
     endStroke();
   });
 
   /** What can be read while something is dragged, or followed. */
-  return { reading: () => (grip ? instruments.reading : stroke?.guide?.reading) ?? null };
+  return { reading: () => (grip ? grip.thing.reading : stroke?.guide?.reading) ?? null };
 }

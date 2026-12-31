@@ -4,6 +4,7 @@ import { DESK_Y } from './desk.js';
 import { Lamp } from './lamp.js';
 import { PALETTE, paintInk, partsOf } from './paint.js';
 import { pencilInk } from './pencil.js';
+import { GlueStick, Scissors } from './scissors.js';
 import { createBrush, createCrayon, createCup, createMarker, LENGTHS } from './supplies.js';
 import { Thing } from './things.js';
 
@@ -342,7 +343,7 @@ class Finger {
 
 /**
  * The pens, their holder and the eraser, plus which of them is in hand.
- * Dispatches `change` when a tool is picked up or put back.
+ * Dispatches `change` when a tool is picked up or put back, and `glue` when the glue stick is clicked.
  */
 export class Toolbox extends EventTarget {
   #pens;
@@ -356,7 +357,9 @@ export class Toolbox extends EventTarget {
   #things = [];
   #tools;
   #poses = '';
+  #glueStick = new GlueStick();
 
+  scissors = new Scissors();
   group = new THREE.Group();
   /** The pen, eraser or lamp in hand, if any. */
   active = null;
@@ -386,7 +389,7 @@ export class Toolbox extends EventTarget {
     this.#well = well;
     this.mixingPen = new MixingPen(pen, mixture, PEN_IN_WELL.clone().add(well.position));
     const supplies = SUPPLIES.map((supply) => new ArtSupply(supply, () => this.under));
-    this.#tools = [...this.#pens, ...supplies, this.mixingPen, this.#eraser, this.lamp];
+    this.#tools = [...this.#pens, ...supplies, this.mixingPen, this.#eraser, this.lamp, this.scissors, this.#glueStick];
 
     this.group.add(holder, ...this.#tools.map(({ mesh }) => mesh), this.#tray, this.#lampTray, this.#cup, well);
     this.group.traverse((child) => {
@@ -418,7 +421,8 @@ export class Toolbox extends EventTarget {
     if (target === this.#holder && !holdsPen) target = targets.find((object) => object !== this.#holder);
     if (!target) return false;
 
-    if (target === this.#holder) this.putAway();
+    if (target === this.#glueStick.mesh) this.dispatchEvent(new Event('glue'));
+    else if (target === this.#holder) this.putAway();
     else if (target === this.#cup) this.active instanceof ArtSupply ? this.putAway() : this.take(this.toolNamed('brush'));
     else if (target === this.#tray) this.take(this.#eraser);
     else if (target === this.#lampTray) this.take(this.lamp);
@@ -469,6 +473,11 @@ export class Toolbox extends EventTarget {
       },
       { object: this.#tray, text: () => `Eraser: ${takeOrPutBack(this.#eraser)}` },
       { object: this.#well, text: () => `Inkwell with its own pen: ${takeOrPutBack(this.mixingPen)}` },
+      { object: this.#glueStick.mesh, text: () => 'Glue stick: click to glue down what you cut out' },
+      {
+        isHit: (raycaster) => this.active !== this.scissors && raycaster.intersectObject(this.scissors.mesh).length > 0,
+        text: () => 'Scissors: click to pick them up, then draw around what you want to cut out',
+      },
       { object: this.#lampTray, text: () => `UV lamp, shows secret ink: ${takeOrPutBack(this.lamp)}` },
     ];
   }

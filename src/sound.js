@@ -6,6 +6,7 @@ const RUBBING = {
   pencil: { frequency: 2300, sharpness: 0.5, volume: 0.09 },
   crayon: { frequency: 1300, sharpness: 0.4, volume: 0.1 },
   marker: { frequency: 5200, sharpness: 1.6, volume: 0.05 },
+  cut: { frequency: 4200, sharpness: 2.2, volume: 0.07 },
   brush: { frequency: 700, sharpness: 0.35, volume: 0.07 },
   eraser: { frequency: 900, sharpness: 0.6, volume: 0.1 },
   finger: { frequency: 480, sharpness: 0.5, volume: 0.07 },

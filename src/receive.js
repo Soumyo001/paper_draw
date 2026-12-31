@@ -2,6 +2,7 @@ import { LONG_PATIENCE, replies } from './mailbox.js';
 import { say } from './message.js';
 import { isPlane, openPlane, Unreachable } from './post.js';
 import { repaintInBackground } from './repaint.js';
+import { usesSecret } from './scrap.js';
 
 const MESSAGE_SECONDS = 7;
 /** How often an open desk considers asking for replies, and how long a hand rests before one lands. */
@@ -38,7 +39,7 @@ export function receivePlane({ menu, layers, replay, plane, sound, storage }) {
   function unfold({ name, strokes, key }) {
     const layer = layers.create(name);
     Object.assign(layer, { strokes, origin: key });
-    if (strokes.some(({ tool }) => tool === 'secret')) layers.addSecret(layer);
+    if (strokes.some(({ tool }) => usesSecret(tool))) layers.addSecret(layer);
     return { layer, painted: repaintInBackground(layer) };
   }
 

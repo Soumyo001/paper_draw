@@ -77,7 +77,7 @@ test('labels say what a click does', async () => {
   toolbox.take(toolbox.toolNamed('blue'));
   expect(labels()[0]).toContain('put yours back');
   toolbox.take(toolbox.lamp);
-  expect(labels()[4]).toContain('put it back');
+  expect(labels()[6]).toContain('put it back');
 });
 
 describe('a pen', () => {

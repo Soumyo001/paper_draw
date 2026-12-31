@@ -15,6 +15,8 @@ const MAX_REPLIES = 20;
 /** Browsers refuse links that are much longer than this. */
 const MAX_LINK = 60_000;
 const PATIENCE = 20_000;
+/** The store takes a bit more than this; see `api/planes.js`. */
+const MAX_BYTES = 990_000;
 
 const IV_LENGTH = 12;
 /** Version 2 always starts with zeros, as every key is used for a single drawing. */
@@ -77,6 +79,7 @@ async function fetchDrawing(id) {
 export async function sendPlane(layer, replyTo) {
   const bytes = await packBytes(layer);
   try {
+    if (bytes.length > MAX_BYTES) throw new Error('Too large');
     // Whoever gets the link must be able to open it.
     await unpackBytes(bytes);
   } catch (error) {

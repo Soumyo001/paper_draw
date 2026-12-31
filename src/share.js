@@ -5,17 +5,24 @@ import { eraserPressure, eraserSpeed, inkRadius, inkSpeed } from './pressure.js'
 import { RESOLUTION } from './paper.js';
 import { addPlate, isPlate, MAX_LEVEL, MAX_PLATES, MAX_SIDE, plateNamed } from './plates.js';
 import { THINGS } from './relief.js';
+import { addScrap, cornersOf, cutInk, isCut, isScrap, MAX_CORNERS, MAX_SCRAPS, placeOf, scrapInk, scrapNamed, scrapsIn } from './scrap.js';
 
 /** Links start with this. The number is the version of the format. */
 const PREFIX = 'plane=1.';
 /** The position in this list is what links contain, so only ever add to its end. */
-const TOOLS = ['red', 'green', 'blue', 'black', 'secret', 'eraser', 'finger', 'mixed', 'pencil', 'paint'];
+const TOOLS = ['red', 'green', 'blue', 'black', 'secret', 'eraser', 'finger', 'mixed', 'pencil', 'paint', 'cut', 'scrap'];
 /** Mixed ink is followed by its red, green and blue, each from 0 to 255. */
 const MIXED = TOOLS.indexOf('mixed');
 /** The pencil is followed by the number of things under the paper, and the index, x and y of each. */
 const PENCIL = TOOLS.indexOf('pencil');
 /** The art supplies are followed by their index, their colour as with mixed ink, and what follows a pencil. */
 const PAINT = TOOLS.indexOf('paint');
+/** A cut is followed by the number of its corners, and the x and y of each. */
+const CUT = TOOLS.indexOf('cut');
+/** A piece that was glued down is followed by its number, its middle and its angle. Its picture is in a block of its own. */
+const SCRAP = TOOLS.indexOf('scrap');
+/** Painting these takes much longer than other marks. */
+const MAX_SINGLE_MARKS = 1000;
 const THING_NAMES = Object.keys(THINGS);
 /** Things from here on are people's own pictures, which follow in a block of their own. */
 const FIRST_PLATE = 1000;
@@ -34,7 +41,9 @@ const MAX_BYTES = 2_000_000;
 const MAX_MARKS = 150_000;
 const MAX_NAME_LENGTH = 60;
 
-const isInk = (tool) => tool !== 'eraser' && tool !== 'finger';
+/** Tools whose strokes are a single mark. */
+const isSingle = (tool) => isCut(tool) || isScrap(tool);
+const isInk = (tool) => tool !== 'eraser' && tool !== 'finger' && !isSingle(tool);
 
 /** The thickness, pressure or strength of a mark, as a level. */
 function toLevel(tool, { speed, strength }) {
@@ -42,7 +51,7 @@ function toLevel(tool, { speed, strength }) {
   if (tool === 'eraser') return Math.round(eraserPressure(speed) * LEVELS);
   if (tool.startsWith('brush')) return Math.round(((RADIUS.brush(speed) - BRUSH.least) / (BRUSH.most - BRUSH.least)) * LEVELS);
   // The others are always as wide.
-  if (isPaint(tool) && !isPencil(tool)) return 0;
+  if (isSingle(tool) || (isPaint(tool) && !isPencil(tool))) return 0;
   if (isPencil(tool)) return Math.round(((pencilRadius(speed) - POINT) / (SIDE - POINT)) * LEVELS);
   return Math.round(((inkRadius(speed) - 1.5) / 2.5) * LEVELS);
 }
@@ -52,7 +61,7 @@ function fromLevel(tool, level) {
   if (tool === 'finger') return { strength: amount };
   if (tool === 'eraser') return { speed: eraserSpeed(amount) };
   if (tool.startsWith('brush')) return { speed: brushSpeed(BRUSH.least + amount * (BRUSH.most - BRUSH.least)) };
-  if (isPaint(tool) && !isPencil(tool)) return { speed: 1 };
+  if (isSingle(tool) || (isPaint(tool) && !isPencil(tool))) return { speed: 1 };
   if (isPencil(tool)) return { speed: pencilSpeed(POINT + amount * (SIDE - POINT)) };
   return { speed: inkSpeed(1.5 + amount * 2.5) };
 }
@@ -209,6 +218,44 @@ async function unpackPlates(block) {
   return Promise.all(plates.map(addPlate));
 }
 
+/** Pieces as their number, and for each its size, its outline and its pictures. Without secret ink, the last one is empty. */
+function packScraps(names) {
+  const block = new Writer();
+  block.number(names.length);
+  for (const { width, height, outline, image, secret } of names.map(scrapNamed)) {
+    for (const value of [width, height, outline.length, ...outline.flat()]) block.number(value);
+    block.block(image);
+    block.block(secret ?? []);
+  }
+  return block.bytes;
+}
+
+/** Reads the corners of an outline that is no larger than `width` and `height`. */
+function readCorners(reader, width, height) {
+  const count = reader.number();
+  if (count < 3 || count > MAX_CORNERS) throw new Error('Unknown outline');
+  return Array.from({ length: count }, () => {
+    const [x, y] = [reader.number(), reader.number()];
+    if (x > width || y > height) throw new Error('Unknown outline');
+    return [x, y];
+  });
+}
+
+/** Makes the pieces of a link known, and returns their names. */
+async function unpackScraps(block) {
+  const count = block.number();
+  if (count > MAX_SCRAPS) throw new Error('Too many pieces');
+  const names = [];
+  for (let i = 0; i < count; i++) {
+    const [width, height] = [block.number(), block.number()];
+    if (width > RESOLUTION.width + 2 || height > RESOLUTION.height + 2) throw new Error('Too large');
+    const outline = readCorners(block, width, height);
+    const [image, secret] = [block.block().slice(), block.block().slice()];
+    names.push(await addScrap({ width, height, outline, image, secret: secret.length > 0 ? secret : null }));
+  }
+  return names;
+}
+
 /** Packs a layer into a few bytes. */
 export async function packBytes({ name, strokes }) {
   // Similar numbers are kept together, which compresses much better.
@@ -216,6 +263,7 @@ export async function packBytes({ name, strokes }) {
   const [xs, ys, levels] = [new Writer(), new Writer(), new Writer()];
   const drawn = strokes.filter(({ marks }) => marks.length > 0);
   const plates = platesIn(drawn);
+  const scraps = scrapsIn(drawn);
   const numberOf = (thing) => (isPlate(thing) ? FIRST_PLATE + plates.indexOf(thing) : THING_NAMES.indexOf(thing));
 
   for (const { tool, marks } of drawn) {
@@ -225,6 +273,12 @@ export async function packBytes({ name, strokes }) {
     if (tool.startsWith('#')) {
       shape.number(MIXED);
       writeColor(tool);
+    } else if (isCut(tool)) {
+      const corners = cornersOf(tool);
+      for (const value of [CUT, corners.length, ...corners.flat()]) shape.number(value);
+    } else if (isScrap(tool)) {
+      const { name: piece, x, y, angle } = placeOf(tool);
+      for (const value of [SCRAP, scraps.indexOf(piece), x, y, angle]) shape.number(value);
     } else if (isPaint(tool) || isPencil(tool)) {
       const things = thingsIn(tool);
       if (isPaint(tool)) {
@@ -259,7 +313,8 @@ export async function packBytes({ name, strokes }) {
   const all = new Writer();
   all.block(new TextEncoder().encode([...name].slice(0, MAX_NAME_LENGTH).join('')));
   for (const { bytes } of [shape, xs, ys, levels]) all.block(bytes);
-  if (plates.length > 0) all.block(packPlates(plates));
+  if (plates.length + scraps.length > 0) all.block(packPlates(plates));
+  if (scraps.length > 0) all.block(packScraps(scraps));
   // This format ends with a checksum, which tells when a link was cut off.
   return pump(new Uint8Array(all.bytes), new CompressionStream('deflate'));
 }
@@ -284,11 +339,19 @@ function readColor(shape) {
   return `#${channels.map((channel) => channel.toString(16).padStart(2, '0')).join('')}`;
 }
 
-function readTool(shape, plates) {
+function readScrap(shape, scraps) {
+  const [name, x, y, angle] = [scraps[shape.number()], shape.number(), shape.number(), shape.number()];
+  if (!name || x > RESOLUTION.width || y > RESOLUTION.height || angle >= 3600) throw new Error('Unknown piece');
+  return scrapInk({ name, x, y, angle });
+}
+
+function readTool(shape, plates, scraps) {
   const index = shape.number();
   if (index >= TOOLS.length) throw new Error('Unknown tool');
   if (index === MIXED) return readColor(shape);
   if (index === PENCIL) return pencilInk(readThings(shape, plates));
+  if (index === CUT) return cutInk(readCorners(shape, RESOLUTION.width, RESOLUTION.height));
+  if (index === SCRAP) return readScrap(shape, scraps);
   if (index !== PAINT) return TOOLS[index];
   const kind = KINDS[shape.number()];
   if (!kind) throw new Error('Unknown tool');
@@ -306,12 +369,14 @@ export async function unpackBytes(bytes) {
   const name = [...new TextDecoder().decode(all.block())].slice(0, MAX_NAME_LENGTH).join('');
   const [shape, xs, ys, levels] = Array.from({ length: 4 }, () => new Reader(all.block()));
   const plates = all.done ? [] : await unpackPlates(new Reader(all.block()));
+  const scraps = all.done ? [] : await unpackScraps(new Reader(all.block()));
 
   const toUv = (x, y) => new Vector2(x / RESOLUTION.width, 1 - y / RESOLUTION.height);
   const strokes = [];
   let count = 0;
+  let singles = 0;
   while (!shape.done) {
-    const tool = readTool(shape, plates);
+    const tool = readTool(shape, plates, scraps);
     const marks = [];
     for (let lines = shape.number(); lines > 0; lines--) {
       let [x, y, level] = [0, 0, 0];
@@ -324,7 +389,8 @@ export async function unpackBytes(bytes) {
           const length = Math.hypot(x1 - x, y1 - y);
           const pieces = isInk(tool) ? Math.max(Math.ceil(length / PIECE_LENGTH), 1) : 1;
           count += pieces;
-          if (count > MAX_MARKS) throw new Error('Too many marks');
+          if (isSingle(tool)) singles++;
+          if (count > MAX_MARKS || singles > MAX_SINGLE_MARKS) throw new Error('Too many marks');
           for (let i = 1; i <= pieces; i++) {
             const t = i / pieces;
             const to = toUv(x + (x1 - x) * t, y + (y1 - y) * t);

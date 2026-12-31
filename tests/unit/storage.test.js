@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { addPlate, Collection, plateNamed } from '../../src/plates.js';
 import { Storage } from '../../src/storage.js';
-import { createLayers, drawStroke, fingerprint, wait } from './helpers.js';
+import { cutOut, scrapInk } from '../../src/scrap.js';
+import { createLayers, drawStroke, fingerprint, uv, wait } from './helpers.js';
 
 const DATABASE = 'paper-draw';
 const connections = [];
@@ -53,6 +54,48 @@ function hidePage() {
   vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
   document.dispatchEvent(new Event('visibilitychange'));
 }
+
+describe('pieces that were cut out', () => {
+  const OUTLINE = [[400, 400], [600, 400], [600, 600], [400, 600]];
+  const paint = (color) => (ctx) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, 2048, 1434);
+  };
+  const MARK = { from: uv(0.1, 0.9), to: uv(0.9, 0.1), speed: 1, seconds: 0.5 };
+  const middle = ({ ctx }) => [...ctx.getImageData(1000, 700, 1, 1).data];
+
+  test('are saved with what they were glued to, secret ink included', async () => {
+    const { layers } = await start();
+    const name = await cutOut(OUTLINE, paint('red'), paint('lime'));
+    layers.active.strokes.push({ tool: scrapInk({ name, x: 1000, y: 700, angle: 0 }), marks: [MARK] });
+    layers.markPainted();
+    await pause();
+    const [saved] = await editDatabase((store) => done(store.getAll()));
+    expect(saved.scraps.map((scrap) => scrap.name)).toEqual([name]);
+    const { active } = await reload();
+    expect(middle(active)[0]).toBeGreaterThan(245);
+    expect(middle(active.secret)[1]).toBeGreaterThan(245);
+  });
+
+  test('are not lost while they are loose, wherever they lie', async () => {
+    const { layers } = await start();
+    const name = await cutOut(OUTLINE, paint('red'), null);
+    const lieAt = (x) => layers.setLoose({ tool: scrapInk({ name, x, y: 700, angle: 0 }), marks: [MARK] });
+    lieAt(300);
+    await pause();
+    lieAt(1000);
+    await pause();
+    const first = (await reload()).active;
+    expect(first.strokes).toHaveLength(1);
+    expect(middle(first)[0]).toBeGreaterThan(245);
+    expect(first.ctx.getImageData(300, 700, 1, 1).data[3]).toBe(0);
+    // Here, it's still loose, until it's thrown away.
+    expect(layers.active.strokes).toHaveLength(0);
+    layers.setLoose(null);
+    await pause();
+    expect((await reload()).active.strokes).toHaveLength(0);
+  });
+});
 
 describe("people's own pictures", () => {
   const plate = { photo: false, width: 2, height: 2, levels: new Uint8Array([0, 15, 15, 0]) };
