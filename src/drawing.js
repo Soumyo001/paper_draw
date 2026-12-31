@@ -1,10 +1,11 @@
-import { Raycaster, Vector2 } from 'three';
-import { paintMark } from './brush.js';
+import { Plane, Raycaster, Vector2, Vector3 } from 'three';
+import { ERASER_RADIUS, paintMark, REFERENCE_WIDTH } from './brush.js';
 import { say } from './message.js';
-import { RESOLUTION } from './paper.js';
+import { pointToUv, RESOLUTION, SHEET, uvToPoint } from './paper.js';
 import { Smoother } from './smooth.js';
-import { isPaint } from './paint.js';
+import { isPaint, RADIUS } from './paint.js';
 import { isPencil } from './pencil.js';
+import { inkRadius } from './pressure.js';
 import { addWetInk, isWet, rub, wipeWetInk } from './wet.js';
 
 // Bounds on the time between two pointer events, to keep the speed sensible:
@@ -19,6 +20,19 @@ const MIN_SMUDGE = 0.03;
 const FINGER_STEP = 12;
 /** A finger that moves further than this, in pixels of the screen, turns the view instead of tapping. */
 const TAP_DISTANCE = 10;
+/** The ruler and the compass only follow a pointer that moves further than this. Otherwise it was a click. */
+const CLICK_DISTANCE = 4;
+
+/** The sheet, without an end. */
+const LEVEL = new Plane(new Vector3(0, 1, 0), 0);
+
+/** How far a tool reaches to the side at most, in the scene. A ruler keeps it that far away. */
+function reachOf({ name }) {
+  const radius = name === 'eraser' ? ERASER_RADIUS : (RADIUS[name] ?? inkRadius)(0);
+  return (radius / REFERENCE_WIDTH) * SHEET.width;
+}
+
+const isOnSheet = ({ x, y }) => x >= 0 && x <= 1 && y >= 0 && y <= 1;
 
 /** Adds points to a path, so that none are further apart than a finger's step. */
 function splitPath(path) {
@@ -33,16 +47,18 @@ function splitPath(path) {
 }
 
 /** Turns pointer input on the canvas into tool changes and strokes on the paper. */
-export function enableDrawing({ canvas, camera, paper, layers, toolbox, shelf, drawer, bin, light, flipbook, replay, sound, history, turnWithOneFinger }) {
+export function enableDrawing({ canvas, camera, paper, layers, toolbox, shelf, drawer, instruments, bin, light, flipbook, replay, sound, history, turnWithOneFinger }) {
   const raycaster = new Raycaster();
   const pointer = new Vector2();
   /** The stroke in progress: `uv` is null while the pointer is off the paper. */
   let stroke = null;
+  /** Where the ruler or the compass was taken, and whether it has moved since. */
+  let grip = null;
   /** Where a finger touched the desk, until it's clear whether that was a tap. */
   let tap = null;
 
   /** Clicks what the ray hits, if that's possible. Returns whether it was. */
-  const clickThing = () => [drawer, toolbox, shelf, bin, light].some((thing) => thing.handleClick(raycaster));
+  const clickThing = () => [drawer, toolbox, shelf, bin, light, instruments].some((thing) => thing.handleClick(raycaster));
 
   function aim({ clientX, clientY }) {
     pointer.set((clientX / window.innerWidth) * 2 - 1, 1 - (clientY / window.innerHeight) * 2);
@@ -54,14 +70,49 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, shelf, d
     return raycaster.intersectObject(paper.mesh)[0];
   }
 
+  /** Where the ray meets the paper, or would if it were larger. Null if it points at the sky. */
+  const meetLevel = () => raycaster.ray.intersectPlane(LEVEL, new Vector3());
+
+  /** As `hitPaper`, but a stroke that follows something can be led from beside the paper too. */
+  function hitPath(event) {
+    if (!stroke.guide) return hitPaper(event);
+    aim(event);
+    const point = meetLevel();
+    return point && { point, uv: pointToUv(point) };
+  }
+
+  /** Whether the tool in hand leaves something on the paper, so the ruler and the compass can lead it. */
+  const canFollow = () => Boolean(toolbox.active) && !toolbox.holdsThing && toolbox.active !== toolbox.lamp;
+
   /** Follows the pointer through a list of UVs, ending at a point in the scene. */
   function draw(path, point, seconds) {
+    const { guide } = stroke;
+    if (guide) {
+      const places = path.slice(1).flatMap((uv) => guide.follow(uvToPoint(uv)));
+      path = splitPath([stroke.guided, ...places.map(pointToUv)]);
+      stroke.guided = path.at(-1);
+      point = places.at(-1);
+    }
     const speed = stroke.tool.move(point, seconds);
     sound.rub(stroke.tool.name, stroke.point.distanceTo(point) / seconds);
     stroke.point.copy(point);
     if (stroke.tool === toolbox.lamp) return;
-    if (stroke.smoother) paint(stroke.smoother.add(path.slice(1)), speed, seconds);
+    if (guide) paintOnSheet(path, speed, seconds);
+    else if (stroke.smoother) paint(stroke.smoother.add(path.slice(1)), speed, seconds);
     else paint(stroke.tool === toolbox.finger ? splitPath(path) : path, speed, seconds);
+  }
+
+  /** Paints a path that may leave the paper and come back. */
+  function paintOnSheet(path, speed, seconds) {
+    let part = [];
+    for (const uv of path) {
+      if (isOnSheet(uv)) part.push(uv);
+      else {
+        paint(part, speed, seconds);
+        part = [];
+      }
+    }
+    paint(part, speed, seconds);
   }
 
   function paint(path, speed, seconds) {
@@ -103,7 +154,7 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, shelf, d
   function startLine({ point, uv }) {
     stroke.tool.press(point);
     stroke.point = point.clone();
-    stroke.smoother = toolbox.isPen(stroke.tool) ? new Smoother(uv, RESOLUTION) : null;
+    stroke.smoother = toolbox.isPen(stroke.tool) && !stroke.guide ? new Smoother(uv, RESOLUTION) : null;
     stroke.speed = null;
   }
 
@@ -119,9 +170,20 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, shelf, d
   function hover(event) {
     const tool = toolbox.active;
     // Fingers don't hover, and dragging with another button moves the camera.
-    const hit = tool && event.pointerType !== 'touch' && event.buttons === 0 && hitPaper(event);
-    if (hit) tool.hover(hit.point);
+    let hit = tool && event.pointerType !== 'touch' && event.buttons === 0 && hitPaper(event);
+    // What it's over can be dragged instead.
+    if (hit && instruments.findGrip(raycaster, canFollow(), hit.point)) hit = null;
+    if (hit) {
+      const guide = canFollow() && instruments.guideAt(hit.point, reachOf(tool));
+      tool.hover(guide ? guide.project(hit.point) : hit.point);
+    }
     canvas.style.cursor = hit ? 'none' : '';
+  }
+
+  /** Lets go of the ruler or the compass. */
+  function letGo(wasClick) {
+    if (grip) instruments.drop(wasClick);
+    grip = null;
   }
 
   toolbox.addEventListener('change', () => (canvas.style.cursor = ''));
@@ -133,6 +195,9 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, shelf, d
     (event) => {
       if (!event.isPrimary || event.pointerType !== 'touch') return;
       const hit = hitPaper(event);
+      const point = meetLevel();
+      const held = point && instruments.findGrip(raycaster, canFollow(), point);
+      if (held) return turnWithOneFinger(false);
       const busy = toolbox.active || layers.active.wet.length > 0 || (hit && toolbox.thingUnder(hit.uv));
       turnWithOneFinger(!busy || !hit);
     },
@@ -143,6 +208,7 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, shelf, d
     // A second finger means the user is moving the camera.
     if (!event.isPrimary) {
       tap = null;
+      letGo(false);
       return endStroke();
     }
     if (event.button !== 0) return;
@@ -150,6 +216,12 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, shelf, d
     if (replay.mode) return replay.stop();
 
     const hit = hitPaper(event);
+    const level = meetLevel();
+    if (level && instruments.grab(raycaster, canFollow(), level)) {
+      grip = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
+      canvas.setPointerCapture(event.pointerId);
+      return;
+    }
     // A finger on the desk may also want to turn the view.
     if (!hit && event.pointerType === 'touch') {
       tap = event;
@@ -177,16 +249,31 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, shelf, d
       history.beginStroke(layer, record);
     }
     stroke = { pointerId: event.pointerId, uv: hit.uv, time: event.timeStamp, layer, tool, ink, marks, smudge: 0 };
-    startLine(hit);
+    if (canFollow()) stroke.guide = instruments.guideAt(hit.point, reachOf(tool));
+    if (stroke.guide) {
+      const point = stroke.guide.project(hit.point);
+      stroke.guided = pointToUv(point);
+      startLine({ point, uv: stroke.guided });
+    } else {
+      startLine(hit);
+    }
     if (event.pointerType !== 'touch') canvas.style.cursor = 'none';
     stroke.held = event.pointerType === 'touch' ? { until: event.timeStamp + TOUCH_DELAY, path: [] } : null;
   });
 
   canvas.addEventListener('pointermove', (event) => {
+    if (grip) {
+      if (event.pointerId !== grip.pointerId) return;
+      grip.moved ||= Math.hypot(event.clientX - grip.x, event.clientY - grip.y) > CLICK_DISTANCE;
+      aim(event);
+      const point = grip.moved && meetLevel();
+      if (point) instruments.drag(point);
+      return;
+    }
     if (!stroke) return hover(event);
     if (event.pointerId !== stroke.pointerId) return;
 
-    const hit = hitPaper(event);
+    const hit = hitPath(event);
     if (!hit) {
       if (stroke.uv) finishCurve();
       stroke.uv = null;
@@ -207,7 +294,7 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, shelf, d
       // Browsers merge fast pointer moves; the originals give smoother curves.
       const between = (event.getCoalescedEvents?.() ?? []).slice(0, -1);
       const held = stroke.held?.path ?? [];
-      const path = [stroke.uv, ...held, ...between.map((e) => hitPaper(e)?.uv).filter(Boolean), hit.uv];
+      const path = [stroke.uv, ...held, ...between.map((e) => hitPath(e)?.uv).filter(Boolean), hit.uv];
       draw(path, hit.point, seconds);
     } else {
       // Back on the paper: continue from here instead of joining the two ends.
@@ -223,6 +310,7 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, shelf, d
       clickThing();
     }
     tap = null;
+    if (event.pointerId === grip?.pointerId) return letGo(!grip.moved);
     if (event.pointerId !== stroke?.pointerId) return;
     // A quick flick can be over before its first moves were drawn.
     const { held, uv } = stroke;
@@ -232,6 +320,10 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, shelf, d
   });
   canvas.addEventListener('pointercancel', () => {
     tap = null;
+    letGo(false);
     endStroke();
   });
+
+  /** What can be read while something is dragged, or followed. */
+  return { reading: () => (grip ? instruments.reading : stroke?.guide?.reading) ?? null };
 }

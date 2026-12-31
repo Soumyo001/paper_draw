@@ -45,6 +45,9 @@ Modules don't reach for each other through globals; what they need is passed in.
   any other a photo, whose contrast is evened out so its details survive the few shades of graphite.
 - **Art supplies** — `paint.js` paints with brush, marker, crayon and coloured pencil, pixel by pixel and without Three.js.
   `supplies.js` has their models and the cup; `ArtSupply` in `tools.js` holds them, each with a colour of `PALETTE`.
+- **Ruler and compass** — `instruments.js` lays them on the paper and lets them be dragged; `ruler.js` and `compass.js` are
+  one each. They aren't tools: `drawing.js` asks `guideAt` at the start of a stroke, and then every point of it goes
+  through the `guide`. The drawing only gets the marks, so it knows nothing of them.
 - **Scene** — `stage.js` (renderer, camera, orbit controls), `light.js` (daylight and desk lamp), `desk.js`, `paper.js`,
   `tools.js` (pens, holder, eraser, trays), `lamp.js` (UV lamp), `bin.js` (deleted layers as crumpled sheets), `title.js`.
 - **Input** — `drawing.js`: turns pointer events into tool changes and strokes.
@@ -112,6 +115,7 @@ To drive the app from a script of your own:
 - **Any change to a layer's canvas must be followed by `layers.markPainted()`**, or it won't show. Pass
   the mark while drawing, so only the tiles around it are redrawn.
 - **The tip of a tool in use is exactly under the pointer.** Smooth its lean if you like, never its position.
+  Only a stroke along the ruler or the compass is led away from it.
   Over the paper it replaces the mouse cursor, which would always be a frame or more ahead of the scene.
 - **Shadows are only redrawn after `stage.castShadows()`.** Call it when something that casts one moves.
 - **Drawings are 2048×1434**, the sheet's 10:7 proportions (`RESOLUTION` in `paper.js`). A square
