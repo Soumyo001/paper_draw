@@ -131,7 +131,9 @@ Double-click a layer, or click its pencil, to rename it.
 - **They are only uploaded when you send a paper plane.** Your browser encrypts the drawing first. The key is
   after the `#` of the link, a part that browsers don't send to the server, so nobody else can look at it.
 - **Replies find their way by themselves.** Someone who gets your plane can draw on it and send it back. It lands
-  on your desk the next time you open it in the same browser, for up to 30 days and your last ten planes. There are
+  on your desk while it's open, or the next time you open it in the same browser, for up to 30 days and your last ten
+  planes. An open desk looks out for replies often at first, and every few minutes after an hour; coming back to its
+  window makes it look at once. There are
   no accounts: only the key in your link tells where its replies are, so everyone who has it can read them too.
 - **A link can't be taken back.** Anyone who has it can open the drawing, including any secret ink.
 - **Planes that were sent are kept for good**, so their links keep working. If the store can't be reached, the

@@ -1,3 +1,8 @@
+import { isPlane } from './post.js';
+
+/** Whether the desk was open in this tab, so that it still is after reloading the page. */
+const STORAGE_KEY = 'desk-open';
+
 /** Switches between the start page and the desk. */
 export function setupMenu(stage) {
   const menu = document.querySelector('#menu');
@@ -7,6 +12,7 @@ export function setupMenu(stage) {
 
   function setOpen(open) {
     menu.hidden = !open;
+    sessionStorage.setItem(STORAGE_KEY, String(!open));
     document.body.classList.toggle('in-menu', open);
     for (const panel of panels) panel.inert = open;
   }
@@ -26,8 +32,10 @@ export function setupMenu(stage) {
   start.addEventListener('click', closeMenu);
   openButton.addEventListener('click', openMenu);
 
-  // The landing page has greeted its visitors already.
-  if (window.location.hash === '#desk') closeMenu();
+  const { hash } = window.location;
+  const wasOpen = sessionStorage.getItem(STORAGE_KEY) === 'true';
+  // The landing page has greeted its visitors already. A plane is announced in the menu.
+  if (hash === '#desk' || (wasOpen && !isPlane(hash))) closeMenu();
   else openMenu();
   return { close: closeMenu, start };
 }

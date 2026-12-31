@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { expectReply, replies } from '../../src/mailbox.js';
+import { expectReply, LONG_PATIENCE, replies } from '../../src/mailbox.js';
 import { sendPlane } from '../../src/post.js';
 import { fakeStore, lineMarks } from './helpers.js';
 
@@ -134,6 +134,38 @@ describe('replies', () => {
     now += 61 * MINUTE;
     await collect();
     expect(requests()).toBe(before + 3);
+  });
+
+  test('are looked for by an open desk soon, but not so often that the store has had enough', async () => {
+    const key = await send();
+    const look = async () => {
+      const names = [];
+      for await (const { name } of replies(true, LONG_PATIENCE)) names.push(name);
+      return names;
+    };
+    const before = requests();
+    for (let seconds = 0; seconds < 3600; seconds += 15) {
+      now += 15_000;
+      await look();
+      // Shortly after the plane was sent, every time.
+      if (seconds === 60) expect(requests()).toBe(before + 5);
+    }
+    expect(requests() - before).toBeLessThan(50);
+    await answer(key, 'After an hour');
+    now += 6 * MINUTE;
+    expect(await look()).toEqual(['After an hour']);
+  });
+
+  test('are not looked for all the time while the store has trouble', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    await send();
+    now += 60 * MINUTE;
+    trouble.status = 500;
+    await collect();
+    const before = requests();
+    now += 15_000;
+    await collect();
+    expect(requests()).toBe(before);
   });
 
   test('are expected for the last planes, and not forever', async () => {
