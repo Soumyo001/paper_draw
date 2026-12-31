@@ -407,8 +407,9 @@ export class Toolbox extends EventTarget {
         return object;
       })
       // The tool in hand is always under the pointer, so it can't be what was meant. Nor can
-      // things that are in the drawer or under the paper.
-      .filter((object) => object !== this.active?.mesh && object.visible);
+      // things that are in the drawer or under the paper, or tools that are still on their way
+      // back: a stroke that starts below one would take it instead.
+      .filter((object) => object !== this.active?.mesh && object.visible && gsap.getTweensOf(object.position).length === 0);
     let [target] = targets;
     if (!target) return false;
 

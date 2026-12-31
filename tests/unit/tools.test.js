@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'vitest';
-import { Vector3 } from 'three';
+import { Box3, Vector3 } from 'three';
 import { Mixture } from '../../src/mixture.js';
 import { countEvents, speedUp, waitFor } from './helpers.js';
 import { createToolbox, rayAt } from './scene.js';
@@ -52,6 +52,21 @@ describe('clicking', () => {
     toolbox.group.updateMatrixWorld(true);
     expect(toolbox.handleClick(rayAt(0, 0))).toBe(false);
   });
+});
+
+test('a pen on its way back is not in the way of the next one', async () => {
+  const toolbox = await createToolbox();
+  const red = toolbox.toolNamed('red');
+  toolbox.take(red);
+  red.hover(new Vector3(0, 0, 0));
+  toolbox.take(toolbox.toolNamed('pencil'));
+  // The red pen is still over the paper, where the pencil starts to draw.
+  red.mesh.updateMatrixWorld();
+  const { x, z } = new Box3().setFromObject(red.mesh).getCenter(new Vector3());
+  const ray = rayAt(x, z);
+  expect(ray.intersectObject(red.mesh).length).toBeGreaterThan(0);
+  expect(toolbox.handleClick(ray)).toBe(false);
+  expect(toolbox.active.name).toBe('pencil');
 });
 
 test('labels say what a click does', async () => {
