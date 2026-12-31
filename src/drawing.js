@@ -32,6 +32,9 @@ function reachOf({ name }) {
   return (radius / REFERENCE_WIDTH) * SHEET.width;
 }
 
+/** Along a ruler, shorter moves than this are only a hand that isn't steady, in the scene. */
+const STEADY = 0.02;
+
 const isOnSheet = ({ x, y }) => x >= 0 && x <= 1 && y >= 0 && y <= 1;
 
 /** Adds points to a path, so that none are further apart than a finger's step. */
@@ -94,7 +97,12 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, shelf, d
   function draw(path, point, seconds) {
     const { guide } = stroke;
     if (guide) {
+      stroke.waited += seconds;
       const places = path.slice(1).flatMap((uv) => guide.follow(uvToPoint(uv)));
+      // Standing still would leave a dot, as slow lines are thick.
+      if (uvToPoint(stroke.guided).distanceTo(places.at(-1)) < STEADY) return;
+      seconds = stroke.waited;
+      stroke.waited = 0;
       path = splitPath([stroke.guided, ...places.map(pointToUv)]);
       stroke.guided = path.at(-1);
       point = places.at(-1);
@@ -277,6 +285,7 @@ export function enableDrawing({ canvas, camera, paper, layers, toolbox, shelf, d
     if (stroke.guide) {
       const point = stroke.guide.project(hit.point);
       stroke.guided = pointToUv(point);
+      stroke.waited = 0;
       startLine({ point, uv: stroke.guided });
     } else {
       startLine(hit);

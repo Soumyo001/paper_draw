@@ -33,6 +33,21 @@ function createScale() {
     ctx.fillRect(x - thickness / 2, height - length, thickness, length);
     if (mm % 10 === 0) ctx.fillText(String(mm / 10), x, 104);
   }
+  // Arrows at both ends show where to take it to turn it.
+  for (const x of [130, width - 130]) {
+    ctx.fillStyle = 'rgb(51 35 12 / 0.85)';
+    ctx.beginPath();
+    ctx.arc(x, 176, 46, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = ctx.fillStyle = 'white';
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.arc(x, 176, 23, -0.4, Math.PI * 1.35);
+    ctx.stroke();
+    ctx.beginPath();
+    for (const [dx, dy] of [[36, -12], [8, -8], [27, -34]]) ctx.lineTo(x + dx, 176 + dy);
+    ctx.fill();
+  }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 8;

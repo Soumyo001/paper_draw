@@ -122,7 +122,14 @@ try {
   light.addEventListener('change', () => sound.click());
   drawer.addEventListener('change', () => sound.click());
   instruments.addEventListener('change', () => sound.click());
-  instruments.addEventListener('change', () => say('Drag it where you need it, then draw along it. A click puts it away.'), { once: true });
+  const tips = {
+    ruler: 'Drag the middle of the ruler to move it, and the arrows at its ends to turn it. Then draw along its edge.',
+    compass: 'Drag the compass to move it, and its other leg to open it. Then draw along the circle.',
+  };
+  instruments.addEventListener('change', ({ laid }) => {
+    if (tips[laid]) say(tips[laid], 8);
+    delete tips[laid];
+  });
   // They would be in the way of the pens, or of a sheet that folds itself.
   for (const show of [replay, plane]) {
     show.addEventListener('change', () => (replay.mode || plane.busy) && instruments.putAway());
