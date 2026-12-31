@@ -26,6 +26,7 @@ import { createStage } from './stage.js';
 import { Storage } from './storage.js';
 import { FloatingTitle } from './title.js';
 import { Toolbox } from './tools.js';
+import { explain } from './trouble.js';
 import { setupUI } from './ui.js';
 
 const canvas = document.querySelector('#stage');
@@ -143,5 +144,5 @@ try {
   curtain.classList.add('open');
 } catch (error) {
   console.error(error);
-  curtain.textContent = 'The scene could not be loaded. Please reload the page to try again.';
+  curtain.textContent = explain(error);
 }

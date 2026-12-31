@@ -62,6 +62,7 @@ Modules don't reach for each other through globals; what they need is passed in.
 - **Playback** — `flipbook.js` steps through the layers from the render loop. `replay.js` plans a
   timeline from a layer's strokes, moves the tools and paints on its own canvas. `video.js` encodes
   frames with Mediabunny and is imported on demand, so keep it out of the main bundle.
+- **Trouble** — `trouble.js` says why the desk can't be shown: no 3D graphics, a file that is missing, or something else.
 - **Interface** — `ui.js` (layers and tools panels), `menu.js` (start page), `message.js` (`say`), `hints.js` (labels and
   one-time messages), `sound.js` (generated sounds). Markup lives in
   `draw/index.html` and styling in `style.css`; don't build static markup or inline styles in JS.
