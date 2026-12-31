@@ -248,6 +248,39 @@ body {
   }
 }
 
+.palette {
+  inset: 10px 10px auto;
+  display: flex;
+  gap: 8px;
+  width: fit-content;
+  margin-inline: auto;
+  padding: 10px 12px;
+
+  &:not(.in-use) {
+    display: none;
+  }
+
+  button {
+    width: 32px;
+    height: 32px;
+    min-height: 0;
+    padding: 0;
+    background: var(--paint);
+    border: 1px solid var(--line);
+    border-radius: 50%;
+
+    &:hover {
+      background: var(--paint);
+      transform: scale(1.12);
+    }
+
+    &[aria-pressed='true'] {
+      outline: 3px solid var(--ink);
+      outline-offset: 2px;
+    }
+  }
+}
+
 .drawer {
   inset: 10px 10px auto;
   width: 430px;
@@ -700,7 +733,7 @@ body {
 
 /* Small screens: panels open from tabs at the top, tools are buttons at the bottom. */
 @media (max-width: 700px), (max-height: 480px) {
-  .panel:not(#tabs, #tool-buttons, .open) {
+  .panel:not(#tabs, #tool-buttons, .open, .palette.in-use) {
     display: none;
   }
 
@@ -763,7 +796,7 @@ body {
       }
     }
 
-    button:not([data-tool='eraser'], [data-tool='lamp'], [data-tool='pencil']) {
+    button:not([data-tool='eraser'], [data-tool='lamp'], .paint) {
       width: clamp(27px, 8.8vw, 38px);
       height: clamp(27px, 8.8vw, 38px);
       min-height: 0;
@@ -773,12 +806,17 @@ body {
     }
 
     [data-tool='eraser'],
-    [data-tool='pencil'],
+    .paint,
     [data-tool='lamp'] {
       display: grid;
       place-items: center;
       width: clamp(30px, 9.4vw, 40px);
       padding: 0;
+    }
+
+    .paint svg {
+      stroke: var(--paint, currentColor);
+      stroke-width: 2.4;
     }
 
     [data-tool='lamp'] {
@@ -821,6 +859,15 @@ body {
     }
   }
 
+  /* Above the tools. */
+  .palette {
+    inset: auto 8px 76px;
+
+    button {
+      min-height: 0;
+    }
+  }
+
   .layers {
     .select,
     input {
@@ -847,5 +894,35 @@ body {
   .player [role='group'] + [role='group'] {
     padding: 0;
     border: 0;
+  }
+}
+
+/* Too narrow for all tools in one row. */
+@media (max-width: 560px) {
+  #tool-buttons {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 4px clamp(6px, 3vw, 14px);
+    place-items: center;
+    padding: 6px 12px;
+
+    svg {
+      width: 22px;
+    }
+  }
+
+  .palette {
+    bottom: 120px;
+  }
+}
+
+/* Too low for a row of colours above the tools: there is room beside the paper. */
+@media (max-height: 480px) {
+  .palette {
+    inset: auto auto 76px 8px;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 8px;
   }
 }

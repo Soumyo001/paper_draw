@@ -1,7 +1,9 @@
 import { eraserPressure, inkRadius } from '../pressure.js';
-import { contextOf, drawPiece, drawStep, drawStrokes, GLOW, INKS } from './ink.js';
+import { RADIUS } from '../paint.js';
+import { contextOf, drawPiece, drawStep, drawStrokes, GLOW, INKS, paintSteps } from './ink.js';
 import { Perspective } from './perspective.js';
 import { unfinishedBoat } from './pictures.js';
+import { photoOf } from './tray.js';
 
 const SIZE = { width: 1000, height: 700 };
 /** The corners of the sheet in the photos, as fractions of their size. */
@@ -54,6 +56,8 @@ export class LiveSheet {
   /** The animation frame of the pens that draw by themselves, or null once they are done. */
   #drawing = null;
   #tool = 'black';
+  /** The colour of the tool in hand, if it's an art supply. */
+  #color;
   /** How far the tool in hand leans to the side, in degrees. */
   #lean = 0;
 
@@ -80,10 +84,11 @@ export class LiveSheet {
     else this.finish();
   }
 
-  /** Puts another tool in the visitor's hand. */
-  take(tool) {
+  /** Puts another tool in the visitor's hand. Art supplies also have a `color`. */
+  take(tool, color) {
     this.finish();
     this.#tool = tool;
+    this.#color = color;
     this.#rest();
   }
 
@@ -110,8 +115,13 @@ export class LiveSheet {
     if (this.#drawing === null) this.#rest();
   }
 
-  #show(tool) {
-    for (const image of this.#held.children) image.classList.toggle('active', image.dataset.tool === tool);
+  #show(tool, color) {
+    for (const image of this.#held.children) {
+      const active = image.dataset.tool === tool;
+      image.classList.toggle('active', active);
+      const photo = active && color && photoOf(tool, color);
+      if (photo && image.getAttribute('src') !== photo) image.src = photo;
+    }
     this.#glow.classList.toggle('on', tool === 'lamp');
   }
 
@@ -127,7 +137,7 @@ export class LiveSheet {
 
   #rest() {
     this.#lean = 0;
-    this.#show(this.#tool);
+    this.#show(this.#tool, this.#color);
     this.#hold(this.#tool === 'lamp' ? LAMP_RESTING_PLACE : RESTING_PLACE);
   }
 
@@ -144,10 +154,11 @@ export class LiveSheet {
       before = now;
       const [stroke] = this.#missing;
       if (!stroke) return this.finish();
-      const { points, color } = stroke;
+      const { kind, points, color } = stroke;
 
       if (hop < 1) {
-        this.#show(Object.keys(INKS).find((name) => INKS[name] === color));
+        if (kind) this.#show(kind, color);
+        else this.#show(Object.keys(INKS).find((name) => INKS[name] === color));
         hop = Math.min(hop + milliseconds / HOP_MILLISECONDS, 1);
         const eased = hop * hop * (3 - 2 * hop);
         const [x, y] = mix(from, points[0], eased);
@@ -191,7 +202,7 @@ export class LiveSheet {
       if (!event.isPrimary || event.button !== 0) return;
       if (this.#drawing !== null) this.finish();
       const point = at(event);
-      line = { point, trail: point, time: event.timeStamp, width: 6 };
+      line = { point, before: point, trail: point, time: event.timeStamp, width: 6 };
       if (this.#tool === 'secret') {
         clearTimeout(drying);
         this.#fresh.classList.add('wet');
@@ -229,8 +240,8 @@ export class LiveSheet {
 
   /** Moves a line on to a point, with the marks of the tool in hand. */
   #mark(line, to, speed) {
-    const { point: from } = line;
-    line.point = to;
+    const { point: from, before } = line;
+    Object.assign(line, { point: to, before: from });
     line.width += (inkRadius(speed) * 1.95 - line.width) * 0.3;
 
     if (this.#tool === 'eraser') {
@@ -240,6 +251,10 @@ export class LiveSheet {
     } else if (this.#tool === 'secret') {
       drawPiece(this.#secret, GLOW, from, to, line.width + 1.5);
       drawPiece(this.#freshInk, '#9c8fd6', from, to, line.width);
+    } else if (this.#color) {
+      // The app's sheet is a little finer.
+      const width = RADIUS[this.#tool](speed) * 2 * (SIZE.width / 1024);
+      paintSteps(this.#ink, { kind: this.#tool, color: this.#color, points: [before, from, to], width, speed }, 2);
     } else if (this.#tool !== 'lamp') {
       drawPiece(this.#ink, INKS[this.#tool], from, to, line.width);
     }

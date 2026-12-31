@@ -2,6 +2,7 @@ import { say } from './message.js';
 import { colorOf, describe } from './mixture.js';
 import { expectReply } from './mailbox.js';
 import { addPlate, carve, MAX_PLATES } from './plates.js';
+import { PALETTE } from './paint.js';
 import { sendPlane } from './post.js';
 import { THINGS } from './relief.js';
 import { drawThing, labelOf } from './things.js';
@@ -321,6 +322,31 @@ function setupToolButtons(toolbox, replay) {
   }
 }
 
+/** The colours of the art supplies, which are there while one of them is in hand. */
+function setupPalette(toolbox) {
+  const panel = $('#palette');
+  const swatches = [...document.querySelectorAll('#palette [data-color]')];
+  // A pencil isn't black, but has graphite.
+  const colorOfSwatch = ({ dataset }) => (dataset.color === 'black' && toolbox.active.name === 'pencil' ? null : PALETTE[dataset.color]);
+
+  for (const swatch of swatches) {
+    swatch.style.setProperty('--paint', PALETTE[swatch.dataset.color]);
+    swatch.addEventListener('click', () => toolbox.recolor(colorOfSwatch(swatch)));
+  }
+
+  function render() {
+    // On small screens, the buttons of the tools show their colours.
+    for (const button of document.querySelectorAll('#tool-buttons .paint')) {
+      button.style.setProperty('--paint', toolbox.toolNamed(button.dataset.tool).color ?? '');
+    }
+    panel.classList.toggle('in-use', toolbox.hasColors);
+    if (!toolbox.hasColors) return;
+    for (const swatch of swatches) swatch.ariaPressed = String(colorOfSwatch(swatch) === toolbox.active.color);
+  }
+  toolbox.addEventListener('change', render);
+  render();
+}
+
 /** The inks as buttons, and the mixtures that were used before. */
 function setupInk({ mixture, shelf, toolbox }) {
   const panel = $('#ink');
@@ -494,6 +520,7 @@ export function setupUI({ canvas, layers, paper, toolbox, mixture, shelf, drawer
   setupTabs(canvas, drawer);
   setupDrawer({ drawer, collection, toolbox, replay });
   setupInk({ mixture, shelf, toolbox });
+  setupPalette(toolbox);
   setupToolButtons(toolbox, replay);
   setupLayerPanel(layers, bin);
   setupToolsPanel(layers, paper);

@@ -239,6 +239,24 @@ header {
     }
   }
 
+  [data-tool='pencil'] {
+    width: 14.7%;
+  }
+
+  [data-tool='brush'] {
+    width: 13.9%;
+  }
+
+  [data-tool='marker'] {
+    width: 13.1%;
+    transform: translate(-2.9%, -99.4%);
+  }
+
+  [data-tool='crayon'] {
+    width: 12.1%;
+    transform: translate(-6.9%, -99%);
+  }
+
   [data-tool='lamp'] {
     width: 14%;
     transform: translate(-18.1%, -90.5%);
@@ -257,13 +275,6 @@ header {
   z-index: 1;
   pointer-events: none;
   background: radial-gradient(ellipse 50% 68% at 0% 26%, var(--backdrop) 52%, transparent);
-}
-
-/* The text reaches further down here, over the chest. */
-@media (max-width: 1180px) {
-  .wash {
-    background: radial-gradient(ellipse 50% 86% at 0% 34%, var(--backdrop) 52%, transparent);
-  }
 }
 
 .copy {
@@ -297,7 +308,7 @@ header {
   position: absolute;
   right: 4%;
   bottom: 3.2%;
-  left: min(34%, 96% - 830px);
+  left: max(4%, min(34%, 96% - 1130px));
   z-index: 3;
   display: flex;
   flex-wrap: wrap;
@@ -322,7 +333,7 @@ header {
     display: grid;
     gap: 5px;
     justify-items: center;
-    width: 60px;
+    width: 51px;
     padding: 10px 0 7px;
     font-size: 13px;
     font-weight: 500;
@@ -351,6 +362,29 @@ header {
   }
 }
 
+#colors {
+  display: flex;
+  gap: 7px;
+
+  button {
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    background: var(--paint);
+    border-radius: 50%;
+    transition: transform 0.2s;
+
+    &:hover {
+      transform: scale(1.15);
+    }
+
+    &[aria-pressed='true'] {
+      outline: 2px solid var(--ink);
+      outline-offset: 2px;
+    }
+  }
+}
+
 #new-sheet {
   height: 44px;
   padding: 0 16px;
@@ -365,7 +399,7 @@ header {
 }
 
 .hour {
-  flex: 1 1 170px;
+  flex: 1 1 130px;
   max-width: 250px;
 
   label {
@@ -438,6 +472,24 @@ header {
     transition: transform 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2);
   }
 
+  .pencil {
+    width: 54%;
+  }
+
+  .brush {
+    width: 51%;
+  }
+
+  .marker {
+    left: 40.4%;
+    width: 48%;
+  }
+
+  .crayon {
+    left: 39%;
+    width: 44.5%;
+  }
+
   .eraser {
     bottom: 13%;
     left: 33%;
@@ -446,6 +498,87 @@ header {
 
   li:hover img {
     transform: translate(4%, -6%) rotate(2deg);
+  }
+}
+
+/* Sheets above each other, seen from the side. */
+.pages {
+  position: absolute;
+  transform-style: preserve-3d;
+
+  &::before {
+    position: absolute;
+    inset: 0;
+    background: var(--ground);
+    opacity: 0.7;
+    filter: blur(22px);
+    content: '';
+    transform: translate3d(-24px, 24px, -12px);
+  }
+}
+
+.page {
+  position: absolute;
+  inset: 0;
+  transition: transform 0.22s ease-out;
+
+  canvas {
+    width: 100%;
+    height: 100%;
+  }
+
+  span {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    padding: 4px 12px;
+    color: white;
+    font-size: 17px;
+    font-weight: 500;
+    background: var(--ink);
+  }
+}
+
+#layers {
+  background: #f0cba4;
+
+  .text label {
+    margin-bottom: -20px;
+    font-weight: 600;
+  }
+
+  .text input {
+    max-width: 420px;
+    height: 44px;
+  }
+
+  .stack {
+    position: relative;
+    flex: 1.4 1 520px;
+    min-width: min(100%, 300px);
+    height: 680px;
+    container-type: inline-size;
+    perspective: 2000px;
+  }
+
+  .pages {
+    --ground: #a5713b;
+
+    top: 67%;
+    left: 50%;
+    width: min(500px, 74cqw);
+    aspect-ratio: 10 / 7;
+    transform: translate(-50%, -50%) rotateX(57deg) rotateZ(-36deg);
+  }
+
+  /* Only the lowest one is paper. The others are like glass. */
+  .page {
+    background: rgb(255 255 255 / 0.16);
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.85);
+
+    &:first-child {
+      background: #fdfbf7 url('/landing/paper.webp') center / cover;
+    }
   }
 }
 
@@ -494,12 +627,6 @@ header {
       transform: translateY(-8px) rotate(24deg);
     }
 
-    &:active .drop {
-      opacity: 1;
-      transform: none;
-      transition: none;
-    }
-
     &:disabled {
       cursor: default;
       opacity: 0.45;
@@ -512,21 +639,17 @@ header {
     transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.3);
   }
 
-  /* It falls when the bottle is let go. */
+  /* On its way from a bottle to the inkwell, with its tip behind. */
   .drop {
     position: absolute;
-    bottom: 26px;
-    left: calc(50% - 6px);
-    width: 12px;
-    height: 12px;
-    background: var(--ink);
+    top: 0;
+    left: 0;
+    z-index: 2;
+    width: 14px;
+    height: 14px;
+    pointer-events: none;
     border-radius: 0 50% 50%;
-    opacity: 0;
-    rotate: 45deg;
-    transform: translate(70px, 70px);
-    transition:
-      transform 0.4s ease-in,
-      opacity 0.1s 0.35s;
+    offset-rotate: auto -45deg;
   }
 
   .inkwell {
@@ -646,7 +769,7 @@ header {
 
   .pencil {
     position: absolute;
-    width: 34%;
+    width: 31%;
     pointer-events: none;
     filter: drop-shadow(-9px 15px 7px rgb(48 28 8 / 0.36));
     /* Its tip is where the pointer is. */
@@ -841,43 +964,19 @@ header {
   }
 
   .pages {
-    position: absolute;
+    --ground: #0d2a22;
+
     top: 72%;
     left: 50%;
     width: 60cqw;
     max-width: 460px;
     aspect-ratio: 10 / 7;
     transform: translate(-50%, -50%) rotateX(58deg) rotateZ(-38deg);
-    transform-style: preserve-3d;
-
-    &::before {
-      position: absolute;
-      inset: 0;
-      background: #0d2a22;
-      opacity: 0.7;
-      filter: blur(22px);
-      content: '';
-      transform: translate3d(-24px, 24px, -12px);
-    }
   }
 
   .page {
-    position: absolute;
-    inset: 0;
     background: #fdfbf7;
     box-shadow: 0 0 0 1px rgb(35 37 43 / 0.16);
-    transition: transform 0.22s ease-out;
-  }
-
-  .page span {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    padding: 4px 12px;
-    color: white;
-    font-size: 17px;
-    font-weight: 500;
-    background: var(--ink);
   }
 
   .player {
@@ -981,6 +1080,16 @@ header {
     gap: 56px 40px;
   }
 
+  figure {
+    margin: 0;
+  }
+
+  figcaption {
+    margin-top: 26px;
+    font-size: 17px;
+    font-weight: 500;
+  }
+
   .sheet {
     --turn: rotateX(16deg) rotateY(18deg) rotateZ(-3deg);
 
@@ -993,15 +1102,15 @@ header {
     transform: perspective(1100px) var(--turn);
     transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.3, 1);
 
-    &:nth-child(2) {
+    figure:nth-child(2) & {
       --turn: rotateX(14deg) rotateY(-13deg) rotateZ(2deg);
     }
 
-    &:nth-child(3) {
+    figure:nth-child(3) & {
       --turn: rotateX(18deg) rotateY(11deg) rotateZ(3deg);
     }
 
-    &:nth-child(4) {
+    figure:nth-child(4) & {
       --turn: rotateX(14deg) rotateY(-18deg) rotateZ(-2deg);
     }
 
@@ -1048,13 +1157,29 @@ header {
     color: var(--soft);
   }
 
-  img {
+  .supplies {
+    position: relative;
     flex: 1 1 380px;
-    width: 100%;
     min-width: 0;
-    max-width: 600px;
-    height: auto;
+    max-width: 620px;
+    aspect-ratio: 62 / 52;
     margin: 0 auto;
+  }
+
+  img {
+    position: absolute;
+    top: 0;
+    left: -7%;
+    width: 72%;
+    height: auto;
+  }
+
+  img + img {
+    top: auto;
+    right: 0;
+    bottom: 3%;
+    left: auto;
+    width: 52%;
   }
 }
 
@@ -1073,8 +1198,8 @@ footer {
   }
 }
 
-/* No room for text beside the sheet: it goes underneath, and the photo moves the sheet into view. */
-@media (max-width: 980px) {
+/* No room for text beside the sheet, or for the tray in one row: it goes underneath, and the photo moves the sheet into view. */
+@media (max-width: 1240px) {
   header nav {
     position: relative;
   }
@@ -1101,6 +1226,10 @@ footer {
     inset: 0;
     margin: 0 12px 24px;
   }
+
+  .hour {
+    max-width: none;
+  }
 }
 
 @media (max-width: 620px) {
@@ -1123,11 +1252,11 @@ footer {
 
   #pens img,
   #mixing .bottles img,
-  #mixing .drop,
   #mixing .surface,
   #tray-tools img,
+  #colors button,
   #drawings .sheet,
-  #book .page {
+  .page {
     transition: none;
   }
 }

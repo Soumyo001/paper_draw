@@ -43,7 +43,7 @@ export function setupHints({ canvas, camera, paper, things, toolbox, layers }) {
   }
   const wetInk = { text: () => 'Wet ink: hold the mouse button and rub to smudge it', cursor: 'grab' };
 
-  const somethingUnder = { text: () => 'Something is under the paper: shade over it with the pencil, or click to take it out' };
+  const somethingUnder = { text: () => 'Something is under the paper: shade over it with the pencil or a crayon, or click to take it out' };
 
   canvas.addEventListener('pointermove', (event) => {
     // While a tool replaces the cursor, the user is busy on the paper.
@@ -62,7 +62,7 @@ export function setupHints({ canvas, camera, paper, things, toolbox, layers }) {
   // What nobody would guess: how things get under the paper, and what they are good for.
   const tips = {
     holding: 'Click the paper to slip it underneath.',
-    under: 'Take the pencil and shade over it with quick strokes.',
+    under: 'Take the pencil or a crayon and shade over it with quick strokes.',
   };
   toolbox.addEventListener('change', () => {
     const now = toolbox.under.length > 0 ? 'under' : toolbox.holdsThing && 'holding';

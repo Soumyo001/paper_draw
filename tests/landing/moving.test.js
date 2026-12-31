@@ -13,7 +13,7 @@ const beam = () => $('#dark .sheet').style.getPropertyValue('--x');
 test('the pens go on with the drawing, and change colours', async () => {
   // The pens wait for no one, but the tool of the visitor stays out of their way.
   point('move', onSheet(100, 100));
-  await waitFor(() => expect($('#held .active').dataset.tool).toBe('red'));
+  await waitFor(() => expect($('#held .active').dataset.tool).toBe('marker'));
   await waitFor(() => expect(inked($('#ink'))).toBeGreaterThan(atFirst));
   point('leave', {});
   window.dispatchEvent(new Event('resize'));
@@ -32,7 +32,7 @@ test('the drawing is finished at once when someone starts to draw', () => {
 });
 
 test('the flipbook plays while it can be seen', async () => {
-  const top = () => [...document.querySelectorAll('.page')].findIndex(({ style }) => style.transform.includes('34px'));
+  const top = () => [...document.querySelectorAll('#book .page')].findIndex(({ style }) => style.transform.includes('34px'));
   expect($('#play').textContent).toBe('Pause');
   await wait(300);
   expect(top()).toBe(0);

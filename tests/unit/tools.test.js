@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'vitest';
-import { Vector3 } from 'three';
+import { Box3, Vector3 } from 'three';
 import { Mixture } from '../../src/mixture.js';
 import { countEvents, speedUp, waitFor } from './helpers.js';
 import { createToolbox, rayAt } from './scene.js';
@@ -54,6 +54,21 @@ describe('clicking', () => {
   });
 });
 
+test('a pen on its way back is not in the way of the next one', async () => {
+  const toolbox = await createToolbox();
+  const red = toolbox.toolNamed('red');
+  toolbox.take(red);
+  red.hover(new Vector3(0, 0, 0));
+  toolbox.take(toolbox.toolNamed('pencil'));
+  // The red pen is still over the paper, where the pencil starts to draw.
+  red.mesh.updateMatrixWorld();
+  const { x, z } = new Box3().setFromObject(red.mesh).getCenter(new Vector3());
+  const ray = rayAt(x, z);
+  expect(ray.intersectObject(red.mesh).length).toBeGreaterThan(0);
+  expect(toolbox.handleClick(ray)).toBe(false);
+  expect(toolbox.active.name).toBe('pencil');
+});
+
 test('labels say what a click does', async () => {
   const toolbox = await createToolbox();
   const labels = () => toolbox.things.map(({ text }) => text());
@@ -62,7 +77,7 @@ test('labels say what a click does', async () => {
   toolbox.take(toolbox.toolNamed('blue'));
   expect(labels()[0]).toContain('put yours back');
   toolbox.take(toolbox.lamp);
-  expect(labels()[3]).toContain('put it back');
+  expect(labels()[4]).toContain('put it back');
 });
 
 describe('a pen', () => {
@@ -151,7 +166,7 @@ describe('the mixing pen', () => {
     localStorage.clear();
     const mixture = new Mixture();
     const toolbox = await createToolbox(mixture);
-    const [, , { text }] = toolbox.things;
+    const [, , , { text }] = toolbox.things;
     expect(text()).toContain('pick it up');
     toolbox.handleClick(rayAt(3.05, -4.35));
     const { active } = toolbox;
@@ -183,6 +198,68 @@ describe('the mixing pen', () => {
     expect(colorOfPen(toolbox.mixingPen)).toBe('#123456');
     toolbox.rest();
     expect(colorOfPen(toolbox.mixingPen)).toBe(toolbox.mixingPen.ink);
+  });
+});
+
+describe('the cup', () => {
+  const CUP = [-4.75, -5.9];
+
+  test('gives out a brush when it is clicked, and takes back what was in it', async () => {
+    const toolbox = await createToolbox();
+    speedUp(10);
+    const { text } = toolbox.things[1];
+    expect(text()).toContain('click one');
+    const brush = toolbox.toolNamed('brush');
+    // It stands with its tip up.
+    expect(brush.mesh.rotation.x).toBeCloseTo(Math.PI);
+    expect(toolbox.handleClick(rayAt(CUP[0] + 0.52, CUP[1]))).toBe(true);
+    expect(toolbox.active).toBe(brush);
+    expect(text()).toContain('put it back');
+    await waitFor(() => expect(brush.mesh.rotation.x).toBeCloseTo(0));
+    expect(toolbox.handleClick(rayAt(CUP[0] + 0.52, CUP[1]))).toBe(true);
+    expect(toolbox.active).toBeNull();
+    await waitFor(() => expect(brush.mesh.position.distanceTo(brush.home)).toBeLessThan(0.001));
+    expect(brush.mesh.rotation.x).toBeCloseTo(Math.PI);
+  });
+
+  test('has tools whose colours can be changed', async () => {
+    const toolbox = await createToolbox();
+    expect(toolbox.hasColors).toBe(false);
+    for (const name of ['brush', 'marker', 'crayon', 'pencil']) {
+      toolbox.take(toolbox.toolNamed(name));
+      expect(toolbox.hasColors).toBe(true);
+      const changed = countEvents(toolbox, 'change');
+      toolbox.recolor('#2fa56c');
+      expect(changed).toHaveBeenCalledOnce();
+      expect(toolbox.active.ink).toBe(`${name}#2fa56c`);
+      expect(toolbox.toolNamed(toolbox.active.ink)).toBe(toolbox.active);
+    }
+    toolbox.recolor(null);
+    expect(toolbox.active.ink).toBe('pencil');
+  });
+
+  test('has a crayon that feels what is under the paper, unlike the others', async () => {
+    const toolbox = await createToolbox();
+    toolbox.take(toolbox.toolNamed('coin'));
+    toolbox.slipUnder({ x: 0.5, y: 0.5 });
+    expect(toolbox.toolNamed('crayon').ink).toContain(':coin,1024,717');
+    expect(toolbox.toolNamed('marker').ink).not.toContain('coin');
+    expect(toolbox.toolNamed('brush').ink).not.toContain('coin');
+  });
+
+  test('shows the colours that a replay uses, and then its own', async () => {
+    const toolbox = await createToolbox();
+    const marker = toolbox.toolNamed('marker');
+    const colors = () => {
+      const found = [];
+      marker.mesh.traverse(({ material }) => material && found.push(material.color.getHexString()));
+      return found;
+    };
+    expect(colors()).toContain('ff7db8');
+    marker.show('marker#2f6bff');
+    expect(colors()).toContain('2f6bff');
+    toolbox.rest();
+    expect(colors()).toContain('ff7db8');
   });
 });
 

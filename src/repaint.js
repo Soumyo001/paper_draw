@@ -24,7 +24,7 @@ function clear(layer) {
 export function repaint(layer) {
   clear(layer);
   for (const { tool, marks } of layer.strokes) {
-    for (const mark of marks) paintMark(layer, tool, mark);
+    marks.forEach((mark, i) => paintMark(layer, tool, mark, marks[i - 1]));
   }
 }
 
@@ -33,8 +33,8 @@ export async function repaintGently(layer, onPainted) {
   clear(layer);
   let count = 0;
   for (const { tool, marks } of layer.strokes) {
-    for (const mark of marks) {
-      paintMark(layer, tool, mark);
+    for (const [i, mark] of marks.entries()) {
+      paintMark(layer, tool, mark, marks[i - 1]);
       if (++count % MARKS_PER_TURN !== 0) continue;
       onPainted?.(MARKS_PER_TURN);
       await nextTurn();
@@ -57,8 +57,8 @@ export async function repaintInBackground(layer) {
   clear(layer);
   let start = performance.now();
   for (const { tool, marks } of layer.strokes) {
-    for (const mark of marks) {
-      paintMark(layer, tool, mark);
+    for (const [i, mark] of marks.entries()) {
+      paintMark(layer, tool, mark, marks[i - 1]);
       if (performance.now() - start < BUDGET) continue;
       await nextFrame();
       start = performance.now();

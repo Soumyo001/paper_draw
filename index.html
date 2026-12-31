@@ -34,8 +34,8 @@
         <img data-photo="night" src="/landing/desk-night.webp" alt="" />
         <img data-photo="morning" src="/landing/desk-morning.webp" alt="" />
         <img data-photo="evening" src="/landing/desk-evening.webp" alt="" />
-        <img data-photo="noon" src="/landing/desk-noon.webp" alt="An oak desk in window light, with pens in a wire holder, a pink eraser, a UV lamp, bottles of ink, a green desk lamp, a small chest with an open drawer and a sheet of paper" />
-        <canvas id="ink" class="flat" width="2000" height="1400" role="img" aria-label="Live sheet of paper you can draw on, showing a sailing boat in four pen colours"></canvas>
+        <img data-photo="noon" src="/landing/desk-noon.webp" alt="An oak desk in window light, with pens in a wire holder, a yellow cup with a brush, a marker and a crayon, a pink eraser, a UV lamp, bottles of ink, a green desk lamp, a small chest with an open drawer and a sheet of paper" />
+        <canvas id="ink" class="flat" width="2000" height="1400" role="img" aria-label="Live sheet of paper you can draw on, showing a sailing boat in crayon, paint, marker, pen and pencil"></canvas>
         <canvas id="fresh" class="flat" width="1000" height="700" aria-hidden="true"></canvas>
         <div id="glow" class="flat" aria-hidden="true"><canvas width="1000" height="700"></canvas></div>
         <div id="touch" class="flat"></div>
@@ -46,6 +46,10 @@
           <img data-tool="blue" src="/landing/pen-blue.webp" alt="" />
           <img data-tool="black" src="/landing/pen-black.webp" alt="" />
           <img data-tool="secret" src="/landing/pen-secret.webp" alt="" />
+          <img data-tool="pencil" src="/landing/pencil.webp" alt="" />
+          <img data-tool="brush" src="/landing/brush-blue.webp" alt="" />
+          <img data-tool="marker" src="/landing/marker-pink.webp" alt="" />
+          <img data-tool="crayon" src="/landing/crayon-orange.webp" alt="" />
           <img data-tool="lamp" src="/landing/lamp.webp" alt="" />
           <img data-tool="eraser" src="/landing/eraser.webp" alt="" />
         </div>
@@ -54,7 +58,7 @@
 
       <div class="copy intro">
         <!-- intro -->
-        <p>A real desk in your browser. Take a pen from the holder and draw. This sheet is live, so go ahead. The lamp works too.</p>
+        <p>A real desk in your browser. Take a pen, a brush or a crayon and draw. This sheet is live, so go ahead. The lamp works too.</p>
         <a class="start" href="draw/#desk">Start drawing</a>
         <p class="small">Nothing to install, no account.</p>
       </div>
@@ -65,13 +69,25 @@
           <button type="button" data-tool="green" aria-pressed="false"><img src="/landing/pen-green.webp" alt="" />Green</button>
           <button type="button" data-tool="blue" aria-pressed="false"><img src="/landing/pen-blue.webp" alt="" />Blue</button>
           <button type="button" data-tool="black" aria-pressed="true"><img src="/landing/pen-black.webp" alt="" />Black</button>
+          <button type="button" data-tool="pencil" aria-pressed="false"><img src="/landing/pencil.webp" alt="" />Pencil</button>
+          <button type="button" data-tool="brush" aria-pressed="false"><img src="/landing/brush-blue.webp" alt="" />Brush</button>
+          <button type="button" data-tool="marker" aria-pressed="false"><img src="/landing/marker-pink.webp" alt="" />Marker</button>
+          <button type="button" data-tool="crayon" aria-pressed="false"><img src="/landing/crayon-orange.webp" alt="" />Crayon</button>
           <button type="button" data-tool="secret" aria-pressed="false"><img src="/landing/pen-secret.webp" alt="" />Secret</button>
-          <button type="button" data-tool="lamp" aria-pressed="false"><img src="/landing/lamp.webp" alt="" />UV lamp</button>
+          <button type="button" data-tool="lamp" aria-label="UV lamp" aria-pressed="false"><img src="/landing/lamp.webp" alt="" />UV</button>
           <button type="button" data-tool="eraser" aria-pressed="false"><img src="/landing/eraser.webp" alt="" />Eraser</button>
+        </div>
+        <div id="colors" role="group" aria-label="Colour for the pencil, brush, marker and crayon">
+          <button type="button" data-color="black" aria-label="Black" title="Black"></button>
+          <button type="button" data-color="red" aria-label="Red" title="Red"></button>
+          <button type="button" data-color="orange" aria-label="Orange" title="Orange"></button>
+          <button type="button" data-color="pink" aria-label="Pink" title="Pink"></button>
+          <button type="button" data-color="blue" aria-label="Blue" title="Blue"></button>
+          <button type="button" data-color="green" aria-label="Green" title="Green"></button>
         </div>
         <button id="new-sheet" type="button">New sheet</button>
         <div class="hour">
-          <label for="hour">Light on the desk <output id="clock" for="hour"></output></label>
+          <label for="hour">Daylight <output id="clock" for="hour"></output></label>
           <input id="hour" type="range" min="5" max="22" step="0.1" />
         </div>
       </div>
@@ -81,7 +97,7 @@
       <section id="pens">
         <div class="heading">
           <h2>Every tool leaves its own kind of mark.</h2>
-          <p>You take the red pen out, draw with it, and put it back before you reach for the blue one. Each one leans and wobbles as it moves.</p>
+          <p>Ink comes out thick or thin, wax skips over the grain and paint shows its bristles. Pick the one that suits the drawing, or use all of them on one sheet.</p>
         </div>
         <ul>
           <li>
@@ -116,7 +132,57 @@
             <h3>Eraser</h3>
             <p>Rub slowly to clear the ink, or sweep quickly to soften it.</p>
           </li>
+          <li>
+            <div class="sample">
+              <canvas data-mark="pencil" width="600" height="680" role="img" aria-label="Shading and lines in soft pencil"></canvas>
+              <img class="pencil" src="/landing/pencil.webp" alt="" loading="lazy" />
+            </div>
+            <h3>Pencil</h3>
+            <p>Soft graphite for the first rough idea and the shading at the end.</p>
+          </li>
+          <li>
+            <div class="sample">
+              <canvas data-mark="brush" width="600" height="680" role="img" aria-label="Blue brush strokes that show the bristles"></canvas>
+              <img class="brush" src="/landing/brush-blue.webp" alt="" loading="lazy" />
+            </div>
+            <h3>Paint brush</h3>
+            <p>Bristles you can see. Move slowly for a fat stroke, quickly for a thin one.</p>
+          </li>
+          <li>
+            <div class="sample">
+              <canvas data-mark="marker" width="600" height="680" role="img" aria-label="A pink area of marker, with a pen line showing through"></canvas>
+              <img class="marker" src="/landing/marker-pink.webp" alt="" loading="lazy" />
+            </div>
+            <h3>Marker</h3>
+            <p>Flat, bright colour that fills a shape fast and lets darker lines show through.</p>
+          </li>
+          <li>
+            <div class="sample">
+              <canvas data-mark="crayon" width="600" height="680" role="img" aria-label="Uneven orange crayon"></canvas>
+              <img class="crayon" src="/landing/crayon-orange.webp" alt="" loading="lazy" />
+            </div>
+            <h3>Crayon</h3>
+            <p>Waxy and uneven, with the paper grain coming through every pass.</p>
+          </li>
         </ul>
+      </section>
+
+      <section id="layers">
+        <div class="text">
+          <h2>Marks pile up like they do on paper.</h2>
+          <p>This is the boat from the top of the page, pulled apart. Pen sits over marker, marker over paint, paint over crayon, and the white is just paper nobody touched.</p>
+          <label for="gap">Pull the drawing apart</label>
+          <input id="gap" type="range" min="2" max="112" value="88" />
+        </div>
+        <div class="stack" role="img" aria-label="The drawing of a boat as five sheets above each other: paper, crayon, paint, marker, and pen and pencil">
+          <div class="pages">
+            <div class="page"><span>Paper</span></div>
+            <div class="page"><canvas data-kinds="crayon" width="1140" height="798"></canvas><span>Crayon</span></div>
+            <div class="page"><canvas data-kinds="brush" width="1140" height="798"></canvas><span>Paint</span></div>
+            <div class="page"><canvas data-kinds="marker" width="1140" height="798"></canvas><span>Marker</span></div>
+            <div class="page"><canvas data-kinds="pen pencil" width="1140" height="798"></canvas><span>Pen and pencil</span></div>
+          </div>
+        </div>
       </section>
 
       <section id="mixing">
@@ -127,11 +193,11 @@
         </div>
         <div class="bench">
           <div class="bottles" role="group" aria-label="Add a drop">
-            <button type="button" data-ink="red"><img src="/landing/bottle-red.webp" alt="" loading="lazy" /><i class="drop" aria-hidden="true"></i>Red</button>
-            <button type="button" data-ink="yellow"><img src="/landing/bottle-yellow.webp" alt="" loading="lazy" /><i class="drop" aria-hidden="true"></i>Yellow</button>
-            <button type="button" data-ink="blue"><img src="/landing/bottle-blue.webp" alt="" loading="lazy" /><i class="drop" aria-hidden="true"></i>Blue</button>
-            <button type="button" data-ink="black"><img src="/landing/bottle-black.webp" alt="" loading="lazy" /><i class="drop" aria-hidden="true"></i>Black</button>
-            <button type="button" data-ink="water"><img src="/landing/bottle-water.webp" alt="" loading="lazy" /><i class="drop" aria-hidden="true"></i>Water</button>
+            <button type="button" data-ink="red"><img src="/landing/bottle-red.webp" alt="" loading="lazy" />Red</button>
+            <button type="button" data-ink="yellow"><img src="/landing/bottle-yellow.webp" alt="" loading="lazy" />Yellow</button>
+            <button type="button" data-ink="blue"><img src="/landing/bottle-blue.webp" alt="" loading="lazy" />Blue</button>
+            <button type="button" data-ink="black"><img src="/landing/bottle-black.webp" alt="" loading="lazy" />Black</button>
+            <button type="button" data-ink="water"><img src="/landing/bottle-water.webp" alt="" loading="lazy" />Water</button>
           </div>
           <div class="inkwell">
             <div class="inside" aria-hidden="true"><i class="surface"></i></div>
@@ -186,8 +252,6 @@
             <label><input id="onion" type="checkbox" checked /> Onion skin</label>
             <label for="speed">Speed, <output id="speed-value" for="speed">8</output>/s</label>
             <input id="speed" type="range" min="1" max="24" value="8" />
-            <label for="gap">Pull apart</label>
-            <input id="gap" type="range" min="3" max="92" value="50" />
           </div>
         </div>
         <div id="book">
@@ -232,10 +296,22 @@
       <section id="drawings">
         <h2>Draw the cat. Draw the house. Draw a fish for no reason.</h2>
         <div class="gallery">
-          <div class="sheet"><canvas data-picture="cat" width="800" height="960" role="img" aria-label="A cat in red and black pen"></canvas></div>
-          <div class="sheet"><canvas data-picture="flower" width="800" height="960" role="img" aria-label="A flower in a pot in red, green and black pen"></canvas></div>
-          <div class="sheet"><canvas data-picture="house" width="800" height="960" role="img" aria-label="A house with a red roof, in four pen colours"></canvas></div>
-          <div class="sheet"><canvas data-picture="fish" width="800" height="960" role="img" aria-label="A fish in blue, red and black pen"></canvas></div>
+          <figure>
+            <div class="sheet"><canvas data-picture="cat" width="800" height="960" role="img" aria-label="An orange cat in crayon and pen"></canvas></div>
+            <figcaption>Crayon, then pen</figcaption>
+          </figure>
+          <figure>
+            <div class="sheet"><canvas data-picture="flower" width="800" height="960" role="img" aria-label="A pink flower in a pot, in paint and marker"></canvas></div>
+            <figcaption>Paint brush and marker</figcaption>
+          </figure>
+          <figure>
+            <div class="sheet"><canvas data-picture="house" width="800" height="960" role="img" aria-label="A house with a red roof, in marker, crayon and pencil"></canvas></div>
+            <figcaption>Marker, crayon, pencil</figcaption>
+          </figure>
+          <figure>
+            <div class="sheet"><canvas data-picture="fish" width="800" height="960" role="img" aria-label="A blue fish in paint and pen"></canvas></div>
+            <figcaption>Paint brush, then pen</figcaption>
+          </figure>
         </div>
       </section>
 
@@ -246,11 +322,18 @@
             <div><dt>Replay</dt><dd>Watch the pens draw it again, stroke by stroke, and save it as a video.</dd></div>
             <div><dt>Autosave</dt><dd>Your layers stay in this browser, ready when you come back.</dd></div>
             <div><dt>Export</dt><dd>PNG or JPG on its paper, up to 8192 × 5736 pixels.</dd></div>
+            <div><dt>Any colour</dt><dd>Drip inks into the inkwell. Yellow and blue really do make green.</dd></div>
+            <div><dt>Rubbings</dt><dd>Slip a coin or a leaf under the paper and shade over it.</dd></div>
+            <div><dt>Undo and redo</dt><dd>For strokes, cleared layers and deleted ones.</dd></div>
+            <div><dt>Look and listen</dt><dd>Turn and zoom around the desk. Hear the pen, the paper and the lamp.</dd></div>
             <div><dt>Phones too</dt><dd>One finger draws. Two fingers zoom and move the sheet.</dd></div>
           </dl>
           <a class="start" href="draw/#desk">Start drawing</a>
         </div>
-        <img src="/landing/holder.webp" width="1100" height="1200" alt="A black wire holder with red, green, blue, black and white pens" loading="lazy" />
+        <div class="supplies">
+          <img src="/landing/holder.webp" width="1100" height="1200" alt="A black wire holder with red, green, blue, black and white pens" loading="lazy" />
+          <img src="/landing/cup.webp" width="690" height="720" alt="A yellow cup with a paint brush, a marker, a crayon and a pencil" loading="lazy" />
+        </div>
       </section>
     </main>
 

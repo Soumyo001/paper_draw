@@ -20,7 +20,8 @@ There are two pages: the landing page at `/` (`index.html`, `src/landing/`) and 
 **The landing page** in `src/landing/`: `main.js` wires it up, `ink.js` draws strokes, `pictures.js` holds the
 drawings, `sheet.js` is the live sheet on the photo of the desk (`perspective.js` lays it there), `hours.js`
 fades the photos through the day, `torch.js` is the UV lamp and `book.js` the flipbook.
-`mixing.js` and `rubbing.js` let visitors try these with the app's own code: `mixture.js`, `pencil.js` and `relief.js`
+`tray.js` is the choice of tools and colours, and `pile.js` the boat with a sheet for each kind of tool.
+`mixing.js` and `rubbing.js` let visitors try these with the app's own code: `mixture.js`, `paint.js`, `pencil.js` and `relief.js`
 must work without Three.js for that. The inkwell is the same as the app's, kept in `localStorage`.
 
 **The app:** `src/main.js` loads the assets, creates one object per concern and wires them together.
@@ -40,6 +41,8 @@ Modules don't reach for each other through globals; what they need is passed in.
   `drawer.js` is the chest they are kept in; its panel is in `ui.js`. `plates.js` turns people's own pictures into
   plates: small grids of heights, named after a hash of their contents. A picture with a plain border is a drawing,
   any other a photo, whose contrast is evened out so its details survive the few shades of graphite.
+- **Art supplies** — `paint.js` paints with brush, marker, crayon and coloured pencil, pixel by pixel and without Three.js.
+  `supplies.js` has their models and the cup; `ArtSupply` in `tools.js` holds them, each with a colour of `PALETTE`.
 - **Scene** — `stage.js` (renderer, camera, orbit controls), `light.js` (daylight and desk lamp), `desk.js`, `paper.js`,
   `tools.js` (pens, holder, eraser, trays), `lamp.js` (UV lamp), `bin.js` (deleted layers as crumpled sheets), `title.js`.
 - **Input** — `drawing.js`: turns pointer events into tool changes and strokes.
@@ -128,11 +131,16 @@ To drive the app from a script of your own:
   means, nor version 2 in `post.js`, which is the same, encrypted: only add to the end of `TOOLS`, and use a
   new version number for anything else. A new tool that
   paints must be added to `TOOLS`. `mixed` is followed by its colour; the drops aren't shared.
+  `paint` is followed by one of `KINDS` in `paint.js` (only add to its end), its colour and the things under the paper.
 - **A stroke's `tool` is what `paintMark` takes**: `eraser`, `finger`, `secret`, the name of a pen's colour, or
-  `#rrggbb` for mixed ink, or `pencil:coin,612,500;…` with the things under the paper and their middle in pixels. The colour is stored, never the drops, so changing how inks mix can't change a drawing.
+  `#rrggbb` for mixed ink, or `pencil:coin,612,500;…` with the things under the paper and their middle in pixels,
+  or `brush#2f6bff` for art supplies (`paintInk`), of which crayon and pencil can be followed by things in the same way. The colour is stored, never the drops, so changing how inks mix can't change a drawing.
 - **Never change a thing in `relief.js`, or how graphite works in `pencil.js`**: drawings only remember which
   thing lay where, so old rubbings would change. Add another thing to the end of `THINGS` instead. The same goes
   for how `relief.js` feels plates. How `carve` makes them may change, as finished plates are saved.
+- **Never change what the tools in `paint.js` leave behind**, for the same reason: not the grain, the bristles or a radius.
+- **A brush needs the mark before**, to turn a corner. Whatever calls `paintMark` passes it, as a drawing would
+  otherwise look different after an undo, a replay or a reload.
 - **A drawing carries the plates it was drawn over**, in the database and in links (numbers from 1000 on, in a fifth
   block). It must never depend on what is in the drawer. Plates must be known (`rememberPlate`, `addPlate`)
   before a layer that needs them is painted.
@@ -140,7 +148,8 @@ To drive the app from a script of your own:
 - **Links from before the app moved to `/draw/`** point to `/#plane=…`. The script in the head of the landing page
   passes them on; never remove it, nor use `#plane=` there for anything else.
 - **`/draw/#desk` opens the desk without the menu.** The landing page links there, as it is the menu already.
-- **The landing page must stay light.** Never import Three.js there, not even through a module of the app.
+- **The landing page must stay light.** Never import Three.js there, not even through a module of the app. What is
+  further down is only drawn when someone comes near (`whenNear` in `ink.js`).
 - **Links are untrusted.** `unpack` checks and limits everything; show the name in them as text only.
 - **The server never sees a drawing.** It gets encrypted bytes; the key (or in version 1 links, the whole
   drawing) stays behind the `#`, which browsers don't send. Never put it into a request or a log.
