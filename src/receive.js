@@ -3,6 +3,7 @@ import { say } from './message.js';
 import { isPlane, openPlane, Unreachable } from './post.js';
 import { repaintInBackground } from './repaint.js';
 import { usesSecret } from './scrap.js';
+import { catchUp } from './update.js';
 
 const MESSAGE_SECONDS = 7;
 /** How often an open desk considers asking for replies, and how long a hand rests before one lands. */
@@ -73,6 +74,8 @@ export function receivePlane({ menu, layers, replay, plane, sound, storage }) {
     } catch (error) {
       console.error(error);
       if (!isLatest()) return;
+      // It may have been drawn with something that this version doesn't know yet.
+      if (!(error instanceof Unreachable) && (await catchUp(storage))) return;
       announce(
         error instanceof Unreachable
           ? "This paper plane can't be reached. Check your connection, then reload the page."
@@ -109,7 +112,18 @@ export function receivePlane({ menu, layers, replay, plane, sound, storage }) {
   async function collect(patience) {
     if (collecting) return;
     collecting = true;
+    // It would stop a replay, and take the sheet away from under a pen, also between two strokes.
+    const isBusy = () => replay.mode || plane.busy || drawing || performance.now() - touched < REST_MILLISECONDS;
+    const rest = async () => {
+      while (isBusy()) await pause(300);
+    };
     for await (const reply of replies(storage.state === 'saved', patience)) {
+      // It's still there for the newer version.
+      if (!reply.strokes) {
+        await rest();
+        await catchUp(storage);
+        break;
+      }
       const arrival = unfold({ ...reply, name: nameOf(reply) });
       if (!deskIsOpen()) {
         if (!waiting) {
@@ -119,9 +133,7 @@ export function receivePlane({ menu, layers, replay, plane, sound, storage }) {
         await new Promise((resolve) => menu.start.addEventListener('click', resolve, { once: true }));
         intro.textContent = usual.intro;
       }
-      // It would stop a replay, and take the sheet away from under a pen, also between two strokes.
-      const isBusy = () => replay.mode || plane.busy || drawing || performance.now() - touched < REST_MILLISECONDS;
-      while (isBusy()) await pause(300);
+      await rest();
       await landed;
       // It may have come as a link too.
       if (layers.layers.some(({ origin }) => origin === reply.key)) continue;

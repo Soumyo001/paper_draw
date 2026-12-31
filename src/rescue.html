@@ -1,0 +1,35 @@
+<script>
+      // If one of the page's own files can't be loaded, it is tried again. Then the whole page is, as a
+      // new version may have just replaced this one. Only if that doesn't help either, the page says so.
+      (() => {
+        const RELOADED = 'reloaded';
+        const root = document.documentElement;
+        let trouble = false;
+        const tell = () => document.body.replaceChildren('This page could not be loaded. Check your connection, then reload it to try again.');
+
+        addEventListener('error', ({ target }) => {
+          const isStyle = target.tagName === 'LINK' && target.rel === 'stylesheet';
+          const name = isStyle ? 'href' : 'src';
+          if ((!isStyle && target.tagName !== 'SCRIPT') || !target[name].startsWith(location.origin)) return;
+          trouble = true;
+          if (!('again' in target.dataset)) {
+            // Without its styles, the page would be a heap of buttons.
+            if (isStyle) root.style.visibility = 'hidden';
+            const copy = document.createElement(target.tagName);
+            for (const attribute of target.attributes) copy.setAttribute(attribute.name, attribute.value);
+            copy.dataset.again = '';
+            copy[name] = `${target[name]}?again`;
+            copy.addEventListener('load', () => (root.style.visibility = ''));
+            setTimeout(() => target.replaceWith(copy), 1000);
+          } else if (!sessionStorage.getItem(RELOADED)) {
+            sessionStorage.setItem(RELOADED, 'true');
+            location.reload();
+          } else {
+            root.style.visibility = '';
+            if (document.readyState === 'loading') addEventListener('DOMContentLoaded', tell);
+            else tell();
+          }
+        }, true);
+        addEventListener('load', () => trouble || sessionStorage.removeItem(RELOADED));
+      })();
+    </script>

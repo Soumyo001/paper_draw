@@ -18,6 +18,10 @@ test('a desk that was open still is after reloading the page', () => {
   expect(load()).toBe(true);
   // A plane is announced first.
   expect(load('plane=1.abc')).toBe(false);
+  // The desk was open when it came, and only had to catch up with a newer version for it.
+  sessionStorage.setItem('resume-desk', 'true');
+  expect(load('plane=1.abc')).toBe(true);
+  expect(load('plane=1.abc')).toBe(false);
   $('#start').click();
   $('#open-menu').click();
   expect(load()).toBe(false);

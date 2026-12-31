@@ -189,6 +189,26 @@ describe('replies', () => {
     expect(await collect()).toEqual(['Fine']);
   });
 
+  test('that only a newer version can read wait for it', async () => {
+    const key = await send();
+    await answer(key, 'From the future');
+    const [id, drawing] = [...store].at(-1);
+    store.set(id, new Uint8Array(100));
+    // Scripts that are added like this don't run.
+    document.body.innerHTML = '<script type="module" src="/assets/old.js"></script>';
+    const { fetch } = window;
+    const look = fetch.getMockImplementation();
+    let script = 'newer';
+    fetch.mockImplementation((url, options) =>
+      url === window.location.pathname ? Promise.resolve(new Response(`<script type="module" src="/assets/${script}.js"></script>`)) : look(url, options),
+    );
+    expect(await collect()).toEqual([undefined]);
+    // The newer version finds it where it was.
+    store.set(id, drawing);
+    script = 'old';
+    expect(await collect()).toEqual(['From the future']);
+  });
+
   test('wait while the store cannot be reached', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const key = await send();

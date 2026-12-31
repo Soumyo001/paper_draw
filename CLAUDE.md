@@ -14,6 +14,7 @@ There are two pages: the landing page at `/` (`index.html`, `src/landing/`) and 
 - `intro.html` is the title and tagline, put into both pages at `<!-- intro -->` by `vite.config.js`.
 - `preview.html` is what messengers show for a link, put in at `<!-- preview -->`. Its picture is `public/preview.jpg`,
   a screenshot of the landing page's desk without its buttons, 1200 by 630 pixels.
+- `rescue.html` is a script, put in at `<!-- rescue -->`, that loads the page's own files again if they fail.
 - `shared.css` has the colours, fonts, the title's look and the Start button.
 - `daylight.js` has the light at every hour. It also keeps the light that was chosen on either page in
   `sessionStorage`, so the desk looks the same on both, until the tab is closed.
@@ -62,6 +63,7 @@ Modules don't reach for each other through globals; what they need is passed in.
 - **Playback** — `flipbook.js` steps through the layers from the render loop. `replay.js` plans a
   timeline from a layer's strokes, moves the tools and paints on its own canvas. `video.js` encodes
   frames with Mediabunny and is imported on demand, so keep it out of the main bundle.
+- **Versions** — `update.js` lets a tab that stays open catch up with a newer version, by loading the page again.
 - **Trouble** — `trouble.js` says why the desk can't be shown: no 3D graphics, a file that is missing, or something else.
 - **Interface** — `ui.js` (layers and tools panels), `menu.js` (start page), `message.js` (`say`), `hints.js` (labels and
   one-time messages), `sound.js` (generated sounds). Markup lives in
@@ -183,6 +185,9 @@ To drive the app from a script of your own:
   store is off for 30 days. An open desk asks every 15 seconds at first, but `mailbox.js` lets it wait for a tenth of a
   plane's age, which makes less than 50 requests in the first hour. Never ask at a steady pace.
 - **A reply can arrive at any time**, so `receive.js` waits until nobody has touched the paper for a moment.
+- **Nobody should have to reload the page.** A plane or reply that can't be read may come from a newer version, so
+  `catchUp` gets that before anything is called damaged, and a reply doesn't count as landed. It never reloads a desk
+  that isn't saved here.
 - **Sharing works without the store**, with long version 1 links.
 - **There is one light source.** The sun and the desk lamp are the same spotlight, moved. A second one
   costs every pixel more and needs its own shadow map.
