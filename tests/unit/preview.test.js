@@ -4,7 +4,7 @@ import landing from '../../index.html?raw';
 import preview from '../../src/preview.html?raw';
 
 test('links to both pages come with a picture', async () => {
-  for (const page of [landing, draw]) expect(page.match(/<head>[^]*<!-- preview -->[^]*<\/head>/)).not.toBeNull();
+  for (const page of [landing, draw]) expect(page.match(/<head>[^]*<!-- preview -->[^]*<!-- rescue -->[^]*<\/head>/)).not.toBeNull();
   const tags = new DOMParser().parseFromString(preview, 'text/html');
   const content = (name) => tags.querySelector(`[property="og:${name}"]`).content;
   // Relative addresses don't work there.
