@@ -12,6 +12,8 @@ There are two pages: the landing page at `/` (`index.html`, `src/landing/`) and 
 **What both pages share** exists once, so they can't drift apart:
 
 - `intro.html` is the title and tagline, put into both pages at `<!-- intro -->` by `vite.config.js`.
+- `preview.html` is what messengers show for a link, put in at `<!-- preview -->`. Its picture is `public/preview.jpg`,
+  a screenshot of the landing page's desk without its buttons, 1200 by 630 pixels.
 - `shared.css` has the colours, fonts, the title's look and the Start button.
 - `daylight.js` has the light at every hour. It also keeps the light that was chosen on either page in
   `sessionStorage`, so the desk looks the same on both, until the tab is closed.
@@ -162,7 +164,10 @@ To drive the app from a script of your own:
   with Web Locks, so a tab never lands what it sent itself or what is meant for another one.
 - **What arrives while someone draws is painted with `repaintInBackground`**, a few milliseconds per frame. Only the
   loading screen may use `repaintGently`, which is faster but lets frames wait.
-- **Asking for replies costs requests to the store**, so `mailbox.js` asks less often the older a plane is. Don't poll.
+- **Asking for replies costs requests to the store**, and Vercel's free plan has 10,000 of them a month; beyond that the
+  store is off for 30 days. An open desk asks every 15 seconds at first, but `mailbox.js` lets it wait for a tenth of a
+  plane's age, which makes less than 50 requests in the first hour. Never ask at a steady pace.
+- **A reply can arrive at any time**, so `receive.js` waits until nobody has touched the paper for a moment.
 - **Sharing works without the store**, with long version 1 links.
 - **There is one light source.** The sun and the desk lamp are the same spotlight, moved. A second one
   costs every pixel more and needs its own shadow map.

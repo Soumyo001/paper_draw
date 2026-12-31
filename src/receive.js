@@ -1,9 +1,12 @@
-import { replies } from './mailbox.js';
+import { LONG_PATIENCE, replies } from './mailbox.js';
 import { say } from './message.js';
 import { isPlane, openPlane, Unreachable } from './post.js';
 import { repaintInBackground } from './repaint.js';
 
 const MESSAGE_SECONDS = 7;
+/** How often an open desk considers asking for replies, and how long a hand rests before one lands. */
+const LOOK_OUT_MILLISECONDS = 15_000;
+const REST_MILLISECONDS = 2000;
 const COMING = 'A paper plane is on its way…';
 const WATCH = 'Press Replay to watch it being drawn.';
 
@@ -21,6 +24,8 @@ export function receivePlane({ menu, layers, replay, plane, sound, storage }) {
   let landed = Promise.resolve();
   let collecting = false;
   let drawing = false;
+  /** When the paper or the desk was last touched. */
+  let touched = -Infinity;
 
   const deskIsOpen = () => !document.body.classList.contains('in-menu');
 
@@ -100,10 +105,10 @@ export function receivePlane({ menu, layers, replay, plane, sound, storage }) {
   }
 
   /** Lets replies land that have arrived since the last time. */
-  async function collect() {
+  async function collect(patience) {
     if (collecting) return;
     collecting = true;
-    for await (const reply of replies(storage.state === 'saved')) {
+    for await (const reply of replies(storage.state === 'saved', patience)) {
       const arrival = unfold({ ...reply, name: nameOf(reply) });
       if (!deskIsOpen()) {
         if (!waiting) {
@@ -113,8 +118,9 @@ export function receivePlane({ menu, layers, replay, plane, sound, storage }) {
         await new Promise((resolve) => menu.start.addEventListener('click', resolve, { once: true }));
         intro.textContent = usual.intro;
       }
-      // It would stop a replay, and take the sheet away from under a pen.
-      while (replay.mode || drawing) await pause(300);
+      // It would stop a replay, and take the sheet away from under a pen, also between two strokes.
+      const isBusy = () => replay.mode || plane.busy || drawing || performance.now() - touched < REST_MILLISECONDS;
+      while (isBusy()) await pause(300);
       await landed;
       // It may have come as a link too.
       if (layers.layers.some(({ origin }) => origin === reply.key)) continue;
@@ -123,12 +129,20 @@ export function receivePlane({ menu, layers, replay, plane, sound, storage }) {
     collecting = false;
   }
 
-  window.addEventListener('pointerdown', () => (drawing = true), { capture: true });
-  for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, () => (drawing = false), { capture: true });
+  const touch = (down) => (event) => {
+    drawing = down;
+    if (event.target.id === 'stage') touched = performance.now();
+  };
+  window.addEventListener('pointerdown', touch(true), { capture: true });
+  for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, touch(false), { capture: true });
 
   menu.start.addEventListener('click', landWaiting);
   window.addEventListener('hashchange', open);
-  // Someone who comes back to this tab isn't in the middle of something.
-  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && collect());
-  open().then(collect);
+  const isVisible = () => document.visibilityState === 'visible';
+  // Someone comes back to this tab, or to this window from another one beside it.
+  document.addEventListener('visibilitychange', () => isVisible() && collect());
+  window.addEventListener('focus', () => collect());
+  // The reply may come from another computer, while this desk stays open all the time.
+  setInterval(() => isVisible() && collect(LONG_PATIENCE), LOOK_OUT_MILLISECONDS);
+  open().then(() => collect());
 }

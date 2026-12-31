@@ -12,9 +12,14 @@ const STORAGE_KEY = 'sent-planes';
 const MAX_PLANES = 10;
 const HOUR = 3_600_000;
 const MAX_AGE = 30 * 24 * HOUR;
-/** The older a plane is, the less often is it worth asking: after a share of its age, */
+/**
+ * The older a plane is, the less often is it worth asking: after a share of its age. When someone
+ * opens the desk or comes back to it, that is soon. A desk that is just open asks by itself, and
+ * has to be more patient, as the store only answers so many questions a month.
+ */
 const PATIENCE = 1 / 50;
-/** but at least this often. */
+export const LONG_PATIENCE = 1 / 10;
+/** But it's worth asking at least this often. */
 const MAX_PAUSE = HOUR;
 
 /** This tab, among those that are open. Each holds a lock with its name until it's closed. */
@@ -52,14 +57,16 @@ export function expectReply(key, saved) {
 }
 
 /** Fetches the replies that haven't landed yet, one by one. Each counts as landed when the next one is asked for. */
-export async function* replies(saved) {
+export async function* replies(saved, patience = PATIENCE) {
+  const isDue = ({ since, checked }) => Date.now() - checked >= Math.min((checked - since) * patience, MAX_PAUSE);
+  const due = read().filter(isDue);
+  if (due.length === 0) return;
   const others = await openDesks();
-  const isDue = ({ since, checked }) => Date.now() - checked >= Math.min((checked - since) * PATIENCE, MAX_PAUSE);
   const isMine = ({ desk }) => desk === DESK || (saved && !others.has(desk));
   /** Whether a reply was sent from here. It's meant for another tab, and here already. */
   const isOwn = ({ key }) => read().some((plane) => plane.key === key && (plane.desk === DESK || (saved && plane.saved)));
 
-  for (const { key, seen } of read().filter((plane) => isDue(plane) && isMine(plane))) {
+  for (const { key, seen } of due.filter(isMine)) {
     for (let number = seen + 1; ; number++) {
       let reply;
       try {
@@ -67,6 +74,7 @@ export async function* replies(saved) {
       } catch (error) {
         // The store can't be reached, so all of them have to wait.
         console.error(error);
+        update(key, { checked: Date.now() });
         return;
       }
       if (!reply) break;

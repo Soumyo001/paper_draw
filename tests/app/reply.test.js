@@ -38,6 +38,8 @@ describe('a reply', () => {
     await waitFor(() => expect($('#menu > p').textContent).toContain('sent it back'));
     expect($('#start').textContent).toBe('Let it land');
     expect(names()).not.toContain('Reply to Mine');
+    // As a mouse does. Pressing a button isn't drawing.
+    for (const type of ['pointerdown', 'pointerup']) $('#start').dispatchEvent(new PointerEvent(type, { bubbles: true }));
     $('#start').click();
     await waitFor(() => expect(names()[0]).toBe('Reply to Mine'));
     expect($('#message').textContent).toContain('came back with a reply');
