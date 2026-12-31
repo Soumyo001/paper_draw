@@ -304,8 +304,8 @@ function setupDrawer({ drawer, collection, toolbox, replay }) {
 }
 
 /** Buttons for the tools, for screens where the pens in the holder are too small to tap. */
-function setupToolButtons(toolbox, replay) {
-  const buttons = [...document.querySelectorAll('#tool-buttons button')];
+function setupToolButtons({ toolbox, instruments, replay }) {
+  const buttons = [...document.querySelectorAll('#tool-buttons [data-tool]')];
   const toolOf = (button) => toolbox.toolNamed(button.dataset.tool);
 
   function render() {
@@ -318,6 +318,18 @@ function setupToolButtons(toolbox, replay) {
     button.addEventListener('click', () => {
       replay.stop();
       toolbox.take(toolOf(button));
+    });
+  }
+
+  // The ruler and the compass aren't in hand, but lie on the paper beside the tools.
+  for (const button of document.querySelectorAll('#tool-buttons [data-instrument]')) {
+    const { instrument } = button.dataset;
+    const show = () => (button.ariaPressed = String(instruments.isOut(instrument)));
+    instruments.addEventListener('change', show);
+    show();
+    button.addEventListener('click', () => {
+      replay.stop();
+      instruments.toggle(instrument);
     });
   }
 }
@@ -513,7 +525,7 @@ function setupStorageNote(storage) {
   render();
 }
 
-export function setupUI({ canvas, layers, paper, toolbox, mixture, shelf, drawer, collection, bin, flipbook, replay, light, sound, plane, history, storage, drawReplayFrame }) {
+export function setupUI({ canvas, layers, paper, toolbox, mixture, shelf, drawer, instruments, collection, bin, flipbook, replay, light, sound, plane, history, storage, drawReplayFrame }) {
   setupHistory({ history, replay, flipbook });
   setupStorageNote(storage);
   setupDeskOptions(light, sound);
@@ -521,7 +533,7 @@ export function setupUI({ canvas, layers, paper, toolbox, mixture, shelf, drawer
   setupDrawer({ drawer, collection, toolbox, replay });
   setupInk({ mixture, shelf, toolbox });
   setupPalette(toolbox);
-  setupToolButtons(toolbox, replay);
+  setupToolButtons({ toolbox, instruments, replay });
   setupLayerPanel(layers, bin);
   setupToolsPanel(layers, paper);
   setupSharing({ layers, replay, flipbook, plane, sound, storage });

@@ -27,6 +27,9 @@ export const TILES = { columns: 8, rows: 6 };
 /** The point in the scene at a UV coordinate of the sheet. */
 export const uvToPoint = ({ x, y }) => new THREE.Vector3((x - 0.5) * WIDTH, 0, (0.5 - y) * HEIGHT);
 
+/** The other way round. */
+export const pointToUv = ({ x, z }) => new THREE.Vector2(x / WIDTH + 0.5, 0.5 - z / HEIGHT);
+
 /** The sheet of paper, textured with a picture of paper and the active layer on top. */
 export class Paper {
   #image;
