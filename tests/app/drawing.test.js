@@ -393,7 +393,7 @@ describe('rubbings', () => {
 
     take('pencil');
     shade();
-    expect(strokes()[0].tool).toMatch(/^pencil:coin,\d+,\d+$/);
+    expect(strokes()[0].tool).toMatch(/^graphite:coin,\d+,\d+$/);
     // Graphite is dry.
     expect(layer().wet).toHaveLength(0);
     // The rim of the coin is darker than the paper beside it.
@@ -419,7 +419,7 @@ describe('rubbings', () => {
     app.Toolbox.putAway();
     take('pencil');
     drag(line());
-    expect(strokes()[0].tool).toBe('pencil');
+    expect(strokes()[0].tool).toBe('graphite');
   });
 
   test('leave a finger free to smudge wet ink above them', () => {
@@ -499,7 +499,7 @@ describe('art supplies', () => {
     expect(strokes()[0].tool).toBe('pencil#ff8a1e');
     swatch('black').click();
     drag(line());
-    expect(strokes()[1].tool).toBe('pencil');
+    expect(strokes()[1].tool).toBe('graphite');
     take('marker');
     expect(pressed()).toEqual(['red']);
     expect($('#tool-buttons [data-tool="marker"]').style.getPropertyValue('--paint')).toBe('#ff4f2b');

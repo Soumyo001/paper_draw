@@ -127,7 +127,7 @@ function smudgeLine({ canvas, ctx }, from, to, strength) {
  *  - ink and eraser marks have a `speed` in world units per second
  *  - finger marks have the `strength` of the smudge, from 0 to 1
  * `tool` is 'eraser', 'finger', 'secret' or the colour of a pen: a name, or `#rrggbb` if it was mixed,
- * or 'pencil' with what lay under the paper; see `pencilInk`, or one of the art supplies with its
+ * or 'graphite' with what lay under the paper; see `pencilInk`, or one of the art supplies with its
  * colour; see `paintInk`. These also need the mark `before` it in the stroke, if there is one.
  * Cutting a piece out and gluing it down are single marks; see `scrap.js`. Secret ink goes on the
  * layer's `secret` surface, and is left out if there is none. Painting the same marks in

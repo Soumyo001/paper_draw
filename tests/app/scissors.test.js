@@ -78,6 +78,19 @@ describe('the scissors', () => {
     expect(isRed(inkAt(0.6, 0.6))).toBe(true);
   });
 
+  test('give paper that a pencil can draw on', async () => {
+    take('cut');
+    drag(AROUND);
+    await waitFor(() => expect(panel()).toBe(true));
+    $('#glue').click();
+    const [before] = inkAt(0.5, 0.5);
+    take('pencil');
+    for (let i = 0; i < 6; i++) drag([[0.45, 0.49 + i * 0.004], [0.55, 0.49 + i * 0.004]]);
+    expect(before).toBeGreaterThan(230);
+    const { data } = layer().ctx.getImageData(1000, 700, 40, 40);
+    expect(data.filter((value, i) => i % 4 === 0 && value < 200).length).toBeGreaterThan(100);
+  });
+
   test('need to go around something', async () => {
     take('cut');
     drag([[0.4, 0.4], [0.6, 0.4]]);

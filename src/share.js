@@ -1,6 +1,6 @@
 import { Vector2 } from 'three';
 import { BRUSH, brushSpeed, isPaint, KINDS, paintInk, partsOf, RADIUS } from './paint.js';
-import { isPencil, pencilInk, pencilRadius, pencilSpeed, platesIn, POINT, SIDE, thingsIn } from './pencil.js';
+import { isGraphite, isPencil, pencilInk, pencilRadius, pencilSpeed, platesIn, POINT, SIDE, thingsIn } from './pencil.js';
 import { eraserPressure, eraserSpeed, inkRadius, inkSpeed } from './pressure.js';
 import { RESOLUTION } from './paper.js';
 import { addPlate, isPlate, MAX_LEVEL, MAX_PLATES, MAX_SIDE, plateNamed } from './plates.js';
@@ -10,11 +10,12 @@ import { addScrap, cornersOf, cutInk, isCut, isScrap, MAX_CORNERS, MAX_SCRAPS, p
 /** Links start with this. The number is the version of the format. */
 const PREFIX = 'plane=1.';
 /** The position in this list is what links contain, so only ever add to its end. */
-const TOOLS = ['red', 'green', 'blue', 'black', 'secret', 'eraser', 'finger', 'mixed', 'pencil', 'paint', 'cut', 'scrap'];
+const TOOLS = ['red', 'green', 'blue', 'black', 'secret', 'eraser', 'finger', 'mixed', 'pencil', 'paint', 'cut', 'scrap', 'graphite'];
 /** Mixed ink is followed by its red, green and blue, each from 0 to 255. */
 const MIXED = TOOLS.indexOf('mixed');
 /** The pencil is followed by the number of things under the paper, and the index, x and y of each. */
 const PENCIL = TOOLS.indexOf('pencil');
+const GRAPHITE = TOOLS.indexOf('graphite');
 /** The art supplies are followed by their index, their colour as with mixed ink, and what follows a pencil. */
 const PAINT = TOOLS.indexOf('paint');
 /** A cut is followed by the number of its corners, and the x and y of each. */
@@ -287,7 +288,7 @@ export async function packBytes({ name, strokes }) {
         shape.number(KINDS.indexOf(kind));
         writeColor(color);
       } else {
-        shape.number(PENCIL);
+        shape.number(isGraphite(tool) ? GRAPHITE : PENCIL);
       }
       shape.number(things.length);
       for (const thing of things) for (const value of [numberOf(thing.name), thing.x, thing.y]) shape.number(value);
@@ -349,7 +350,7 @@ function readTool(shape, plates, scraps) {
   const index = shape.number();
   if (index >= TOOLS.length) throw new Error('Unknown tool');
   if (index === MIXED) return readColor(shape);
-  if (index === PENCIL) return pencilInk(readThings(shape, plates));
+  if (index === PENCIL || index === GRAPHITE) return pencilInk(readThings(shape, plates), TOOLS[index]);
   if (index === CUT) return cutInk(readCorners(shape, RESOLUTION.width, RESOLUTION.height));
   if (index === SCRAP) return readScrap(shape, scraps);
   if (index !== PAINT) return TOOLS[index];

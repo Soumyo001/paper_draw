@@ -513,7 +513,7 @@ export class Toolbox extends EventTarget {
   /** The tool with a name, or the one that paints with an ink. */
   toolNamed(name) {
     if (name.startsWith('#')) return this.mixingPen;
-    const [kind] = name.split(/[:#]/);
+    const [kind] = name.replace('graphite', 'pencil').split(/[:#]/);
     return [...this.#tools, this.finger].find((tool) => tool.name === kind) ?? this.#addThing(kind);
   }
 

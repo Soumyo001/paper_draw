@@ -144,11 +144,12 @@ To drive the app from a script of your own:
   `paint` is followed by one of `KINDS` in `paint.js` (only add to its end), its colour and the things under the paper.
   `cut` is followed by its corners, `scrap` by the number of the piece, its middle and its angle.
 - **A stroke's `tool` is what `paintMark` takes**: `eraser`, `finger`, `secret`, the name of a pen's colour, or
-  `#rrggbb` for mixed ink, or `pencil:coin,612,500;…` with the things under the paper and their middle in pixels,
+  `#rrggbb` for mixed ink, or `graphite:coin,612,500;…` with the things under the paper and their middle in pixels,
   or `brush#2f6bff` for art supplies (`paintInk`), of which crayon and pencil can be followed by things in the same way. The colour is stored, never the drops, so changing how inks mix can't change a drawing.
 - **Never change a thing in `relief.js`, or how graphite works in `pencil.js`**: drawings only remember which
   thing lay where, so old rubbings would change. Add another thing to the end of `THINGS` instead. The same goes
   for how `relief.js` feels plates. How `carve` makes them may change, as finished plates are saved.
+- **`pencil` is what `graphite` was called before it showed on marker, paint and glued paper.** Old drawings have it, so both stay.
 - **Pieces are like plates**: a drawing carries the ones it needs, in the database (`scraps`) and in links (a sixth block), and
   they must be known (`rememberScrap`, `addScrap`) before it's painted. `usesSecret` tells which strokes need `addSecret`.
   Never change how `paintScrap` paints, nor decode a stranger's picture before `sizeOfJpeg` has checked its size.

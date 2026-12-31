@@ -57,7 +57,7 @@ export class Sound {
   /** Call this whenever a tool moves over the paper. It falls silent by itself. */
   rub(tool, speed) {
     if (!this.#context || !this.#enabled || tool === 'lamp') return;
-    const { frequency, sharpness, volume } = RUBBING[tool.split(/[:#]/)[0]] ?? RUBBING.pen;
+    const { frequency, sharpness, volume } = RUBBING[tool.replace('graphite', 'pencil').split(/[:#]/)[0]] ?? RUBBING.pen;
     const now = this.#context.currentTime;
     const loudness = Math.min(speed / LOUDEST_SPEED, 1) ** 0.6;
     // The grain of the paper makes it uneven.

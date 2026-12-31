@@ -235,7 +235,7 @@ describe('the cup', () => {
       expect(toolbox.toolNamed(toolbox.active.ink)).toBe(toolbox.active);
     }
     toolbox.recolor(null);
-    expect(toolbox.active.ink).toBe('pencil');
+    expect(toolbox.active.ink).toBe('graphite');
   });
 
   test('has a crayon that feels what is under the paper, unlike the others', async () => {
@@ -296,14 +296,15 @@ describe('things to slip under the paper', () => {
     key.mesh.position.set(0, 0, 0);
     key.mesh.updateMatrixWorld(true);
     expect(toolbox.handleClick(rayAt(0, 0))).toBe(false);
-    expect(toolbox.toolNamed('pencil').ink).toBe('pencil:key,512,359');
+    expect(toolbox.toolNamed('pencil').ink).toBe('graphite:key,512,359');
     expect(toolbox.thingUnder({ x: 0.27, y: 0.75 })).toBe(key);
     expect(toolbox.thingUnder({ x: 0.75, y: 0.25 })).toBeUndefined();
     expect(toolbox.toolNamed('coin').isUnder({ x: 0.25, y: 0.75 })).toBe(false);
     toolbox.take(key);
     expect(key.mesh.visible).toBe(true);
-    expect(toolbox.toolNamed('pencil').ink).toBe('pencil');
+    expect(toolbox.toolNamed('pencil').ink).toBe('graphite');
     expect(toolbox.toolNamed('pencil:coin,1,2').name).toBe('pencil');
+    expect(toolbox.toolNamed('graphite:coin,1,2').name).toBe('pencil');
   });
 });
 

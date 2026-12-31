@@ -47,7 +47,7 @@ describe('a packed drawing', () => {
   });
 
   test('keeps what lay under the paper', async () => {
-    const inks = ['pencil', 'pencil:coin,612,500', 'pencil:leaf,0,1434;lace,2048,0', 'pencil:button,1,2', 'pencil#ff7db8:leaf,3,4', 'crayon#ff8a1e:coin,5,6;sun,7,8', 'marker#010203', 'brush#2f6bff'];
+    const inks = ['pencil', 'pencil:coin,612,500', 'pencil:leaf,0,1434;lace,2048,0', 'pencil:button,1,2', 'graphite', 'graphite:leaf,3,4', 'pencil#ff7db8:leaf,3,4', 'crayon#ff8a1e:coin,5,6;sun,7,8', 'marker#010203', 'brush#2f6bff'];
     const strokes = inks.map((ink) => stroke(ink, [0.1, 0.1], [0.2, 0.2], { speed: 5 }));
     const unpacked = (await roundTrip({ name: 'x', strokes })).strokes;
     expect(unpacked.map(({ tool }) => tool)).toEqual(inks);
