@@ -14,6 +14,7 @@ There are two pages: the landing page at `/` (`index.html`, `src/landing/`) and 
 - `intro.html` is the title and tagline, put into both pages at `<!-- intro -->` by `vite.config.js`.
 - `preview.html` is what messengers show for a link, put in at `<!-- preview -->`. Its picture is `public/preview.jpg`,
   a screenshot of the landing page's desk without its buttons, 1200 by 630 pixels.
+- `icon.html` has the links to the icon of the tab, `public/icon.svg`, put in at `<!-- icon -->`. `icon.png` is a picture of it.
 - `rescue.html` is a script, put in at `<!-- rescue -->`, that loads the page's own files again if they fail.
 - `shared.css` has the colours, fonts, the title's look and the Start button.
 - `daylight.js` has the light at every hour. It also keeps the light that was chosen on either page in

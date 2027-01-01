@@ -6,7 +6,7 @@ const sharedParts = {
   name: 'shared-parts',
   transformIndexHtml: {
     order: 'pre',
-    handler: (html) => html.replace(/<!-- (intro|preview|rescue) -->/g, (_, name) => readFileSync(`src/${name}.html`, 'utf8').trim()),
+    handler: (html) => html.replace(/<!-- (icon|intro|preview|rescue) -->/g, (_, name) => readFileSync(`src/${name}.html`, 'utf8').trim()),
   },
 };
 
