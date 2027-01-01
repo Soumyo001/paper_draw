@@ -66,7 +66,7 @@ Modules don't reach for each other through globals; what they need is passed in.
 - **Playback** — `flipbook.js` steps through the layers from the render loop. `replay.js` plans a
   timeline from a layer's strokes, moves the tools and paints on its own canvas. `video.js` encodes
   frames with Mediabunny and is imported on demand, so keep it out of the main bundle.
-- **Versions** — `update.js` lets a tab that stays open catch up with a newer version, by loading the page again.
+- **Versions** — `update.js` lets a tab catch up with a newer version, by loading the page again, but only when it needs one.
 - **Trouble** — `trouble.js` says why the desk can't be shown: no 3D graphics, a file that is missing, or something else.
 - **Interface** — `ui.js` (layers and tools panels), `menu.js` (start page), `message.js` (`say`), `hints.js` (labels and
   one-time messages), `sound.js` (generated sounds). Markup lives in
@@ -96,7 +96,8 @@ needs well under 1 MB. Never create textures, materials or geometries while draw
 
 Vitest runs the tests in a real Chromium, as canvas, WebGL, sound and storage can't be faked in a useful way.
 `npx playwright install chromium` downloads it once.
-GitHub builds the app and runs `npm run coverage` on every pull request (`.github/workflows/tests.yml`).
+GitHub builds the app and runs all tests on every pull request (`.github/workflows/tests.yml`): three machines share them,
+and the job `tests`, which the rules for `main` ask for, puts their results and coverage together.
 
 - `tests/unit/` tests modules on their own; `helpers.js` draws strokes and compares pixels.
 - `tests/api/` tests the server's part in Node.js. In the browser, `fakeStore` from `helpers.js` stands in for it.
@@ -110,6 +111,7 @@ GitHub builds the app and runs `npm run coverage` on every pull request (`.githu
   stored. Never replace them, only add others.
 - Wait with `waitFor` from `helpers.js`, which is patient: without a graphics card, a frame can take a second,
   and GitHub's machines are slow. Wait for something that stays, not for a state between two frames, which may never be seen.
+- **One thing per test, and `startApp` in `beforeAll`.** A test has 60 seconds, which a long one can use up on GitHub.
 - The tests can't tell whether something looks good. For visual changes, look at the real app too, and say
   in the pull request what was checked and what wasn't.
 
@@ -189,7 +191,7 @@ To drive the app from a script of your own:
   store is off for 30 days. An open desk asks every 15 seconds at first, but `mailbox.js` lets it wait for a tenth of a
   plane's age, which makes less than 50 requests in the first hour. Never ask at a steady pace.
 - **A reply can arrive at any time**, so `receive.js` waits until nobody has touched the paper for a moment.
-- **Nobody should have to reload the page.** A plane or reply that can't be read may come from a newer version, so
+- **Nobody should have to reload the page**, but it only reloads itself when something needs a newer version. A plane or reply that can't be read may come from a newer version, so
   `catchUp` gets that before anything is called damaged, and a reply doesn't count as landed. It never reloads a desk
   that isn't saved here.
 - **Sharing works without the store**, with long version 1 links.

@@ -1,17 +1,12 @@
 import { say } from './message.js';
 
 /*
- * A tab keeps the version of the app that it was opened with, for days if nobody closes it. This
- * lets it catch up by itself: drawings are saved all the time, so loading the page again is all
- * it takes.
+ * A tab keeps the version of the app that it was opened with, for days if nobody closes it. When
+ * that isn't enough for something, like a plane with a newer tool, this lets it catch up: drawings
+ * are saved all the time, so loading the page again is all it takes. Otherwise, it's left alone.
  */
 const UPDATED_TO = 'updated-to';
 const RESUME = 'resume-desk';
-const MINUTE = 60_000;
-/** How often someone who comes back makes the tab look for a newer version, */
-const PAUSE = 10 * MINUTE;
-/** and after how long nobody expects to undo anything anymore. */
-const LONG_AWAY = 30 * MINUTE;
 
 /** The addresses of a page's scripts. `rescue.html` adds something to them when it tries again. */
 const scriptsOf = (page) => [...page.querySelectorAll('script[type="module"][src]')].map((script) => script.getAttribute('src').split('?')[0]);
@@ -58,24 +53,7 @@ export function takeResumed() {
   return resumed;
 }
 
-/** Catches up when someone comes back to the tab, unless that would take something away from them. */
-export function stayCurrent({ storage, history, bin }) {
-  let looked = Date.now();
-  let left = null;
-
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') {
-      left = Date.now();
-      return;
-    }
-    const now = Date.now();
-    const away = now - (left ?? now);
-    if (now - looked < PAUSE) return;
-    looked = now;
-    // Undoing and the bin don't survive that.
-    const isUntouched = !history.canUndo && !history.canRedo;
-    if (storage.state === 'saved' && !bin.newest && (isUntouched || away > LONG_AWAY)) catchUp(storage);
-  });
-  // A part of the app that is only loaded when it's needed went away with its version.
+/** Catches up when a part of the app is missing that is only loaded when it's needed: it went away with its version. */
+export function watchParts(storage) {
   window.addEventListener('vite:preloadError', () => catchUp(storage));
 }
