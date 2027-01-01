@@ -266,6 +266,7 @@ describe('labels', () => {
       'Glue stick',
       'Inkwell with its own pen',
       'Pens',
+      'Photos',
       'Ruler',
       'Scissors',
       'Sponge',

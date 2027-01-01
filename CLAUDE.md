@@ -52,6 +52,9 @@ Modules don't reach for each other through globals; what they need is passed in.
 - **Scissors and glue** — `scrap.js` cuts pieces out and paints them, without Three.js: a cut and a glued piece are strokes of
   a single mark (`cut:…`, `scrap:…`), and what is on a piece is a JPEG. `loose.js` is the piece that lies loose on the
   paper, and `scissors.js` has the scissors, a tool, and the glue stick, which only a replay moves.
+- **Photos** — `print.js` prints a picture on paper with a white border, which makes it a piece like those from the
+  scissors, so everything that works with these works with photos. `photos.js` has the prints on the chest, and takes
+  files that are chosen, dropped or pasted. `loose.js` keeps the photo itself for as long as its size can be changed.
 - **Scene** — `stage.js` (renderer, camera, orbit controls), `light.js` (daylight and desk lamp), `desk.js`, `paper.js`,
   `tools.js` (pens, holder, eraser, trays), `lamp.js` (UV lamp), `bin.js` (deleted layers as crumpled sheets), `title.js`.
 - **Input** — `drawing.js`: turns pointer events into tool changes and strokes.
@@ -155,6 +158,7 @@ To drive the app from a script of your own:
 - **Pieces are like plates**: a drawing carries the ones it needs, in the database (`scraps`) and in links (a sixth block), and
   they must be known (`rememberScrap`, `addScrap`) before it's painted. `usesSecret` tells which strokes need `addSecret`.
   Never change how `paintScrap` paints, nor decode a stranger's picture before `sizeOfJpeg` has checked its size.
+- **Never keep or send a photo's own file.** It can say where it was taken. Only what was printed anew leaves `printPhoto`.
 - **A loose piece must never get lost.** It isn't in `layer.strokes`, but `layers.loose` is what gluing it down would paint, and
   is saved with the active layer. Whatever shows or sends the drawing glues it down first (`setupUI`).
 - **Never change what the tools in `paint.js` leave behind**, for the same reason: not the grain, the bristles or a radius.

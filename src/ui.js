@@ -322,6 +322,7 @@ function setupToolButtons({ toolbox, instruments, replay }) {
   }
 
   // The ruler and the compass aren't in hand, but lie on the paper beside the tools.
+  $('#lay-photo').addEventListener('click', () => $('#photo-file').click());
   for (const button of document.querySelectorAll('#tool-buttons [data-instrument]')) {
     const { instrument } = button.dataset;
     const show = () => (button.ariaPressed = String(instruments.isOut(instrument)));
@@ -365,12 +366,21 @@ function setupLoosePiece(loose) {
   const turn = $('#turn');
   const angle = $('#turn-value');
   const showAngle = () => (angle.value = `${turn.value}°`);
+  const size = $('#size');
+  const centimetres = $('#size-value');
+  const showSize = () => (centimetres.value = `${size.value} cm`);
 
   function render() {
     panel.classList.toggle('in-use', loose.exists);
     if (!loose.exists) return;
     turn.value = loose.angle;
     showAngle();
+    // Only photos can be printed again.
+    $('#size-row').hidden = !loose.size;
+    if (!loose.size) return;
+    size.max = loose.size.largest;
+    size.value = loose.size.now;
+    showSize();
   }
   loose.addEventListener('change', render);
   render();
@@ -379,8 +389,19 @@ function setupLoosePiece(loose) {
     loose.turn(turn.valueAsNumber);
     showAngle();
   });
-  $('#glue').addEventListener('click', () => loose.glue());
-  $('#glue-copy').addEventListener('click', () => loose.glue({ keep: true }));
+  size.addEventListener('input', () => {
+    loose.resize(size.valueAsNumber);
+    showSize();
+  });
+  // Printing takes a moment, and gluing has to wait for it.
+  let printed = Promise.resolve();
+  size.addEventListener('change', () => (printed = loose.print(size.valueAsNumber)));
+  async function glue(options) {
+    await printed;
+    loose.glue(options);
+  }
+  $('#glue').addEventListener('click', () => glue());
+  $('#glue-copy').addEventListener('click', () => glue({ keep: true }));
   $('#discard-scrap').addEventListener('click', () => loose.discard());
 }
 
