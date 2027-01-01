@@ -21,6 +21,14 @@ test('planes from a newer version make an old tab catch up instead of calling th
     url === window.location.pathname ? Promise.resolve(new Response(`<script type="module" src="/assets/${newer}.js"></script>`)) : answer(url, options),
   );
 
+  // Coming back to the tab is no reason to, however long that took.
+  const later = Date.now() + 3_600_000;
+  vi.spyOn(Date, 'now').mockReturnValue(later);
+  document.dispatchEvent(new Event('visibilitychange'));
+  await wait(300);
+  expect(reload).not.toHaveBeenCalled();
+  Date.now.mockRestore();
+
   window.location.hash = 'plane=1.unknown';
   await waitFor(() => expect(reload).toHaveBeenCalledOnce());
   expect($('#message').textContent).not.toContain('damaged');

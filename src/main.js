@@ -29,7 +29,7 @@ import { FloatingTitle } from './title.js';
 import { Toolbox } from './tools.js';
 import { explain } from './trouble.js';
 import { setupUI } from './ui.js';
-import { stayCurrent } from './update.js';
+import { watchParts } from './update.js';
 
 const canvas = document.querySelector('#stage');
 const curtain = document.querySelector('#curtain');
@@ -152,7 +152,7 @@ try {
     updateScene();
     title.update(seconds);
   });
-  stayCurrent({ storage, history, bin });
+  watchParts(storage);
   const menu = setupMenu(stage);
   receivePlane({ menu, layers, replay, plane, sound, storage });
   curtain.classList.add('open');
