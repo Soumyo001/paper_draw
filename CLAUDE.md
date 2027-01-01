@@ -14,6 +14,7 @@ There are two pages: the landing page at `/` (`index.html`, `src/landing/`) and 
 - `intro.html` is the title and tagline, put into both pages at `<!-- intro -->` by `vite.config.js`.
 - `preview.html` is what messengers show for a link, put in at `<!-- preview -->`. Its picture is `public/preview.jpg`,
   a screenshot of the landing page's desk without its buttons, 1200 by 630 pixels.
+- `icon.html` has the links to the icon of the tab, `public/icon.svg`, put in at `<!-- icon -->`. `icon.png` is a picture of it.
 - `rescue.html` is a script, put in at `<!-- rescue -->`, that loads the page's own files again if they fail.
 - `shared.css` has the colours, fonts, the title's look and the Start button.
 - `daylight.js` has the light at every hour. It also keeps the light that was chosen on either page in
@@ -24,8 +25,8 @@ There are two pages: the landing page at `/` (`index.html`, `src/landing/`) and 
 drawings, `sheet.js` is the live sheet on the photo of the desk (`perspective.js` lays it there), `hours.js`
 fades the photos through the day, `torch.js` is the UV lamp and `book.js` the flipbook.
 `tray.js` is the choice of tools and colours, and `pile.js` the boat with a sheet for each kind of tool.
-`mixing.js` and `rubbing.js` let visitors try these with the app's own code: `mixture.js`, `paint.js`, `pencil.js` and `relief.js`
-must work without Three.js for that. The inkwell is the same as the app's, kept in `localStorage`.
+`mixing.js`, `rubbing.js` and `cutting.js` let visitors try these with the app's own code: `mixture.js`, `paint.js`, `pencil.js`,
+`relief.js` and `scrap.js` must work without Three.js for that. The inkwell is the same as the app's, kept in `localStorage`.
 
 **The app:** `src/main.js` loads the assets, creates one object per concern and wires them together.
 Modules don't reach for each other through globals; what they need is passed in.

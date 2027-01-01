@@ -1,4 +1,5 @@
 import { setupBook } from './book.js';
+import { setupCutting } from './cutting.js';
 import { setupHours } from './hours.js';
 import { contextOf, drawStrokes, whenNear } from './ink.js';
 import { setupMixing } from './mixing.js';
@@ -22,13 +23,14 @@ $('#new-sheet').addEventListener('click', () => sheet.clear());
 setupTray($('.tray'), sheet);
 
 for (const canvas of document.querySelectorAll('[data-mark]')) {
-  whenNear(canvas, () => MARKS[canvas.dataset.mark](contextOf(canvas, 300)));
+  whenNear(canvas, () => MARKS[canvas.dataset.mark](contextOf(canvas, canvas.dataset.units ?? 300)));
 }
 for (const canvas of document.querySelectorAll('[data-picture]')) {
   whenNear(canvas, () => drawStrokes(contextOf(canvas, 400), PICTURES[canvas.dataset.picture]()));
 }
 setupMixing($('#mixing'), { animate });
 setupRubbing($('#rubbing'), { animate });
+setupCutting($('#cutting'), { animate });
 setupTorch($('#dark'), { animate });
 setupPile($('#layers'));
 setupBook($('#flipbook'), { animate });

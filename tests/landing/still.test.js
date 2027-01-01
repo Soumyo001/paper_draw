@@ -278,7 +278,7 @@ describe('the drawing in layers', () => {
 
 test('every drawing on the page is drawn when someone gets there', async () => {
   const canvases = document.querySelectorAll('[data-mark], [data-picture], #book .page canvas');
-  expect(canvases).toHaveLength(20);
+  expect(canvases).toHaveLength(21);
   for (const canvas of canvases) {
     canvas.scrollIntoView();
     await waitFor(() => expect(inked(canvas)).toBeGreaterThan(1000));
