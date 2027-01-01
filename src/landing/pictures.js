@@ -1,3 +1,4 @@
+import { PALETTE } from '../paint.js';
 import { drawPiece, drawStrokes, fill, GLOW, hatch, INKS, oval, paint, pen, pointsAlong } from './ink.js';
 
 const { red: RED, green: GREEN, blue: BLUE, black: BLACK } = INKS;
@@ -195,6 +196,26 @@ export const MARKS = {
   crayon(ctx) {
     drawStrokes(ctx, fill('crayon', 'orange', [26, 176, 13], () => 92, () => 204, 17));
     drawStrokes(ctx, paint('crayon', 'orange', `M20 286 C50 262 90 308 ${END}`, 17));
+  },
+  /** What the ruler and the compass lead is exact, and only the rest has a hand's wobble. 1000 units wide. */
+  bicycle(ctx) {
+    const line = ([x0, y0], [x1, y1]) => Array.from({ length: 41 }, (_, i) => [x0 + ((x1 - x0) * i) / 40, y0 + ((y1 - y0) * i) / 40]);
+    const circle = ([x, y], radius) => Array.from({ length: 121 }, (_, i) => [x + Math.cos((i / 60) * Math.PI) * radius, y + Math.sin((i / 60) * Math.PI) * radius]);
+    const [rear, front, pedals, seat, head] = [[290, 385], [710, 385], [465, 385], [420, 200], [645, 200]];
+    const black = (points, width) => ({ color: BLACK, points, width });
+    const frame = (from, to) => ({ kind: 'marker', color: PALETTE.red, points: line(from, to), width: 15 });
+    for (const wheel of [rear, front]) {
+      const spokes = Array.from({ length: 12 }, (_, i) => [wheel[0] + Math.cos((i / 6) * Math.PI) * 134, wheel[1] + Math.sin((i / 6) * Math.PI) * 134]);
+      drawStrokes(ctx, [...spokes.map((end) => black(line(wheel, end), 1.6)), black(circle(wheel, 150), 8), black(circle(wheel, 134), 2.5)]);
+    }
+    drawStrokes(ctx, [
+      ...[[rear, pedals], [rear, seat], [pedals, seat], [seat, head], [pedals, head], [head, front]].map(([from, to]) => frame(from, to)),
+      black(circle(pedals, 34), 4),
+      ...[rear, front].map((hub) => black(circle(hub, 9), 6)),
+      black(line([110, 540], [890, 540]), 4.5),
+      ...pen(BLACK, 'M465 385 L492 448 M474 450 L512 446 M420 200 L408 164', 6),
+      ...pen(BLACK, 'M368 160 C392 150 430 154 456 166 M645 200 L632 146 C640 128 672 128 694 138 C712 148 706 172 688 172', 10),
+    ]);
   },
   eraser(ctx) {
     drawStrokes(ctx, hatch(BLACK, [14, 206, 7], () => 112, () => 304, 2.6, 26));

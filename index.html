@@ -27,6 +27,7 @@
           <a href="#pens">Pens</a>
           <a href="#mixing">Ink</a>
           <a href="#rubbing">Rubbings</a>
+          <a href="#cutting">Scissors</a>
           <a href="#secret">Secret ink</a>
           <a href="#flipbook">Flipbook</a>
           <a href="https://github.com/Soumyo001/paper_draw">GitHub</a>
@@ -37,7 +38,7 @@
         <img data-photo="night" src="/landing/desk-night.webp" alt="" />
         <img data-photo="morning" src="/landing/desk-morning.webp" alt="" />
         <img data-photo="evening" src="/landing/desk-evening.webp" alt="" />
-        <img data-photo="noon" src="/landing/desk-noon.webp" alt="An oak desk in window light, with pens in a wire holder, a yellow cup with a brush, a marker and a crayon, a pink eraser, a UV lamp, bottles of ink, a green desk lamp, a small chest with an open drawer and a sheet of paper" />
+        <img data-photo="noon" src="/landing/desk-noon.webp" alt="An oak desk in window light, with pens in a wire holder, a yellow cup with a brush, a marker and a crayon, a pink eraser, a UV lamp, bottles of ink, a green desk lamp, a small chest with photos on it and an open drawer, a ruler, scissors, a glue stick and a sheet of paper" />
         <canvas id="ink" class="flat" width="2000" height="1400" role="img" aria-label="Live sheet of paper you can draw on, showing a sailing boat in crayon, paint, marker, pen and pencil"></canvas>
         <canvas id="fresh" class="flat" width="1000" height="700" aria-hidden="true"></canvas>
         <div id="glow" class="flat" aria-hidden="true"><canvas width="1000" height="700"></canvas></div>
@@ -231,6 +232,35 @@
         </div>
       </section>
 
+      <section id="cutting">
+        <div class="text">
+          <h2>Cut it up. Glue it down.</h2>
+          <p>Go around something with the scissors, then drag the piece wherever you like. The next cut glues it down.</p>
+          <p>On your desk you can do this with any drawing, and with your own photos. They come out as prints, and only the print is kept, not the file.</p>
+          <button id="new-print" type="button" disabled>New print</button>
+        </div>
+        <div class="table">
+          <div class="sheet" data-photo="/landing/alps.webp" role="img" aria-label="A photo of a valley in the Alps on a sheet of paper, with a snowy mountain cut out of it. It can be cut up with the scissors.">
+            <img class="scissors" src="/landing/scissors.webp" alt="" />
+          </div>
+        </div>
+      </section>
+
+      <section id="measuring">
+        <div class="table">
+          <div class="sheet">
+            <canvas data-mark="bicycle" data-units="1000" width="1400" height="980" role="img" aria-label="A red bicycle, with round wheels and straight lines"></canvas>
+            <img class="ruler" src="/landing/ruler.webp" alt="" loading="lazy" />
+            <img class="compass" src="/landing/compass.webp" alt="" loading="lazy" />
+          </div>
+        </div>
+        <div class="text">
+          <h2>Straight lines, round wheels.</h2>
+          <p>Whatever you draw along the ruler comes out straight, and it tells you how long the line is.</p>
+          <p>Open the compass as wide as you need, and your pen, brush or crayon goes around its needle in a true circle.</p>
+        </div>
+      </section>
+
       <section id="secret">
         <div class="text">
           <h2>This sheet isn't empty.</h2>
@@ -325,7 +355,7 @@
             <div><dt>Replay</dt><dd>Watch the pens draw it again, stroke by stroke, and save it as a video.</dd></div>
             <div><dt>Autosave</dt><dd>Your layers stay in this browser, ready when you come back.</dd></div>
             <div><dt>Export</dt><dd>PNG or JPG on its paper, up to 8192 × 5736 pixels.</dd></div>
-            <div><dt>Any colour</dt><dd>Drip inks into the inkwell. Yellow and blue really do make green.</dd></div>
+            <div><dt>Your photos</dt><dd>Drop one on the desk, or paste it, and trace it or draw on it.</dd></div>
             <div><dt>Rubbings</dt><dd>Slip a coin or a leaf under the paper and shade over it.</dd></div>
             <div><dt>Undo and redo</dt><dd>For strokes, cleared layers and deleted ones.</dd></div>
             <div><dt>Look and listen</dt><dd>Turn and zoom around the desk. Hear the pen, the paper and the lamp.</dd></div>

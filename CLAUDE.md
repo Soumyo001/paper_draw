@@ -25,8 +25,8 @@ There are two pages: the landing page at `/` (`index.html`, `src/landing/`) and 
 drawings, `sheet.js` is the live sheet on the photo of the desk (`perspective.js` lays it there), `hours.js`
 fades the photos through the day, `torch.js` is the UV lamp and `book.js` the flipbook.
 `tray.js` is the choice of tools and colours, and `pile.js` the boat with a sheet for each kind of tool.
-`mixing.js` and `rubbing.js` let visitors try these with the app's own code: `mixture.js`, `paint.js`, `pencil.js` and `relief.js`
-must work without Three.js for that. The inkwell is the same as the app's, kept in `localStorage`.
+`mixing.js`, `rubbing.js` and `cutting.js` let visitors try these with the app's own code: `mixture.js`, `paint.js`, `pencil.js`,
+`relief.js` and `scrap.js` must work without Three.js for that. The inkwell is the same as the app's, kept in `localStorage`.
 
 **The app:** `src/main.js` loads the assets, creates one object per concern and wires them together.
 Modules don't reach for each other through globals; what they need is passed in.
