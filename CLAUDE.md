@@ -96,7 +96,8 @@ needs well under 1 MB. Never create textures, materials or geometries while draw
 
 Vitest runs the tests in a real Chromium, as canvas, WebGL, sound and storage can't be faked in a useful way.
 `npx playwright install chromium` downloads it once.
-GitHub builds the app and runs `npm run coverage` on every pull request (`.github/workflows/tests.yml`).
+GitHub builds the app and runs all tests on every pull request (`.github/workflows/tests.yml`): three machines share them,
+and the job `tests`, which the rules for `main` ask for, puts their results and coverage together.
 
 - `tests/unit/` tests modules on their own; `helpers.js` draws strokes and compares pixels.
 - `tests/api/` tests the server's part in Node.js. In the browser, `fakeStore` from `helpers.js` stands in for it.
@@ -110,6 +111,7 @@ GitHub builds the app and runs `npm run coverage` on every pull request (`.githu
   stored. Never replace them, only add others.
 - Wait with `waitFor` from `helpers.js`, which is patient: without a graphics card, a frame can take a second,
   and GitHub's machines are slow. Wait for something that stays, not for a state between two frames, which may never be seen.
+- **One thing per test, and `startApp` in `beforeAll`.** A test has 60 seconds, which a long one can use up on GitHub.
 - The tests can't tell whether something looks good. For visual changes, look at the real app too, and say
   in the pull request what was checked and what wasn't.
 

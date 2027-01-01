@@ -14,9 +14,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  tests:
+  # Drawing the scene without a graphics card is slow, so three machines share the tests.
+  part:
+    name: part ${{ matrix.part }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      # One failure shouldn't hide the others.
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -24,6 +31,36 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: npm run coverage
+      # A part alone can't cover everything; that's checked below.
+      - run: npm run coverage -- --shard=${{ matrix.part }}/3 --reporter=default --reporter=blob --outputFile.blob=reports/${{ matrix.part }}.json --coverage.thresholds.100=false
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: report-${{ matrix.part }}
+          path: reports
+          retention-days: 1
+
+  # The rules for `main` wait for the check with this name.
+  tests:
+    needs: part
+    # Otherwise it would be skipped after a failure, which GitHub takes for a success.
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - if: needs.part.result != 'success'
+        run: exit 1
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/download-artifact@v8
+        with:
+          path: reports
+          pattern: report-*
+          merge-multiple: true
+      - run: npm run coverage -- --merge-reports=reports
