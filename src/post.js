@@ -6,9 +6,14 @@ import { fromText, isPacked, pack, packBytes, toText, unpack, unpackBytes } from
  *
  * Replies are version 3. Their id and key follow from the key of the plane they answer, so that
  * its sender can find them. The store never gets a key, so it can't tell which plane a reply answers.
+ *
+ * Letters are version 4: `plane=4.<id>.<when it opens>.<wax>-<stamp>.<key>`. Until then the store keeps
+ * the drawing to itself, so neither the key nor another clock helps to see it earlier.
  */
 const PREFIX = 'plane=2.';
 const REPLY_PREFIX = 'plane=3.';
+const LETTER_PREFIX = 'plane=4.';
+const LETTER = /^#plane=4\.([\w-]{12})\.([0-9a-z]{1,7})\.([a-z]+)-([^.]+)\.([\w-]{22})$/;
 const STORE = `${import.meta.env.BASE_URL}api/planes`;
 /** How many replies a plane can get. */
 const MAX_REPLIES = 20;
@@ -26,19 +31,32 @@ const randomBytes = (length) => crypto.getRandomValues(new Uint8Array(length));
 
 /** Thrown when a drawing may be fine, but can't be fetched right now. */
 export class Unreachable extends Error {}
+/** Thrown when it isn't time yet to open a letter. */
+export class Sealed extends Error {}
 
-/** Puts a drawing into the store. Returns its id, or null if the one that was asked for is taken. */
-async function store(body, id) {
-  const url = id ? `${STORE}?id=${id}` : STORE;
+const addressOf = (query) => `${STORE}?${new URLSearchParams(query)}`;
+
+/**
+ * Puts a drawing into the store, at an `id`, or as a letter that `opens` at some time. Returns its id,
+ * or null if the one that was asked for is taken.
+ */
+async function store(body, { id, opens } = {}) {
+  const url = id ? addressOf({ id }) : opens ? addressOf({ opens }) : STORE;
   const response = await fetch(url, { method: 'POST', body, signal: AbortSignal.timeout(PATIENCE) });
   if (id && response.status === 409) return null;
   if (!response.ok) throw new Error(`The store answered ${response.status}`);
   return (await response.json()).id;
 }
 
-async function storePlane(bytes) {
+/** Stores a drawing with a key of its own. */
+async function storeWithKey(bytes, place) {
   const key = toText(randomBytes(16));
-  const id = await store(await crypto.subtle.encrypt(cipher(), await importKey(key, 'encrypt'), bytes));
+  const id = await store(await crypto.subtle.encrypt(cipher(), await importKey(key, 'encrypt'), bytes), place);
+  return { id, key };
+}
+
+async function storePlane(bytes) {
+  const { id, key } = await storeWithKey(bytes);
   return { link: `${PREFIX}${id}.${key}`, key };
 }
 
@@ -54,21 +72,35 @@ async function storeReply(bytes, planeKey) {
     // Others may be sending a reply with the same key right now, so this must differ.
     const iv = randomBytes(IV_LENGTH);
     const encrypted = await crypto.subtle.encrypt(cipher(iv), await importKey(key, 'encrypt'), bytes);
-    if (await store(new Blob([iv, encrypted]), id)) return { link: `${REPLY_PREFIX}${id}.${key}`, key };
+    if (await store(new Blob([iv, encrypted]), { id })) return { link: `${REPLY_PREFIX}${id}.${key}`, key };
   }
   throw new Error('This plane has too many replies');
 }
 
 /** Fetches a drawing from the store. Returns null if it isn't there. */
-async function fetchDrawing(id) {
+async function fetchDrawing(query) {
   try {
-    const response = await fetch(`${STORE}?id=${encodeURIComponent(id)}`, { signal: AbortSignal.timeout(PATIENCE) });
+    const response = await fetch(addressOf(query), { signal: AbortSignal.timeout(PATIENCE) });
     if (response.ok) return await response.arrayBuffer();
     if (response.status === 400 || response.status === 404) return null;
+    if (query.opens && response.status === 403) throw new Sealed("It isn't time yet");
     throw new Error(`The store answered ${response.status}`);
   } catch (error) {
+    if (error instanceof Sealed) throw error;
     throw new Unreachable('The drawing could not be fetched', { cause: error });
   }
+}
+
+/** Packs a layer, if whoever gets it will be able to open it. */
+async function packForStore(layer) {
+  const bytes = await packBytes(layer);
+  try {
+    if (bytes.length > MAX_BYTES) throw new Error('Too large');
+    await unpackBytes(bytes);
+  } catch (error) {
+    throw new Error('This drawing has too much detail to be sent. Export it as an image instead.', { cause: error });
+  }
+  return bytes;
 }
 
 /**
@@ -77,15 +109,7 @@ async function fetchDrawing(id) {
  * With the key of a plane that it answers, its sender will find it.
  */
 export async function sendPlane(layer, replyTo) {
-  const bytes = await packBytes(layer);
-  try {
-    if (bytes.length > MAX_BYTES) throw new Error('Too large');
-    // Whoever gets the link must be able to open it.
-    await unpackBytes(bytes);
-  } catch (error) {
-    throw new Error('This drawing has too much detail to be sent. Export it as an image instead.', { cause: error });
-  }
-
+  const bytes = await packForStore(layer);
   try {
     return replyTo ? await storeReply(bytes, replyTo) : await storePlane(bytes);
   } catch (error) {
@@ -96,8 +120,41 @@ export async function sendPlane(layer, replyTo) {
   }
 }
 
+/**
+ * Makes a link of a layer that stays closed until `opens`, in seconds since 1970. `wax` and `stamp` are how
+ * its seal looks, for who gets it. This needs the store, as a link with the drawing in it can't be closed.
+ */
+export async function sendLetter(layer, { opens, wax, stamp }) {
+  const bytes = await packForStore(layer);
+  try {
+    const { id, key } = await storeWithKey(bytes, { opens });
+    return { link: `${LETTER_PREFIX}${id}.${opens.toString(36)}.${wax}-${encodeURIComponent(stamp)}.${key}`, key };
+  } catch (error) {
+    throw new Error("The letter couldn't be sent. Check your connection and try again.", { cause: error });
+  }
+}
+
+export const isLetter = (hash) => hash.startsWith(`#${LETTER_PREFIX}`);
+
+/** What a letter's link says about it, while it's closed. Returns null if the link is broken. */
+export function readLetter(hash) {
+  const [, id, opens, wax, stamp, key] = hash.match(LETTER) ?? [];
+  try {
+    return id ? { hash, id, opens: parseInt(opens, 36), wax, stamp: decodeURIComponent(stamp), key } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Opens a letter. Throws `Sealed` if the store says that it's too early. */
+export async function openLetter({ id, opens, key }) {
+  const drawing = await fetchDrawing({ id, opens });
+  if (!drawing) throw new Error('Not found');
+  return decrypt(drawing, key, false);
+}
+
 const isStored = (hash) => [PREFIX, REPLY_PREFIX].some((prefix) => hash.startsWith(`#${prefix}`));
-export const isPlane = (hash) => isStored(hash) || isPacked(hash);
+export const isPlane = (hash) => isStored(hash) || isPacked(hash) || isLetter(hash);
 
 async function decrypt(drawing, key, isReply) {
   const [iv, encrypted] = isReply ? [drawing.slice(0, IV_LENGTH), drawing.slice(IV_LENGTH)] : [undefined, drawing];
@@ -112,7 +169,7 @@ async function decrypt(drawing, key, isReply) {
 export async function openPlane(hash) {
   if (!isStored(hash)) return { ...(await unpack(hash)), key: null };
   const [id, key = ''] = hash.slice(1 + PREFIX.length).split('.');
-  const drawing = await fetchDrawing(id);
+  const drawing = await fetchDrawing({ id });
   if (!drawing) throw new Error('Not found');
   return decrypt(drawing, key, hash.startsWith(`#${REPLY_PREFIX}`));
 }
@@ -124,7 +181,7 @@ export async function openPlane(hash) {
 export async function findReply(planeKey, number) {
   if (number > MAX_REPLIES) return null;
   const { id, key } = await addressOfReply(planeKey, number);
-  const drawing = await fetchDrawing(id);
+  const drawing = await fetchDrawing({ id });
   if (!drawing) return null;
   return decrypt(drawing, key, true).catch(() => ({}));
 }

@@ -65,13 +65,17 @@ export function fakeStore(trouble = {}) {
     await trouble.wait;
     if (trouble.status === 'offline') throw new TypeError('Failed to fetch');
     if (trouble.status) return new Response('', { status: trouble.status });
+    const { searchParams } = new URL(url, window.location.href);
+    const opens = searchParams.get('opens');
+    const placeOf = (id) => (opens ? `${opens}/${id}` : id);
     if (options.method === 'POST') {
-      const id = new URL(url, window.location.href).searchParams.get('id') ?? `drawing${String(drawings.size).padStart(5, '0')}`;
-      if (drawings.has(id)) return new Response('', { status: 409 });
-      drawings.set(id, options.body);
+      const id = searchParams.get('id') ?? `drawing${String(drawings.size).padStart(5, '0')}`;
+      if (drawings.has(placeOf(id))) return new Response('', { status: 409 });
+      drawings.set(placeOf(id), options.body);
       return Response.json({ id }, { status: 201 });
     }
-    const drawing = drawings.get(new URL(url, window.location.href).searchParams.get('id'));
+    if (opens * 1000 > Date.now()) return new Response('', { status: 403 });
+    const drawing = drawings.get(placeOf(searchParams.get('id')));
     return drawing ? new Response(drawing) : new Response('', { status: 404 });
   });
   return drawings;

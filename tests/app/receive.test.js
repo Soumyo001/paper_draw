@@ -41,6 +41,8 @@ describe('a link with a paper plane', () => {
     await waitFor(() => expect(names()[0]).toBe('Secret'));
     expect(app.LayerStack.active.secret).not.toBeNull();
     expect($('#message').textContent).toContain('more than meets the eye');
+    // Nothing waits in the menu any more.
+    expect($('#start').textContent).toBe('Continue drawing');
     // It isn't saved here, so the link has to stay.
     expect(window.location.hash).toContain('plane');
   });

@@ -62,6 +62,8 @@ Modules don't reach for each other through globals; what they need is passed in.
 - **Sharing** — `share.js` packs a layer's strokes into bytes and back, `post.js` encrypts and stores them and
   makes the link, `plane.js` animates the plane, and `receive.js` lands one from the page's address. `mailbox.js`
   remembers in `localStorage` which planes were sent, and finds replies to them.
+- **Letters** are planes that stay closed until a time. `letter.js` is the folded sheet with its seal, `rack.js` seals them,
+  keeps those that wait behind the ink and breaks them open, and `letters.js` decides when. The dialog is in `ui.js`.
 - **Server** — `api/planes.js`, a Vercel Function, keeps encrypted drawings in a private Vercel Blob store.
   Vercel provides its credentials. The development server has no `api/`, so links are long there.
 - **Playback** — `flipbook.js` steps through the layers from the render loop. `replay.js` plans a
@@ -184,6 +186,11 @@ To drive the app from a script of your own:
 - **Replies are found through the key of the plane they answer** (`addressOfReply` in `post.js`). Never change how, or
   replies that are on their way get lost. They are version 3, which starts with a random `iv`, as several people can
   reply with the same key. `layer.origin` is the key a reply needs. The store refuses to replace anything.
+- **The server decides when a letter opens**, never the visitor's clock. Letters are version 4, `plane=4.<id>.<time>.<wax>-<stamp>.<key>`.
+  The time is in the link and a part of the path in the store (`letters/<time>/<id>`), so `api/planes.js` can refuse without
+  asking the store, and another time finds nothing. Refusals must never be cached. Nothing about a closed letter's contents
+  may be shown, as nothing is known. Names of waxes and stamps in `letter.js` are in links, so they stay.
+- **A letter that waits costs no requests.** An open desk only looks at its clock. Replies to one are looked for from when it opens.
 - **Tabs of one browser share the list of sent planes**, but each is a desk of its own. `mailbox.js` tells them apart
   with Web Locks, so a tab never lands what it sent itself or what is meant for another one.
 - **What arrives while someone draws is painted with `repaintInBackground`**, a few milliseconds per frame. Only the
@@ -195,7 +202,7 @@ To drive the app from a script of your own:
 - **Nobody should have to reload the page**, but it only reloads itself when something needs a newer version. A plane or reply that can't be read may come from a newer version, so
   `catchUp` gets that before anything is called damaged, and a reply doesn't count as landed. It never reloads a desk
   that isn't saved here.
-- **Sharing works without the store**, with long version 1 links.
+- **Sharing works without the store**, with long version 1 links. Only letters can't, as such a link couldn't be closed.
 - **There is one light source.** The sun and the desk lamp are the same spotlight, moved. A second one
   costs every pixel more and needs its own shadow map.
 - **The backdrop can be dark.** Text on it must follow `.dark` in `shared.css`; panels stay light. The page

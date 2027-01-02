@@ -59,6 +59,17 @@ describe('sound', () => {
     expect(start).toHaveBeenCalledTimes(20);
   });
 
+  test('of a stamp and a breaking seal are short', () => {
+    const sound = new Sound();
+    touch();
+    start.mockClear();
+    sound.press();
+    expect(start).toHaveBeenCalledTimes(2);
+    sound.crack();
+    expect(start).toHaveBeenCalledTimes(6);
+    for (const [, , length] of start.mock.calls) expect(length).toBeLessThan(0.2);
+  });
+
   test('of a drop is a short tone', () => {
     const tone = vi.spyOn(OscillatorNode.prototype, 'start');
     const sound = new Sound();

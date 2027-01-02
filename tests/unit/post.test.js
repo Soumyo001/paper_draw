@@ -1,6 +1,6 @@
 import { cutOut, scrapInk } from '../../src/scrap.js';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { findReply, isPlane, openPlane, sendPlane, Unreachable } from '../../src/post.js';
+import { findReply, isLetter, isPlane, openLetter, openPlane, readLetter, Sealed, sendLetter, sendPlane, Unreachable } from '../../src/post.js';
 import { pack } from '../../src/share.js';
 import { fakeStore, lineMarks } from './helpers.js';
 
@@ -187,3 +187,65 @@ describe('a link', () => {
 });
 
 const OLD_DRAWING = '+48lOrWEQ6u0CBRBIsccWtye2ISeqdhbUG9j8kG6QEq/gxpr2IxLEG1jeVt3ddmHq1gVNcnnwpGsV9Oe4t6pU/BXwJI=';
+
+describe('a letter', () => {
+  const TIME = 1_800_000_000;
+  const seal = { opens: TIME, wax: 'blue', stamp: 'É' };
+  let now;
+  beforeEach(() => {
+    now = TIME - 1;
+    vi.spyOn(Date, 'now').mockImplementation(() => now * 1000);
+  });
+
+  test('tells how it looks and when it opens, but not what is in it', async () => {
+    const { link, key } = await sendLetter(drawing(), seal);
+    const hash = `#${link}`;
+    expect(isLetter(hash)).toBe(true);
+    expect(isPlane(hash)).toBe(true);
+    expect(isLetter(`#${(await sendPlane(drawing())).link}`)).toBe(false);
+    const letter = readLetter(hash);
+    expect(letter).toMatchObject({ ...seal, key, hash });
+    await expect(openLetter(letter)).rejects.toThrow(Sealed);
+    now = TIME;
+    const { name, strokes, key: received } = await openLetter(letter);
+    expect(name).toBe('For you');
+    expect(strokes).toHaveLength(1);
+    expect(received).toBe(key);
+  });
+
+  test('can be answered as a plane', async () => {
+    const { key } = await sendLetter(drawing(), seal);
+    await sendPlane({ ...drawing(), name: 'Thank you' }, key);
+    expect((await findReply(key, 1)).name).toBe('Thank you');
+  });
+
+  test('keeps its key out of every request', async () => {
+    const { link, key } = await sendLetter(drawing(), seal);
+    now = TIME;
+    await openLetter(readLetter(`#${link}`));
+    expect(JSON.stringify(window.fetch.mock.calls.map(([url]) => String(url)))).not.toContain(key);
+  });
+
+  test('is not found if someone changes when it opens', async () => {
+    const letter = readLetter(`#${(await sendLetter(drawing(), seal)).link}`);
+    await expect(openLetter({ ...letter, opens: TIME - 100 })).rejects.toThrow('Not found');
+  });
+
+  test('has a link that is checked', async () => {
+    const { link } = await sendLetter(drawing(), seal);
+    expect(readLetter(`#${link.slice(0, -1)}`)).toBeNull();
+    expect(readLetter('#plane=4.')).toBeNull();
+    // Half a character.
+    expect(readLetter(`#${link.replace('%C3%89', '%C3')}`)).toBeNull();
+  });
+
+  test('needs the store', async () => {
+    trouble.status = 500;
+    await expect(sendLetter(drawing(), seal)).rejects.toThrow("The letter couldn't be sent");
+    const letter = readLetter(`#plane=4.AAAAAAAAAAAA.1.red-heart.AAAAAAAAAAAAAAAAAAAAAA`);
+    await expect(openLetter(letter)).rejects.toThrow(Unreachable);
+    // That means something only for letters.
+    trouble.status = 403;
+    await expect(openPlane('#plane=2.AAAAAAAAAAAA.AAAAAAAAAAAAAAAAAAAAAA')).rejects.toThrow(Unreachable);
+  });
+});

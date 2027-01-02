@@ -98,3 +98,55 @@ describe('fetching a drawing', () => {
     expect((await GET(new Request(URL_OF_STORE))).status).toBe(400);
   });
 });
+
+describe('a letter', () => {
+  const NOW = 1_800_000_000;
+  const DAY = 86_400;
+  let now;
+  beforeEach(() => {
+    now = NOW;
+    vi.spyOn(Date, 'now').mockImplementation(() => now * 1000);
+  });
+  const post = async (opens) => (await (await send('for you', {}, `?opens=${opens}`)).json()).id;
+  const open = (id, opens) => GET(new Request(`${URL_OF_STORE}?id=${id}&opens=${opens}`));
+
+  test('stays closed until its time, without asking the store', async () => {
+    const opens = NOW + 10 * DAY;
+    const id = await post(opens);
+    now = opens - 1;
+    const refused = await open(id, opens);
+    expect(refused.status).toBe(403);
+    expect(await refused.text()).not.toContain('for you');
+    // Otherwise it would stay closed in someone's cache.
+    expect(refused.headers.get('cache-control')).toBe('no-store');
+    expect(get).not.toHaveBeenCalled();
+
+    now = opens;
+    const opened = await open(id, opens);
+    expect(opened.status).toBe(200);
+    expect(await opened.text()).toBe('for you');
+    expect(opened.headers.get('cache-control')).toContain('immutable');
+  });
+
+  test('cannot be had by asking in another way', async () => {
+    const opens = NOW + 10 * DAY;
+    const id = await post(opens);
+    expect((await receive(id)).status).toBe(404);
+    expect((await open(id, NOW - 1)).status).toBe(404);
+    expect((await open(id, `0${opens}`)).status).toBe(400);
+    expect((await open(id, '-1')).status).toBe(400);
+    expect((await open(id, '')).status).toBe(400);
+    expect((await open(`${opens}/${id}`.slice(0, 12), opens)).status).toBe(400);
+  });
+
+  test.each([
+    ['later than in ten years', NOW + 3655 * DAY],
+    ['at no time', 'soon'],
+    ['at an empty time', ''],
+    ['with a path in its time', '../planes'],
+    ['at an id of its own', `${NOW + DAY}&id=AAAAAAAAAAAA`],
+  ])('cannot be stored %s', async (_, opens) => {
+    expect((await send('x', {}, `?opens=${opens}`)).status).toBe(400);
+    expect(files.size).toBe(0);
+  });
+});

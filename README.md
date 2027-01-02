@@ -99,6 +99,8 @@ the time of day, and the paper you throw away stays in the bin until you want it
   else is in the file, such as where it was taken, is never kept.
 - **Ruler and compass.** Click them to lay them on the paper, drag them where you need them, and draw along them with
   anything: pens, brush, crayon, even the eraser. The sheet is as large as A4, so they measure in real centimetres.
+- **Letters with a wax seal.** Seal a drawing for a birthday: choose a day, the wax and a stamp, or the first letter of your
+  name. Your friend gets the letter right away, and it waits on their desk with its seal until that day.
 - **A pen that follows your hand.** It is your cursor, curves come out smooth, and slow strokes are thicker than quick ones.
 - **Autosave**, so your drawings are still there when you come back.
 - **Undo and redo** for strokes, cleared layers and deleted layers.
@@ -120,6 +122,7 @@ the time of day, and the paper you throw away stays in the bin until you want it
 | Cut something out | Take the scissors and draw around it; drag the piece, turn it with the slider, and click the glue stick | The same, with the Scissors button and the panel that appears |
 | Lay down a photo | Click the photos on the chest, drop a picture onto the desk, or paste it | Tap the photos, or the Photo button |
 | Put it back | Click the holder, its tray or the cup; click the ruler or the compass itself | Tap its button again |
+| Open a sealed letter | Click it, behind the ink bottles | Tap it, or its button under More |
 | Draw, erase or shine the lamp | Drag on the paper | Drag on the paper |
 | Smudge wet ink | Drag over it with no tool in hand | The same |
 | Turn the view | Right-drag | Drag the desk, or anywhere with no tool in hand |
@@ -139,16 +142,19 @@ Double-click a layer, or click its pencil, to rename it.
 
 - **They are saved in this browser, on this device only.** Clearing the browser's data deletes them, and
   some browsers do that by themselves if you don't visit for a while. Export what matters.
-- **They are only uploaded when you send a paper plane.** Your browser encrypts the drawing first. The key is
+- **They are only uploaded when you send a paper plane or a letter.** Your browser encrypts the drawing first. The key is
   after the `#` of the link, a part that browsers don't send to the server, so nobody else can look at it.
 - **Replies find their way by themselves.** Someone who gets your plane can draw on it and send it back. It lands
   on your desk while it's open, or the next time you open it in the same browser, for up to 30 days and your last ten
   planes. An open desk looks out for replies often at first, and every few minutes after an hour; coming back to its
   window makes it look at once. There are
   no accounts: only the key in your link tells where its replies are, so everyone who has it can read them too.
+- **A sealed letter really is closed.** The server knows when it may be opened and keeps the drawing back until then, so
+  neither changing a computer's clock nor editing the link helps. It can't look inside either, as it never gets the key.
+  A letter waits in the browser where its link was opened first; the link itself works everywhere, for good.
 - **A link can't be taken back.** Anyone who has it can open the drawing, including any secret ink.
 - **Planes that were sent are kept for good**, so their links keep working. If the store can't be reached, the
-  whole drawing goes into the link instead. That makes it long, and the app tells you so.
+  whole drawing goes into the link instead. That makes it long, and the app tells you so. Letters can't be sent then.
 
 ## Development
 
@@ -172,7 +178,7 @@ npm run dev
 The tests run in a real browser. Before the first time, download it with `npx playwright install chromium`.
 
 **Paper planes need a store.** Without one, as on the development server, their links contain the whole
-drawing. On Vercel, create a **private** Blob store and connect it to the project; nothing else has to be set.
+drawing, and letters can't be sent. On Vercel, create a **private** Blob store and connect it to the project; nothing else has to be set.
 
 ## How it works
 
@@ -238,6 +244,9 @@ src/
   post.js       sends paper planes off: encrypts, stores and fetches them
   plane.js      folds, flies and unfolds paper planes
   receive.js    lands the plane in the page's address, and replies
+  letter.js     a sheet folded into a letter, and its seal of wax
+  rack.js       seals letters, lets them wait on the desk, and breaks them open
+  letters.js    keeps letters that came until they may be opened
   mailbox.js    remembers the planes that were sent, and looks for replies
 
   ui.js         the panels
