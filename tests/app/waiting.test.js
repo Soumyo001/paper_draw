@@ -39,8 +39,11 @@ describe('a desk that stays open', () => {
     expect(names()).toEqual(before);
     // Nobody touches this window, nor comes back to it.
     await answer();
-    lookOut();
-    await waitFor(() => expect(names()[0]).toBe('Reply to Mine'));
+    // Again and again, as it may still be looking, or find that it just did.
+    await waitFor(() => {
+      lookOut();
+      expect(names()[0]).toBe('Reply to Mine');
+    });
   });
 
   test('does not ask while its tab is hidden', async () => {
