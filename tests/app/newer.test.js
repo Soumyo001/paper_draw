@@ -47,10 +47,11 @@ test('a plane from a newer version makes an old tab catch up instead of calling 
 
 test('a reply that it cannot read stays where it is until it can', async () => {
   const { key } = await sendPlane(drawing);
-  expectReply(key, true);
   await sendPlane(drawing, key);
   const [id, reply] = [...store].at(-1);
   store.set(id, new Uint8Array(80));
+  // Only now, as the open desk looks for replies by itself, and would take the one that it can read.
+  expectReply(key, true);
   comeBack();
   await waitFor(() => expect(reload).toHaveBeenCalledOnce());
   store.set(id, reply);
