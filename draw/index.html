@@ -109,7 +109,9 @@
       </form>
       <button id="send-reply" class="primary" type="button" title="Let this layer fly back to who sent it to you" hidden>Send it back</button>
       <button id="send-plane" type="button" title="Fold this layer into a plane and share it as a link">Send as paper plane</button>
+      <button id="send-letter" type="button" title="Seal this layer with wax, so that it can't be opened before a day you choose">Seal as letter</button>
       <p id="plane-error" role="alert" hidden></p>
+      <button id="open-letter" class="primary" type="button" hidden>Your sealed letter</button>
       <hr />
       <div class="options">
         <label><input id="desk-lamp" type="checkbox" /> Lamp</label>
@@ -175,11 +177,39 @@
     <div id="hint" class="label" hidden></div>
     <p id="message" class="label" role="status" hidden></p>
 
-    <dialog id="share">
+    <dialog id="seal" class="card">
+      <form>
+        <h2>Seal a letter</h2>
+        <p>They get it right away, but can't open it before:</p>
+        <input name="date" type="datetime-local" required aria-label="When it may be opened" />
+        <fieldset class="waxes">
+          <legend>Wax</legend>
+          <input type="radio" name="wax" value="red" aria-label="Red wax" checked />
+          <input type="radio" name="wax" value="blue" aria-label="Blue wax" />
+          <input type="radio" name="wax" value="green" aria-label="Green wax" />
+          <input type="radio" name="wax" value="gold" aria-label="Gold wax" />
+        </fieldset>
+        <fieldset class="stamps">
+          <legend>Stamp</legend>
+          <label><input type="radio" name="stamp" value="heart" aria-label="Heart" checked /><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5C5 15.5 2.5 12 2.5 8.4A4.9 4.9 0 0 1 12 6.6a4.9 4.9 0 0 1 9.5 1.8c0 3.6-2.5 7.1-9.5 12.1z" /></svg></label>
+          <label><input type="radio" name="stamp" value="star" aria-label="Star" /><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3 6.9 7.5.7-5.7 5 1.7 7.3L12 17.8l-6.5 3.9 1.7-7.3-5.7-5 7.5-.7z" /></svg></label>
+          <label><input type="radio" name="stamp" value="leaf" aria-label="Leaf" /><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3C9 3 3.5 8 3.5 14c0 1.6.5 3.1 1.3 4.3C8 13.500 11.500 10.500 15.500 9 11.500 11.800 8 15.800 6.300 20.700l1.500.6.9-2.400c1 .4 2 .6 3.300.6C18 19.500 21 13 20.500 3z" /></svg></label>
+          <input type="radio" name="stamp" value="initial" hidden />
+          <input name="initial" type="text" maxlength="2" autocomplete="off" placeholder="A" aria-label="Or the first letter of your name" title="Or the first letter of your name" />
+        </fieldset>
+        <div class="actions">
+          <button class="primary">Seal and send</button>
+          <button id="cancel-seal" type="button">Cancel</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="share" class="card">
       <h2>Your plane is on its way</h2>
-      <p>Anyone who opens this link sees it land and unfold.</p>
+      <p id="share-unfolds">Anyone who opens this link sees it land and unfold.</p>
+      <p id="share-sealed" hidden></p>
       <input id="share-link" type="text" readonly aria-label="Link to your drawing" />
-      <p id="share-return">If they draw on it and send it back within 30 days, it lands on this desk by itself.</p>
+      <p id="share-return">If they draw on it and send it back within 30 days<span id="share-from-then" hidden> of that day</span>, it lands on this desk by itself.</p>
       <p id="share-reply" hidden>It lands on their desk by itself the next time they open it in the same browser. To let them know, send them this link too. It is stored encrypted, but everyone who got the plane you answer can open it.</p>
       <p id="share-secret" hidden>Your secret ink travels along.</p>
       <p id="share-privacy">The drawing is stored encrypted. Only this link can open it.</p>

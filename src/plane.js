@@ -112,22 +112,38 @@ function fold(x, z, amount, point) {
   return point;
 }
 
-/** A sheet with a drawing on its front, which can be folded. */
-class FoldingSheet {
+function textureOf(picture) {
+  const texture = new THREE.CanvasTexture(picture);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+/** A layer's sheet as a picture that is small enough to be folded. */
+export function pictureOf(paper, layer) {
+  const picture = Object.assign(document.createElement('canvas'), PICTURE);
+  paper.drawPage(picture.getContext('2d'), layer, picture.width, picture.height);
+  return picture;
+}
+
+/**
+ * A sheet that can be folded, with pictures on its front and its back, if there are any. `fold` tells where
+ * a point of its flat `geometry` goes.
+ */
+export class FoldingSheet {
   #flat;
-  #texture;
   #amount = 0;
-  #geometry = createSheet();
+  #geometry;
+  #fold;
   #materials;
 
-  constructor(picture) {
-    this.#flat = this.#geometry.attributes.position.clone();
-    this.#texture = new THREE.CanvasTexture(picture);
-    this.#texture.colorSpace = THREE.SRGBColorSpace;
+  constructor({ front, back, geometry, fold }) {
+    this.#geometry = geometry;
+    this.#fold = fold;
+    this.#flat = geometry.attributes.position.clone();
     const paper = { roughness: 0.95, flatShading: true };
     this.#materials = [
-      new THREE.MeshStandardMaterial({ ...paper, map: this.#texture }),
-      new THREE.MeshStandardMaterial({ ...paper, color: 0xe9e6df, side: THREE.BackSide }),
+      new THREE.MeshStandardMaterial({ ...paper, map: front ? textureOf(front) : null }),
+      new THREE.MeshStandardMaterial({ ...paper, map: back ? textureOf(back) : null, color: back ? 0xffffff : 0xe9e6df, side: THREE.BackSide }),
     ];
     this.object = new THREE.Group().add(...this.#materials.map((material) => new THREE.Mesh(this.#geometry, material)));
     for (const mesh of this.object.children) {
@@ -145,16 +161,25 @@ class FoldingSheet {
     const { position } = this.#geometry.attributes;
     const point = new THREE.Vector3();
     for (let i = 0; i < position.count; i++) {
-      fold(this.#flat.getX(i), this.#flat.getZ(i), amount, point).toArray(position.array, i * 3);
+      this.#fold(this.#flat.getX(i), this.#flat.getZ(i), amount, point).toArray(position.array, i * 3);
     }
     position.needsUpdate = true;
+    // Shadows start a bit away from the paper, and have to know which side that is.
+    this.#geometry.computeVertexNormals();
+  }
+
+  /** Call this when the picture on its back has changed. */
+  repaint() {
+    this.#materials[1].map.needsUpdate = true;
   }
 
   dispose() {
     this.object.removeFromParent();
     this.#geometry.dispose();
-    this.#texture.dispose();
-    for (const material of this.#materials) material.dispose();
+    for (const material of this.#materials) {
+      material.map?.dispose();
+      material.dispose();
+    }
   }
 }
 
@@ -240,9 +265,7 @@ export class PaperPlane extends EventTarget {
   }
 
   #addSheet(layer) {
-    const picture = Object.assign(document.createElement('canvas'), PICTURE);
-    this.#paper.drawPage(picture.getContext('2d'), layer, picture.width, picture.height);
-    this.#sheet = new FoldingSheet(picture);
+    this.#sheet = new FoldingSheet({ front: pictureOf(this.#paper, layer), geometry: createSheet(), fold });
     this.#sheet.object.position.y = 0.02;
     this.group.add(this.#sheet.object);
     this.dispatchEvent(new Event('change'));

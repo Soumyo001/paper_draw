@@ -10,6 +10,7 @@ import { findNewer } from './update.js';
  * planes it has sent itself. Those of closed tabs go to the desk that is saved.
  */
 const STORAGE_KEY = 'sent-planes';
+const LETTERS_KEY = 'letters';
 const MAX_PLANES = 10;
 const HOUR = 3_600_000;
 const MAX_AGE = 30 * 24 * HOUR;
@@ -41,9 +42,14 @@ function read() {
   }
 }
 
+/** Nobody can have answered a letter that is still closed. */
+const isClosed = ({ since }) => since > Date.now();
+
 function write(planes) {
+  // Letters can take months, in which many planes may be sent.
+  const kept = [...planes.filter(isClosed), ...planes.filter((plane) => !isClosed(plane)).slice(0, MAX_PLANES)];
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(planes.slice(0, MAX_PLANES)));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(kept));
   } catch {
     // See above.
   }
@@ -52,9 +58,12 @@ function write(planes) {
 /** Other tabs send planes too, so the list is read again for every change. */
 const update = (key, changes) => write(read().map((plane) => (plane.key === key ? { ...plane, ...changes } : plane)));
 
-/** Looks out for replies to a plane from now on. `saved` tells whether this desk saves its drawings. */
-export function expectReply(key, saved) {
-  write([{ key, since: Date.now(), checked: Date.now(), seen: 0, desk: DESK, saved }, ...read()]);
+/**
+ * Looks out for replies to a plane from now on, or from when a letter opens. `saved` tells whether
+ * this desk saves its drawings.
+ */
+export function expectReply(key, saved, since = Date.now()) {
+  write([{ key, since, checked: since, seen: 0, desk: DESK, saved }, ...read()]);
 }
 
 /**
@@ -62,7 +71,7 @@ export function expectReply(key, saved) {
  * asked for. One without `strokes` can only be read by a newer version of the app, and is the last.
  */
 export async function* replies(saved, patience = PATIENCE) {
-  const isDue = ({ since, checked }) => Date.now() - checked >= Math.min((checked - since) * patience, MAX_PAUSE);
+  const isDue = ({ since, checked }) => since <= Date.now() && Date.now() - checked >= Math.min((checked - since) * patience, MAX_PAUSE);
   const due = read().filter(isDue);
   if (due.length === 0) return;
   const others = await openDesks();
@@ -92,3 +101,26 @@ export async function* replies(saved, patience = PATIENCE) {
     update(key, { checked: Date.now() });
   }
 }
+
+/** The links of letters that came to this browser and haven't been opened yet. All tabs share them. */
+export function readLetters() {
+  try {
+    return JSON.parse(localStorage.getItem(LETTERS_KEY) ?? '[]');
+  } catch {
+    return [];
+  }
+}
+
+function writeLetters(links) {
+  try {
+    localStorage.setItem(LETTERS_KEY, JSON.stringify(links));
+  } catch {
+    // Then the link has to stay in the page's address.
+  }
+}
+
+export const keepLetter = (link) => writeLetters([...readLetters().filter((other) => other !== link), link]);
+export const forgetLetter = (link) => writeLetters(readLetters().filter((other) => other !== link));
+
+/** Calls back when another tab gets or opens a letter. */
+export const watchLetters = (onChange) => window.addEventListener('storage', ({ key }) => key === LETTERS_KEY && onChange());

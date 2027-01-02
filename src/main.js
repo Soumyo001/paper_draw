@@ -9,6 +9,7 @@ import { setupHints } from './hints.js';
 import { History } from './history.js';
 import { Instruments } from './instruments.js';
 import { LayerStack } from './layers.js';
+import { describeLetter } from './letters.js';
 import { Light } from './light.js';
 import { LoosePiece } from './loose.js';
 import { say } from './message.js';
@@ -20,6 +21,7 @@ import { Replay } from './replay.js';
 import { Sound } from './sound.js';
 import { enablePhotos, Photos } from './photos.js';
 import { PaperPlane } from './plane.js';
+import { Rack } from './rack.js';
 import { receivePlane } from './receive.js';
 import { Ruler } from './ruler.js';
 import { Shelf } from './shelf.js';
@@ -57,10 +59,11 @@ try {
   const loose = new LoosePiece(layers, history, paper);
   const photos = new Photos(() => document.querySelector('#photo-file').click());
   const plane = new PaperPlane(paper);
+  const rack = new Rack(paper);
   const light = new Light(stage);
   const sound = new Sound();
   const title = new FloatingTitle(assets.font);
-  stage.scene.add(createDesk(assets.desk), paper.group, toolbox.group, shelf.group, drawer.group, photos.group, instruments.group, loose.group, bin.group, light.group, plane.group, title.mesh);
+  stage.scene.add(createDesk(assets.desk), paper.group, toolbox.group, shelf.group, drawer.group, photos.group, instruments.group, loose.group, bin.group, light.group, plane.group, rack.group, title.mesh);
 
   function updateScene() {
     // It isn't part of any page.
@@ -72,7 +75,7 @@ try {
       lamp: toolbox.lamp,
       under: toolbox.under,
     });
-    if (toolbox.moved() || drawer.moved() || instruments.moved() || loose.moved() || shelf.busy || bin.busy || plane.busy) stage.castShadows();
+    if (toolbox.moved() || drawer.moved() || instruments.moved() || loose.moved() || shelf.busy || bin.busy || plane.busy || rack.moved()) stage.castShadows();
   }
 
   function drawReplayFrame(ctx, seconds, width, height) {
@@ -81,7 +84,7 @@ try {
     stage.capture(ctx, width, height);
   }
 
-  setupUI({ canvas, layers, paper, toolbox, mixture, shelf, drawer, instruments, loose, collection, bin, flipbook, replay, light, sound, plane, history, storage, drawReplayFrame });
+  setupUI({ canvas, layers, paper, toolbox, mixture, shelf, drawer, instruments, loose, collection, bin, flipbook, replay, light, sound, plane, rack, history, storage, drawReplayFrame });
   const { reading, pointAt } = enableDrawing({
     canvas,
     camera: stage.camera,
@@ -91,6 +94,7 @@ try {
     shelf,
     drawer,
     photos,
+    rack,
     instruments,
     loose,
     bin,
@@ -116,6 +120,7 @@ try {
       ...instruments.things,
       ...loose.things,
       ...photos.things,
+      ...rack.thingsWith(describeLetter),
       {
         object: bin.group,
         text: () => (bin.newest ? `Bin: click to take back “${bin.newest.name}”` : 'Bin: layers you delete land here'),
@@ -137,8 +142,8 @@ try {
     delete tips[laid];
   });
   // They would be in the way of the pens, or of a sheet that folds itself.
-  for (const show of [replay, plane]) {
-    show.addEventListener('change', () => (replay.mode || plane.busy) && instruments.putAway());
+  for (const show of [replay, plane, rack]) {
+    show.addEventListener('change', () => (replay.mode || plane.busy || rack.busy) && instruments.putAway());
   }
   toolbox.addEventListener('glue', () => loose.useGlue());
   loose.addEventListener('change', () => sound.rustle({ bursts: 3, seconds: 0.25 }));
@@ -154,7 +159,7 @@ try {
   });
   watchParts(storage);
   const menu = setupMenu(stage);
-  receivePlane({ menu, layers, replay, plane, sound, storage });
+  receivePlane({ menu, layers, replay, plane, rack, sound, storage });
   curtain.classList.add('open');
 } catch (error) {
   console.error(error);

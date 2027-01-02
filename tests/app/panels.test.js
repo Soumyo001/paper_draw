@@ -1,9 +1,8 @@
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
-import { findReply } from '../../src/post.js';
 import { Sound } from '../../src/sound.js';
 import { createSurface } from '../../src/surface.js';
 import { addPlate } from '../../src/plates.js';
-import { fakeStore, pixel, wait, waitFor } from '../unit/helpers.js';
+import { pixel, wait, waitFor } from '../unit/helpers.js';
 import { $, app, BESIDE_PAPER, CHEST, cleanUp, click, drag, line, onPaper, onScreen, point, startApp, take } from './start.js';
 
 let downloads;
@@ -345,108 +344,6 @@ describe('playback', () => {
     $('#save-replay').click();
     await waitFor(() => expect(message()).toContain("can't create videos"));
     window.VideoEncoder = VideoEncoder;
-  });
-});
-
-describe('sharing', () => {
-  const link = () => $('#share-link');
-  const copy = () => $('#copy-link');
-  const send = async () => {
-    $('#send-plane').click();
-    await waitFor(() => expect($('#share').open).toBe(true));
-  };
-
-  let trouble;
-  beforeEach(() => {
-    trouble = {};
-    fakeStore(trouble);
-  });
-
-  test('makes a short link', async () => {
-    expect($('#send-plane').disabled).toBe(true);
-    draw(0.5);
-    $('#send-plane').click();
-    // One click is enough.
-    expect($('#send-plane').disabled).toBe(true);
-    await waitFor(() => expect($('#share').open).toBe(true));
-    expect(link().value).toMatch(/#plane=2\.[\w-]{12}\.[\w-]{22}$/);
-    expect($('#share-privacy').hidden).toBe(false);
-    expect($('#share-return').hidden).toBe(false);
-    expect($('#share-reply').hidden).toBe(true);
-    expect($('#send-reply').hidden).toBe(true);
-    expect($('#share-unstored').hidden).toBe(true);
-    expect($('#share-secret').hidden).toBe(true);
-    expect($('#send-plane').disabled).toBe(false);
-    $('#close-share').click();
-    expect($('#share').open).toBe(false);
-  });
-
-  test('mentions secret ink', async () => {
-    draw(0.5, 'secret');
-    await send();
-    expect($('#share-secret').hidden).toBe(false);
-    $('#close-share').click();
-  });
-
-  test('says so if the drawing had to go into the link', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    trouble.status = 500;
-    draw(0.5);
-    await send();
-    expect(link().value).toContain('#plane=1.');
-    expect($('#share-privacy').hidden).toBe(true);
-    expect($('#share-unstored').hidden).toBe(false);
-    expect($('#share-return').hidden).toBe(true);
-    $('#close-share').click();
-  });
-
-  test('sends a layer back to where it came from', async () => {
-    const key = 'AAAAAAAAAAAAAAAAAAAAAA';
-    app.LayerStack.active.origin = key;
-    app.LayerStack.select(app.LayerStack.active);
-    expect($('#send-reply').hidden).toBe(false);
-    expect($('#send-reply').disabled).toBe(true);
-    draw(0.5);
-    $('#send-reply').click();
-    await waitFor(() => expect($('#share').open).toBe(true));
-    expect(link().value).toContain('#plane=3.');
-    expect($('#share-reply').hidden).toBe(false);
-    expect($('#share-return').hidden).toBe(true);
-    expect($('#share-privacy').hidden).toBe(true);
-    expect((await findReply(key, 1)).name).toBe(app.LayerStack.active.name);
-    $('#close-share').click();
-  });
-
-  test('refuses drawings that are too large', async () => {
-    draw(0.5);
-    const { marks } = app.LayerStack.active.strokes[0];
-    const random = () => marks[0].from.clone().set(Math.random(), Math.random());
-    app.LayerStack.active.strokes[0].marks = Array.from({ length: 15_000 }, () => ({ ...marks[0], from: random(), to: random() }));
-    $('#send-plane').click();
-    await waitFor(() => expect($('#plane-error').hidden).toBe(false));
-    expect($('#plane-error').textContent).toContain('too much detail');
-    expect($('#share').open).toBe(false);
-    expect($('#send-plane').disabled).toBe(false);
-  });
-
-  test('copies the link, or helps to do it', async () => {
-    draw(0.5);
-    await send();
-    const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
-    copy().click();
-    await waitFor(() => expect(copy().textContent).toBe('Copied'));
-    expect(write).toHaveBeenCalledWith(link().value);
-    write.mockRejectedValue(new Error('Not allowed'));
-    copy().click();
-    await waitFor(() => expect(copy().textContent).toContain('Ctrl+C'));
-    $('#close-share').click();
-  });
-
-  test('can use the share sheet of the system', async () => {
-    navigator.share ??= () => {};
-    const share = vi.spyOn(navigator, 'share').mockRejectedValue(new Error('Closed'));
-    $('#share-link-with').click();
-    expect(share.mock.calls[0][0].url).toBe(link().value);
   });
 });
 

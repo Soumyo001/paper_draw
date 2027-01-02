@@ -1,9 +1,10 @@
 import { say } from './message.js';
 import { colorOf, describe } from './mixture.js';
+import { momentOf } from './letters.js';
 import { expectReply } from './mailbox.js';
 import { addPlate, carve, MAX_PLATES } from './plates.js';
 import { PALETTE } from './paint.js';
-import { sendPlane } from './post.js';
+import { sendLetter, sendPlane } from './post.js';
 import { THINGS } from './relief.js';
 import { drawThing, labelOf } from './things.js';
 
@@ -214,7 +215,7 @@ function setupPlayer({ flipbook, replay, paper, drawReplayFrame }) {
  * On small screens the panels are closed until their tab is tapped, one at a time. The panel
  * of the drawer works like this on every screen, as the drawer can be opened on the desk too.
  */
-function setupTabs(canvas, drawer) {
+function setupTabs({ canvas, drawer, plane, rack }) {
   const tabs = [...document.querySelectorAll('#tabs [aria-controls]')];
   const drawerTab = $('#tabs [aria-controls="drawer"]');
 
@@ -234,6 +235,8 @@ function setupTabs(canvas, drawer) {
   });
   // The drawer closes itself, unless it was clicked.
   canvas.addEventListener('pointerdown', () => !drawer.isOpen && open(null));
+  // On small screens, a panel would hide what was started from it.
+  for (const show of [plane, rack]) show.addEventListener('change', () => show.busy && !drawer.isOpen && open(null));
 }
 
 /** The things in the drawer as pictures to choose from, and people's own. */
@@ -451,30 +454,72 @@ function setupDeskOptions(light, sound) {
   sounds.addEventListener('change', () => (sound.enabled = sounds.checked));
 }
 
-function setupSharing({ layers, replay, flipbook, plane, sound, storage }) {
+/** Asks when a letter may be opened, and how its seal should look. */
+function setupSealing(button, onSeal) {
+  const dialog = $('#seal');
+  const form = $('form', dialog);
+  const { date, initial, stamp } = form.elements;
+  const DAY = 86_400_000;
+  /** As the field needs it: the local time, without seconds. */
+  const write = (time) => new Date(time - new Date(time).getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+
+  button.addEventListener('click', () => {
+    const now = Date.now();
+    date.min = write(now + 60_000);
+    // The server allows a bit more.
+    date.max = write(now + 3650 * DAY);
+    // Tomorrow morning, unless another time was chosen that is still ahead.
+    if (!date.value || date.value < date.min) date.value = write(new Date(now + DAY).setHours(9, 0, 0, 0));
+    dialog.showModal();
+  });
+  // It's either a letter or one of the pictures.
+  initial.addEventListener('input', () => {
+    initial.value = [...(initial.value.match(/\p{L}/u)?.[0].toUpperCase() ?? '')].slice(0, 1).join('');
+    stamp.value = initial.value ? 'initial' : 'heart';
+  });
+  for (const picture of stamp) picture.addEventListener('change', () => (initial.value = ''));
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    dialog.close();
+    const opens = Math.floor(new Date(date.value).getTime() / 1000);
+    onSeal({ opens, wax: form.elements.wax.value, stamp: initial.value || stamp.value });
+  });
+  $('#cancel-seal').addEventListener('click', () => dialog.close());
+}
+
+function setupSharing({ layers, replay, flipbook, plane, rack, sound, storage }) {
   const send = $('#send-plane');
   const reply = $('#send-reply');
+  const write = $('#send-letter');
   const failure = $('#plane-error');
   const dialog = $('#share');
   const link = $('#share-link');
   const privacy = $('#share-privacy');
   const secret = $('#share-secret');
   const unstored = $('#share-unstored');
+  const fromThen = $('#share-from-then');
+  const unfolds = $('#share-unfolds');
+  const sealed = $('#share-sealed');
   const comesBack = $('#share-return');
   const flewBack = $('#share-reply');
   const copy = $('#copy-link');
   const share = $('#share-link-with');
+  const title = $('h2', dialog);
+  let kind = 'plane';
   let sending = false;
 
   function render() {
-    send.disabled = reply.disabled = !replay.ready || replay.mode === 'saving' || plane.busy || sending;
+    send.disabled = reply.disabled = write.disabled = !replay.ready || replay.mode === 'saving' || plane.busy || rack.busy || sending;
     reply.hidden = !layers.active.origin;
   }
-  for (const target of [replay, plane, layers]) target.addEventListener('change', render);
+  for (const target of [replay, plane, rack, layers]) target.addEventListener('change', render);
   render();
 
-  /** Sends the active layer to someone, or back to where the key says it came from. */
-  async function sendOff(origin) {
+  /**
+   * Sends the active layer to someone, or back to where the key `origin` says it came from, or as a
+   * letter, if there is a `seal`: when it opens, the wax and the stamp.
+   */
+  async function sendOff({ origin, seal } = {}) {
     failure.hidden = true;
     replay.stop();
     flipbook.pause();
@@ -482,14 +527,14 @@ function setupSharing({ layers, replay, flipbook, plane, sound, storage }) {
     sending = true;
     render();
     try {
-      const sent = await sendPlane(layer, origin);
+      const sent = await (seal ? sendLetter(layer, seal) : sendPlane(layer, origin));
       link.value = new URL(`#${sent.link}`, window.location.href).href;
       privacy.hidden = !sent.key || Boolean(origin);
       unstored.hidden = Boolean(sent.key);
       flewBack.hidden = !sent.key || !origin;
       comesBack.hidden = !sent.key || Boolean(origin);
       // It can be answered as well, back and forth.
-      if (sent.key) expectReply(sent.key, storage.state === 'saved');
+      if (sent.key) expectReply(sent.key, storage.state === 'saved', seal && seal.opens * 1000);
     } catch (error) {
       failure.textContent = error.message;
       failure.hidden = false;
@@ -500,13 +545,24 @@ function setupSharing({ layers, replay, flipbook, plane, sound, storage }) {
     }
     copy.textContent = 'Copy link';
     secret.hidden = !layer.secret;
+    kind = seal ? 'letter' : 'plane';
+    title.textContent = `Your ${kind} is on its way`;
+    unfolds.hidden = Boolean(seal);
+    sealed.hidden = fromThen.hidden = !seal;
 
-    await plane.depart(layer, () => sound.rustle({ bursts: 14, seconds: 2 }));
+    const onFold = () => sound.rustle({ bursts: 14, seconds: 2 });
+    if (seal) {
+      sealed.textContent = `Whoever opens this link gets the letter right away, but it stays sealed until ${momentOf(seal.opens)}. Our server keeps the drawing back until then.`;
+      await rack.seal(layer, seal, { onFold, onDrop: () => sound.drop(), onPress: () => sound.press() });
+    } else {
+      await plane.depart(layer, onFold);
+    }
     dialog.showModal();
     link.select();
   }
   send.addEventListener('click', () => sendOff());
-  reply.addEventListener('click', () => sendOff(layers.active.origin));
+  reply.addEventListener('click', () => sendOff({ origin: layers.active.origin }));
+  setupSealing(write, (seal) => sendOff({ seal }));
 
   copy.addEventListener('click', async () => {
     try {
@@ -522,7 +578,7 @@ function setupSharing({ layers, replay, flipbook, plane, sound, storage }) {
   share.hidden = !navigator.share;
   share.addEventListener('click', () =>
     // Closing the system's share sheet counts as an error, but it isn't one.
-    navigator.share({ title: 'A paper plane for you', url: link.value }).catch(() => {}),
+    navigator.share({ title: kind === 'letter' ? 'A letter for you' : 'A paper plane for you', url: link.value }).catch(() => {}),
   );
   $('#close-share').addEventListener('click', () => dialog.close());
 }
@@ -571,23 +627,23 @@ function setupStorageNote(storage) {
   render();
 }
 
-export function setupUI({ canvas, layers, paper, toolbox, mixture, shelf, drawer, instruments, loose, collection, bin, flipbook, replay, light, sound, plane, history, storage, drawReplayFrame }) {
+export function setupUI({ canvas, layers, paper, toolbox, mixture, shelf, drawer, instruments, loose, collection, bin, flipbook, replay, light, sound, plane, rack, history, storage, drawReplayFrame }) {
   setupHistory({ history, replay, flipbook });
   setupStorageNote(storage);
   setupDeskOptions(light, sound);
-  setupTabs(canvas, drawer);
+  setupTabs({ canvas, drawer, plane, rack });
   setupDrawer({ drawer, collection, toolbox, replay });
   setupInk({ mixture, shelf, toolbox });
   setupPalette(toolbox);
   setupLoosePiece(loose);
   // What is loose belongs to the drawing for everything that shows or sends it.
-  for (const id of ['#send-plane', '#send-reply', '#replay', '#save-replay', '#play', '#save-flipbook']) {
+  for (const id of ['#send-plane', '#send-reply', '#send-letter', '#replay', '#save-replay', '#play', '#save-flipbook']) {
     $(id).addEventListener('click', () => loose.glue(), { capture: true });
   }
   $('#export-form').addEventListener('submit', () => loose.glue(), { capture: true });
   setupToolButtons({ toolbox, instruments, replay });
   setupLayerPanel(layers, bin);
   setupToolsPanel(layers, paper);
-  setupSharing({ layers, replay, flipbook, plane, sound, storage });
+  setupSharing({ layers, replay, flipbook, plane, rack, sound, storage });
   setupPlayer({ flipbook, replay, paper, drawReplayFrame });
 }

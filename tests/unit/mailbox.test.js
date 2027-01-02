@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { expectReply, LONG_PATIENCE, replies } from '../../src/mailbox.js';
+import { expectReply, forgetLetter, keepLetter, LONG_PATIENCE, readLetters, replies, watchLetters } from '../../src/mailbox.js';
 import { sendPlane } from '../../src/post.js';
 import { fakeStore, lineMarks } from './helpers.js';
 
@@ -228,5 +228,58 @@ describe('replies', () => {
     });
     await send();
     expect(await collect()).toEqual([]);
+  });
+});
+
+describe('a letter that was sent', () => {
+  test('is only looked after once it is open, and for as long as a plane', async () => {
+    const { key } = await sendPlane(drawing('Mine'));
+    const opens = now + 200 * DAY;
+    expectReply(key, true, opens);
+    await answer(key, 'Thanks');
+    window.fetch.mockClear();
+    now = opens - MINUTE;
+    expect(await collect()).toEqual([]);
+    expect(requests()).toBe(0);
+    now = opens + 20 * DAY;
+    expect(await collect()).toEqual(['Thanks']);
+  });
+
+  test('is not forgotten for the planes sent meanwhile', async () => {
+    const { key } = await sendPlane(drawing('Mine'));
+    expectReply(key, true, now + 200 * DAY);
+    for (let i = 0; i < 12; i++) expectReply(`plane ${i}`, true);
+    const list = JSON.parse(localStorage.getItem('sent-planes'));
+    expect(list).toHaveLength(11);
+    expect(list.some((plane) => plane.key === key)).toBe(true);
+  });
+});
+
+describe('letters that came', () => {
+  test('are kept once each, until they are opened', () => {
+    expect(readLetters()).toEqual([]);
+    for (const link of ['a', 'b', 'a']) keepLetter(link);
+    expect(readLetters()).toEqual(['b', 'a']);
+    forgetLetter('b');
+    expect(readLetters()).toEqual(['a']);
+  });
+
+  test('are noticed by other tabs', () => {
+    const noticed = vi.fn();
+    watchLetters(noticed);
+    window.dispatchEvent(new StorageEvent('storage', { key: 'sound' }));
+    expect(noticed).not.toHaveBeenCalled();
+    window.dispatchEvent(new StorageEvent('storage', { key: 'letters' }));
+    expect(noticed).toHaveBeenCalledOnce();
+  });
+
+  test('need a browser that lets pages keep something', () => {
+    for (const method of ['getItem', 'setItem']) {
+      vi.spyOn(Storage.prototype, method).mockImplementation(() => {
+        throw new Error('Not allowed');
+      });
+    }
+    keepLetter('a');
+    expect(readLetters()).toEqual([]);
   });
 });

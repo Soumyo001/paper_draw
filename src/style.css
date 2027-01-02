@@ -456,7 +456,9 @@ body {
   }
 
   #send-plane,
-  #send-reply {
+  #send-reply,
+  #send-letter,
+  #open-letter {
     margin-top: 8px;
   }
 
@@ -562,7 +564,7 @@ body {
   }
 }
 
-#share {
+.card {
   width: min(420px, calc(100vw - 32px));
   padding: 20px;
   color: var(--ink);
@@ -623,6 +625,94 @@ body {
   :focus-visible {
     outline: 2px solid var(--ink);
     outline-offset: 1px;
+  }
+}
+
+#seal {
+  p {
+    margin: 12px 0 8px;
+  }
+
+  fieldset {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin: 16px 0 0;
+    padding: 0;
+    border: 0;
+  }
+
+  legend {
+    float: left;
+    width: 52px;
+    padding: 0;
+  }
+
+  fieldset input {
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    margin: 0;
+    padding: 0;
+    appearance: none;
+    cursor: pointer;
+  }
+
+  .waxes input {
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 5px rgb(255 255 255 / 0.16);
+
+    &:checked {
+      outline: 3px solid var(--ink);
+      outline-offset: 2px;
+    }
+  }
+
+  [value='red'] {
+    background: #a8121f;
+  }
+
+  [value='blue'] {
+    background: #1f3f8f;
+  }
+
+  [value='green'] {
+    background: #1d5c3a;
+  }
+
+  [value='gold'] {
+    background: #b07a1c;
+  }
+
+  label {
+    position: relative;
+    display: grid;
+  }
+
+  svg {
+    position: absolute;
+    inset: 9px;
+    fill: currentColor;
+    pointer-events: none;
+  }
+
+  label input:checked {
+    background: var(--ink);
+
+    + svg {
+      color: white;
+    }
+  }
+
+  [name='initial'] {
+    font: 700 19px Georgia, serif;
+    text-align: center;
+    cursor: text;
+
+    &:not(:placeholder-shown) {
+      color: white;
+      background: var(--ink);
+    }
   }
 }
 

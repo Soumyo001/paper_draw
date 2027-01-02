@@ -101,6 +101,18 @@ export class Sound {
     }
   }
 
+  /** A stamp being pressed into wax. */
+  press() {
+    this.#burst({ frequency: 170, volume: 0.7, length: 0.14 });
+    this.#burst({ delay: 0.02, frequency: 700, volume: 0.12, length: 0.08 });
+  }
+
+  /** A seal breaking. */
+  crack() {
+    this.#burst({ frequency: 2600, volume: 0.5, length: 0.03 });
+    for (const delay of [0.035, 0.06, 0.11]) this.#burst({ delay, frequency: 1900 + delay * 9000, volume: 0.2, length: 0.025 });
+  }
+
   #burst({ delay = 0, frequency, volume, length }) {
     const context = this.#context;
     if (!context || !this.#enabled) return;
